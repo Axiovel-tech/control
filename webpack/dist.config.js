@@ -48,7 +48,7 @@ module.exports = merge(baseConfig, {
       favicon: path.resolve(projectRoot, 'assets', 'icons', 'favicon.ico'),
       meta: htmlMetaTags,
       template: path.resolve(projectRoot, 'index.html'),
-      filename: path.resolve(outputDir, 'index.html'),
+      filename: 'index.html',
       hash: true /* for cache busting */,
       title: 'Axio Control | Drone Light Show Ground Control',
     }),

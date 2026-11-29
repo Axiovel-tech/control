@@ -16,6 +16,18 @@ The bridge is compiled in only when the bundle is built with `AXIO_E2E=1`:
 npm run start:e2e     # webpack dev server on :8080, bridge enabled
 ```
 
+A static E2E bundle is the same build through `webpack/dist.config.js`;
+`axio-e2e` builds one per Control commit and reuses it across runs:
+
+```sh
+NODE_ENV=production AXIO_E2E=1 npx webpack --mode=production \
+  --config webpack/dist.config.js --no-optimization-minimize --output-path <dir>
+```
+
+Such a bundle is shared by runs with different server ports, so the port is
+also taken from the page URL: `?e2eServerPort=<port>` wins over the
+`AXIO_E2E_SERVER_PORT` baked in at build time (`config/e2e-server-port.ts`).
+
 The swap happens at **module resolution**, not at runtime: `webpack/base.config.js`
 aliases `~/e2e` to `disabled.ts` unless `AXIO_E2E=1`, so a normal build never
 resolves this directory at all and emits none of it anywhere.
@@ -30,11 +42,11 @@ defeating the code split the splash screen exists for.
 `AXIO_E2E=1` additionally changes three things, each because the default is
 hostile to automation rather than because tests want special treatment:
 
-| Setting                                      | Effect                                                                                                                                                                                                                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AXIO_E2E_SERVER_PORT`                       | Sets the auto-connect endpoint (`config/baseline.ts`). Given no valid port, an E2E build turns auto-connect **off** rather than falling back: `sagas/onboarding.js` resolves an unset or unparseable port to 5000, which on a development bench is the operator's live server. |
-| `ReactRefreshWebpackPlugin({overlay:false})` | The refresh overlay is a fixed, full-viewport iframe at maximum z-index, mounted whether or not there is an error to show, so it swallows every click.                                                                                                                         |
-| `react-error-overlay` not started            | Same problem, different overlay: `splash.jsx` skips `startReportingRuntimeErrors`. Runtime errors go to the console instead.                                                                                                                                                   |
+| Setting                                      | Effect                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AXIO_E2E_SERVER_PORT`                       | Sets the auto-connect endpoint (`config/index.ts`); `?e2eServerPort=` in the page URL overrides it. Given no valid port, an E2E build turns auto-connect **off** rather than falling back: `sagas/onboarding.js` resolves an unset or unparseable port to 5000, which on a development bench is the operator's live server. |
+| `ReactRefreshWebpackPlugin({overlay:false})` | The refresh overlay is a fixed, full-viewport iframe at maximum z-index, mounted whether or not there is an error to show, so it swallows every click.                                                                                                                                                                      |
+| `react-error-overlay` not started            | Same problem, different overlay: `splash.jsx` skips `startReportingRuntimeErrors`. Runtime errors go to the console instead.                                                                                                                                                                                                |
 
 The dev server's own error overlay is a fourth such iframe; the harness passes
 `--no-client-overlay` rather than configuring it here.

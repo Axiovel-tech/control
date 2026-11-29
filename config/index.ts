@@ -7,6 +7,7 @@ import { type Config } from 'config';
 import overrides from 'config-overrides';
 
 import baseline from './baseline';
+import { resolveE2EServerPort } from './e2e-server-port';
 
 // Completely replace arrays in the configuration instead of merging them.
 const customizer = <T>(
@@ -18,19 +19,10 @@ const customizer = <T>(
   }
 };
 
-/**
- * Port the E2E harness told this build to connect to, or `undefined` when it
- * gave no usable value.
- *
- * Validated rather than coerced: `Number('abc')` is `NaN`, which the onboarding
- * saga would silently resolve to the standard port.
- */
-const e2eServerPort = ((): number | undefined => {
-  const parsed = Number(process.env.AXIO_E2E_SERVER_PORT);
-  return Number.isInteger(parsed) && parsed > 0 && parsed < 65_536
-    ? parsed
-    : undefined;
-})();
+const e2eServerPort = resolveE2EServerPort({
+  href: typeof window === 'undefined' ? undefined : window.location.href,
+  baked: process.env.AXIO_E2E_SERVER_PORT,
+});
 
 /**
  * Points a test build at the endpoint the harness started, and only there.
