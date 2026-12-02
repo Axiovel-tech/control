@@ -100,8 +100,7 @@ export type RtlsSurveyCommit = {
 
 /**
  * The server's pick of the initiators. `role` says what made `a` the time
- * reference: `power`, `heard`, `low`, `mac`, or `time-reference` when A is
- * held to A0.
+ * reference: `time-reference`, as A is always A0.
  */
 export type RtlsSurveyRecommendation = {
   a: string;

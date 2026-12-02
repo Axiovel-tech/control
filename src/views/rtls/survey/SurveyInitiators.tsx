@@ -20,15 +20,6 @@ import { GateEntries } from './SurveyGate';
 /** The select's value for one initiator. */
 const NONE = 'none';
 
-/** The reason of the recommendation, by what made A the time reference. */
-const REASON_KEYS: Record<string, string> = {
-  power: 'rtlsSurvey.initiators.reason.power',
-  heard: 'rtlsSurvey.initiators.reason.heard',
-  low: 'rtlsSurvey.initiators.reason.low',
-  mac: 'rtlsSurvey.initiators.reason.mac',
-  'time-reference': 'rtlsSurvey.initiators.reason.timeReference',
-};
-
 type SurveyInitiatorsProps = {
   initiators: RtlsSurveyInitiators;
   /** The anchors of the survey. */
@@ -69,7 +60,7 @@ const SurveyInitiators = ({
           size='small'
           label={t('rtlsSurvey.initiators.b')}
           value={b ?? NONE}
-          disabled={disabled || !supported}
+          disabled={disabled}
           sx={{ minWidth: 180 }}
           slotProps={{
             htmlInput: { 'data-testid': 'rtls-survey-initiator-b' },
@@ -96,7 +87,7 @@ const SurveyInitiators = ({
           color='textSecondary'
           data-testid='rtls-survey-initiators-reason'
         >
-          {t(REASON_KEYS[recommended.role] ?? REASON_KEYS.mac)}
+          {t('rtlsSurvey.initiators.reason')}
         </Typography>
       )}
       {!supported && (

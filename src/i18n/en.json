@@ -851,13 +851,7 @@
       "a": "Initiators: A {{anchor}} (time reference)",
       "b": "B",
       "none": "None: one initiator",
-      "reason": {
-        "heard": "Recommended: the two well-heard anchors that, between them, are closest to every other anchor. A is the better heard of the two.",
-        "low": "Recommended: the two well-heard anchors that, between them, are closest to every other anchor. A is the low one.",
-        "mac": "Recommended: the two well-heard anchors that, between them, are closest to every other anchor.",
-        "power": "Recommended: the two well-heard anchors that, between them, are closest to every other anchor. A is the one on external power.",
-        "timeReference": "Recommended: of the anchors paired with A0, the one that leaves no anchor far from both initiators. A is A0, the cell's time reference."
-      },
+      "reason": "Recommended: of the anchors paired with A0, the one that leaves no anchor far from both initiators. A is A0, the cell's time reference.",
       "recommendedOption": "{{anchor}} (recommended)",
       "unsupported": "The anchors' firmware runs one initiator."
     },

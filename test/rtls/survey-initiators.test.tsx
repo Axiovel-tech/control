@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Provider } from 'react-redux';
 
@@ -40,11 +41,15 @@ import CellInitiators from '~/features/rtls/CellInitiators';
 import { setRtlsCellSettings } from '~/features/rtls/slice';
 import { setRtlsSurveySketch } from '~/features/rtls/survey';
 import { chooseRtlsSurveyInitiator } from '~/features/rtls/survey-actions';
-import { surveyOfBody } from '~/features/rtls/survey-messages';
+import {
+  type RtlsSurveyInitiators,
+  surveyOfBody,
+} from '~/features/rtls/survey-messages';
 import { getRtlsSurveyAnchors } from '~/features/rtls/survey-selectors';
 import { standardCellSketch } from '~/features/rtls/survey-sketch';
 import messageHub from '~/message-hub';
 import RtlsSurveyPanel from '~/views/rtls/RtlsSurveyPanel';
+import SurveyInitiators from '~/views/rtls/survey/SurveyInitiators';
 
 import { createRtlsTestStore, reply } from './rtls-test-store';
 import { push, READY, RUN } from './survey-recording';
@@ -66,7 +71,7 @@ const INITIATORS = {
   a: 101,
   b: 103,
   overridden: false,
-  recommended: { a: 101, b: 103, weak: false, role: 'power' },
+  recommended: { a: 101, b: 103, weak: false, role: 'time-reference' },
   warnings: [
     {
       code: 'initiator-not-heard',
@@ -87,6 +92,47 @@ const withFit = (initiators: Record<string, unknown> = INITIATORS) => {
   );
   play(store, [...RUN, push({ ...READY, revision: 7, initiators })]);
   return store;
+};
+
+const mapped = (initiators: Record<string, unknown>): RtlsSurveyInitiators => {
+  const found = surveyOfBody({ survey: { ...READY, initiators } })?.initiators;
+  if (found === undefined) {
+    throw new Error('no initiators');
+  }
+  return found;
+};
+
+/** Whether the B select in ``markup`` is disabled. */
+const selectDisabled = (markup: string): boolean => {
+  const input = /<input[^>]*data-testid="rtls-survey-initiator-b"[^>]*>/.exec(
+    markup
+  )?.[0];
+  if (input === undefined) {
+    throw new Error('no B select');
+  }
+  return / disabled=""/.test(input);
+};
+
+type Props = Record<string, unknown> & { children?: ReactNode };
+
+/** The first element of a rendered tree whose props pass ``test``. */
+const findElement = (
+  node: ReactNode,
+  test: (props: Props) => boolean
+): ReactElement<Props> | undefined => {
+  if (Array.isArray(node)) {
+    for (const child of node as ReactNode[]) {
+      const found = findElement(child, test);
+      if (found !== undefined) {
+        return found;
+      }
+    }
+    return undefined;
+  }
+  if (!isValidElement<Props>(node)) {
+    return undefined;
+  }
+  return test(node.props) ? node : findElement(node.props.children, test);
 };
 
 const render = (store: SurveyTestStore): string =>
@@ -110,7 +156,12 @@ describe('the initiators of a fit', () => {
       a: '101',
       b: '103',
       overridden: false,
-      recommended: { a: '101', b: '103', weak: false, role: 'power' },
+      recommended: {
+        a: '101',
+        b: '103',
+        weak: false,
+        role: 'time-reference',
+      },
       warnings: [
         {
           code: 'initiator-not-heard',
@@ -134,10 +185,21 @@ describe('the initiators of a fit', () => {
     expect(markup).toContain(
       'rtlsSurvey.initiators.a(anchor=rtlsAnchor.role.slot(slot=0))'
     );
-    expect(markup).toContain('rtlsSurvey.initiators.reason.power');
+    // the closed select shows B, marked as the recommended one
+    expect(markup).toContain(
+      'rtlsSurvey.initiators.recommendedOption(anchor=rtlsAnchor.role.slot(slot=2))'
+    );
+    expect(markup).toContain('rtlsSurvey.initiators.reason');
     expect(markup).toContain('data-testid="rtls-survey-initiators-warnings"');
     expect(markup).toContain('hears B in 80 of 100 rounds');
     expect(markup).not.toContain('rtlsSurvey.initiators.unsupported');
+    expect(selectDisabled(markup)).toBe(false);
+
+    const overridden = render(
+      withFit({ ...INITIATORS, b: 104, overridden: true })
+    );
+    expect(overridden).toContain('data-overridden="true"');
+    expect(overridden).not.toContain('rtlsSurvey.initiators.recommendedOption');
   });
 
   test('firmware without B says so and offers no choice', () => {
@@ -145,6 +207,25 @@ describe('the initiators of a fit', () => {
       withFit({ ...INITIATORS, supported: false, b: null, warnings: [] })
     );
     expect(markup).toContain('rtlsSurvey.initiators.unsupported');
+    expect(selectDisabled(markup)).toBe(true);
+  });
+
+  test('the select passes the chosen B on, and none as undefined', () => {
+    const onChoose = jest.fn();
+    const tree = SurveyInitiators({
+      initiators: mapped(INITIATORS),
+      anchors: ['101', '103', '104'],
+      nameOf: (id) => id,
+      disabled: false,
+      onChoose,
+    });
+    const select = findElement(tree, (props) => props.select === true);
+    const change = select?.props.onChange as (event: {
+      target: { value: string };
+    }) => void;
+    change({ target: { value: '104' } });
+    change({ target: { value: 'none' } });
+    expect(onChoose.mock.calls).toEqual([['104'], [undefined]]);
   });
 
   test('choosing B sends it with the revision on screen', async () => {
