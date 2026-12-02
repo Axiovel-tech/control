@@ -254,7 +254,7 @@ const RtlsSurveyPanel = () => {
                 nameOf={nameOf}
                 disabled={!controls.canChooseInitiators}
                 onChoose={(b) =>
-                  void dispatch(chooseRtlsSurveyInitiator(cell, b))
+                  void dispatch(chooseRtlsSurveyInitiator(cell, survey, b))
                 }
               />
             )}

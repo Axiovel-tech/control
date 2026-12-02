@@ -94,6 +94,15 @@ const withFit = (initiators: Record<string, unknown> = INITIATORS) => {
   return store;
 };
 
+/** The survey the page shows now, as a control rendered with it. */
+const shownOf = (store: SurveyTestStore) => {
+  const { survey } = stateOf(store).rtlsSurvey;
+  if (survey === undefined) {
+    throw new Error('no survey');
+  }
+  return survey;
+};
+
 const mapped = (initiators: Record<string, unknown>): RtlsSurveyInitiators => {
   const found = surveyOfBody({ survey: { ...READY, initiators } })?.initiators;
   if (found === undefined) {
@@ -244,7 +253,7 @@ describe('the initiators of a fit', () => {
       })
     );
 
-    await run(store, chooseRtlsSurveyInitiator(CELL, '104'));
+    await run(store, chooseRtlsSurveyInitiator(CELL, shownOf(store), '104'));
 
     expect(sendMessage).toHaveBeenCalledWith(
       { type: 'X-RTLS-SURVEY', action: 'initiators', b: 104, revision: 7 },
@@ -255,10 +264,34 @@ describe('the initiators of a fit', () => {
     expect(held.outcome).toMatchObject({ result: 'selected' });
   });
 
+  test('a choice names the revision it was made on, not a newer one', async () => {
+    const store = withFit();
+    const shown = shownOf(store);
+    // another client chose one initiator after the select was rendered
+    play(store, [
+      push({
+        ...READY,
+        revision: 8,
+        initiators: { ...INITIATORS, b: null, overridden: true },
+      }),
+    ]);
+    sendMessage.mockResolvedValueOnce(reply({ type: 'X-RTLS-SURVEY' }));
+
+    await run(store, chooseRtlsSurveyInitiator(CELL, shown, '104'));
+
+    expect(sendMessage).toHaveBeenCalledWith(
+      { type: 'X-RTLS-SURVEY', action: 'initiators', b: 104, revision: 7 },
+      { timeout: 15 }
+    );
+  });
+
   test('one initiator is sent as null, and nothing without firmware support', async () => {
     const store = withFit();
     sendMessage.mockResolvedValueOnce(reply({ type: 'X-RTLS-SURVEY' }));
-    await run(store, chooseRtlsSurveyInitiator(CELL, undefined));
+    await run(
+      store,
+      chooseRtlsSurveyInitiator(CELL, shownOf(store), undefined)
+    );
     expect(sendMessage).toHaveBeenCalledWith(
       { type: 'X-RTLS-SURVEY', action: 'initiators', b: null, revision: 7 },
       { timeout: 15 }
@@ -266,19 +299,28 @@ describe('the initiators of a fit', () => {
 
     sendMessage.mockReset();
     const unsupported = withFit({ ...INITIATORS, supported: false });
-    await run(unsupported, chooseRtlsSurveyInitiator(CELL, '104'));
+    await run(
+      unsupported,
+      chooseRtlsSurveyInitiator(CELL, shownOf(unsupported), '104')
+    );
     expect(sendMessage).not.toHaveBeenCalled();
   });
 });
 
 describe('the cell settings', () => {
-  test('name the second initiator', () => {
+  test('name the second initiator and its MAC', () => {
     const base = { differ: [], unknown: [], reference: 101 };
     expect(
       mapCellSettings({ ...base, secondInitiator: 108 })?.secondInitiator
     ).toBe('108');
     expect(
       mapCellSettings({ ...base, secondInitiator: null })?.secondInitiator
+    ).toBeUndefined();
+    expect(
+      mapCellSettings({ ...base, secondInitiatorMac: 0 })?.secondInitiatorMac
+    ).toBe(0);
+    expect(
+      mapCellSettings({ ...base, secondInitiatorMac: null })?.secondInitiatorMac
     ).toBeUndefined();
   });
 
@@ -293,10 +335,37 @@ describe('the cell settings', () => {
     expect(line()).toBe('');
 
     const base = { differ: [], unknown: [], reference: '101' };
-    store.dispatch(setRtlsCellSettings({ ...base, secondInitiator: '108' }));
+    store.dispatch(
+      setRtlsCellSettings({
+        ...base,
+        secondInitiator: '108',
+        secondInitiatorMac: 8,
+      })
+    );
     expect(line()).toContain('rtlsCellSettings.initiators.pair(a=101,b=108)');
 
-    store.dispatch(setRtlsCellSettings(base));
+    store.dispatch(setRtlsCellSettings({ ...base, secondInitiatorMac: 0 }));
     expect(line()).toContain('rtlsCellSettings.initiators.single(a=101)');
+  });
+
+  test('show a B no known anchor has by its MAC, and nothing unreported', () => {
+    const store = createRtlsTestStore();
+    const line = (): string =>
+      renderToStaticMarkup(
+        <Provider store={store}>
+          <CellInitiators />
+        </Provider>
+      );
+    const base = { differ: [], unknown: [], reference: '101' };
+
+    store.dispatch(setRtlsCellSettings({ ...base, secondInitiatorMac: 99 }));
+    expect(line()).toContain(
+      'rtlsCellSettings.initiators.pairUnknown(a=101,mac=99)'
+    );
+
+    // a server that does not report B, or has not read A0's yet
+    store.dispatch(setRtlsCellSettings(base));
+    expect(line()).toContain('rtlsCellSettings.initiators.a(a=101)');
+    expect(line()).not.toContain('single');
   });
 });

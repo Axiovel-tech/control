@@ -664,7 +664,9 @@
     },
     "disarmFirst": "Disarm the drones first",
     "initiators": {
+      "a": "Initiator: A {{a}} (time reference)",
       "pair": "Initiators: A {{a}} (time reference), B {{b}}",
+      "pairUnknown": "Initiators: A {{a}} (time reference), B UWB_MAC {{mac}}, which no known anchor has",
       "single": "Initiator: A {{a}} (time reference), no second initiator"
     },
     "noDevices": "No online devices",

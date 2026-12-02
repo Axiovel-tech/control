@@ -184,19 +184,27 @@ export const refitRtlsSurvey =
 /**
  * Chooses B, the second initiator, for the cell's fit: an anchor of the
  * survey, or `undefined` for one initiator. A is always A0. Names the
- * revision on screen, as a commit does.
+ * revision of the survey the select was rendered with (`shown`), as a commit
+ * does, so the server refuses a choice made on a survey another client has
+ * changed since.
  */
 export const chooseRtlsSurveyInitiator =
-  (cell: string, b: string | undefined): AppThunk<Promise<void>> =>
+  (
+    cell: string,
+    shown: RtlsSurvey,
+    b: string | undefined
+  ): AppThunk<Promise<void>> =>
   async (dispatch, getState) => {
     const { controls, survey } = getRtlsSurveyPage(getState(), cell);
-    if (!controls.canChooseInitiators || survey === undefined) {
+    // a server that does not count revisions yet cannot tell another fit
+    const replaced = shown.revision === undefined && !sameFit(survey, shown);
+    if (!controls.canChooseInitiators || survey === undefined || replaced) {
       return;
     }
     await dispatch(
       request('initiators', {
         b: b === undefined ? null : Number(b),
-        ...(survey.revision === undefined ? {} : { revision: survey.revision }),
+        ...(shown.revision === undefined ? {} : { revision: shown.revision }),
       })
     );
   };
