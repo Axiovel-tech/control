@@ -38,7 +38,13 @@ type SurveyRunProps = {
 const STALE_REASON = 'stale';
 
 /** The results that took effect: they need no line of their own. */
-const QUIET_RESULTS = new Set(['started', 'cancelled', 'fitted', 'committed']);
+const QUIET_RESULTS = new Set([
+  'started',
+  'cancelled',
+  'fitted',
+  'selected',
+  'committed',
+]);
 
 const Progress = ({
   survey,

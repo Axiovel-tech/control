@@ -98,6 +98,31 @@ export type RtlsSurveyCommit = {
   running: string[];
 };
 
+/**
+ * The server's pick of the initiators. `role` says what made `a` the time
+ * reference: `time-reference`, as A is always A0.
+ */
+export type RtlsSurveyRecommendation = {
+  a: string;
+  b: string;
+  weak: boolean;
+  role: string;
+};
+
+/** The initiators of a fit: the recommendation and the operator's choice. */
+export type RtlsSurveyInitiators = {
+  /** The anchors' firmware takes a second initiator. */
+  supported: boolean;
+  /** A, the time reference: always A0. */
+  a?: string;
+  /** B; absent for one initiator. */
+  b?: string;
+  overridden: boolean;
+  recommended?: RtlsSurveyRecommendation;
+  /** On the choice as it is; none blocks a commit. */
+  warnings: RtlsSurveyGateEntry[];
+};
+
 /** The survey state object. */
 export type RtlsSurvey = {
   /**
@@ -119,15 +144,24 @@ export type RtlsSurvey = {
   commit?: RtlsSurveyCommit;
   /** The frame and placement the held fit was made with, when echoed. */
   basis?: RtlsSurveyFitBasis;
+  /** Absent without a fit, and from a server without initiators. */
+  initiators?: RtlsSurveyInitiators;
 };
 
-export type RtlsSurveyAction = 'status' | 'start' | 'cancel' | 'fit' | 'commit';
+export type RtlsSurveyAction =
+  | 'status'
+  | 'start'
+  | 'cancel'
+  | 'fit'
+  | 'initiators'
+  | 'commit';
 
 const SURVEY_RESULTS = [
   'status',
   'started',
   'cancelled',
   'fitted',
+  'selected',
   'committed',
   'warnings',
   'blocked',
@@ -284,6 +318,34 @@ const mapCommit = (value: unknown): RtlsSurveyCommit | undefined => {
   };
 };
 
+const mapRecommendation = (
+  value: unknown
+): RtlsSurveyRecommendation | undefined => {
+  const a = isRecord(value) ? toId(value.a) : undefined;
+  const b = isRecord(value) ? toId(value.b) : undefined;
+  if (!isRecord(value) || a === undefined || b === undefined) {
+    return undefined;
+  }
+  return {
+    a,
+    b,
+    weak: value.weak === true,
+    role: toText(value.role) ?? 'unknown',
+  };
+};
+
+const mapInitiators = (value: unknown): RtlsSurveyInitiators | undefined =>
+  isRecord(value)
+    ? {
+        supported: value.supported === true,
+        a: toId(value.a),
+        b: toId(value.b),
+        overridden: value.overridden === true,
+        recommended: mapRecommendation(value.recommended),
+        warnings: mapGateEntries(value.warnings),
+      }
+    : undefined;
+
 const toNumbers = (value: unknown): number[] =>
   Array.isArray(value) ? value.flatMap((entry) => toNumber(entry) ?? []) : [];
 
@@ -366,6 +428,7 @@ export function mapRtlsSurvey(value: unknown): RtlsSurvey | undefined {
     },
     commit: mapCommit(value.commit),
     basis: mapBasis(value.frame, value.placement),
+    initiators: mapInitiators(value.initiators),
   };
 }
 

@@ -21,6 +21,7 @@ import { errorToString } from '~/error-handling';
 import { type AppDispatch } from '~/store/reducers';
 
 import { type RtlsLockOutcome, sendRtlsLockCommand } from './anchor-lock';
+import CellInitiators from './CellInitiators';
 import { isRtlsLockDialogOpen } from './selectors';
 import { closeRtlsLockDialog } from './slice';
 
@@ -92,6 +93,7 @@ const RtlsAnchorLockDialog = () => {
         <Typography variant='body2'>
           {t('rtlsAnchorLock.dialog.text')}
         </Typography>
+        <CellInitiators />
         {warnings.length > 0 && (
           <>
             <ul style={{ marginTop: 8, marginBottom: 0, paddingLeft: 20 }}>

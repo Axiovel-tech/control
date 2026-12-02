@@ -33,6 +33,7 @@ import {
   type RtlsCellSettings,
   type RtlsCellTarget,
 } from './cell-settings';
+import CellInitiators from './CellInitiators';
 import { cellProblemOf, type RtlsCellProblem } from './CellSettingsIcon';
 import {
   getPossiblyArmedUavIds,
@@ -226,6 +227,7 @@ const RtlsCellSettingsDialog = () => {
             onChange={(event) => setTxText(event.target.value)}
           />
         )}
+        <CellInitiators />
         <Typography variant='body2' sx={{ mt: 1 }}>
           {t('rtlsCellSettings.dialog.text')}
         </Typography>

@@ -663,6 +663,12 @@
       "text": "Applies to every anchor and tag."
     },
     "disarmFirst": "Disarm the drones first",
+    "initiators": {
+      "a": "Initiator: A {{a}} (time reference)",
+      "pair": "Initiators: A {{a}} (time reference), B {{b}}",
+      "pairUnknown": "Initiators: A {{a}} (time reference), B UWB_MAC {{mac}}, which no known anchor has",
+      "single": "Initiator: A {{a}} (time reference), no second initiator"
+    },
     "noDevices": "No online devices",
     "problem": {
       "differ": "different settings",
@@ -842,6 +848,14 @@
     "hint": {
       "originNotLowest": "Pick the origin among the lowest anchors: nothing else tells the fit which anchors are below it.",
       "partialSketch": "Place every anchor: a sketch with anchors missing is not used."
+    },
+    "initiators": {
+      "a": "Initiators: A {{anchor}} (time reference)",
+      "b": "B",
+      "none": "None: one initiator",
+      "reason": "Recommended: of the anchors paired with A0, the one that leaves no anchor far from both initiators. A is A0, the cell's time reference.",
+      "recommendedOption": "{{anchor}} (recommended)",
+      "unsupported": "The anchors' firmware runs one initiator."
     },
     "list": {
       "anchor": "Anchor",

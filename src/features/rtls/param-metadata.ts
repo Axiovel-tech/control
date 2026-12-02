@@ -70,12 +70,6 @@ const EXACT: Record<string, RtlsParamMetadata> = {
     max: 25,
     defaultValue: 12,
   },
-  UWB_ROUNDS: {
-    description: 'Ranging rounds per block',
-    min: 1,
-    max: 8,
-    defaultValue: 1,
-  },
   UWB_ROLE: {
     description:
       'Device role in the ranging cell; image-pinned (a tag image is ' +

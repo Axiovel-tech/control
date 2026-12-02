@@ -31,6 +31,13 @@ export type RtlsCellSettings = {
   txGain?: number;
   /** A0's system id; `undefined` while no initiator is online. */
   reference?: string;
+  /** B's system id, the second initiator; `undefined` for none. */
+  secondInitiator?: string;
+  /**
+   * B's MAC as A0 stores it, 0 for none; `undefined` while A0's is not
+   * read, and from a server that does not report it.
+   */
+  secondInitiatorMac?: number;
   differ: string[];
   unknown: string[];
 };
@@ -55,11 +62,14 @@ export function mapCellSettings(value: unknown): RtlsCellSettings | undefined {
     return undefined;
   }
   const reference = toNumber(value.reference);
+  const second = toNumber(value.secondInitiator);
   return {
     rateHz: toNumber(value.rateHz),
     blockMs: toNumber(value.blockMs),
     txGain: toNumber(value.txGain),
     reference: reference === undefined ? undefined : String(reference),
+    secondInitiator: second === undefined ? undefined : String(second),
+    secondInitiatorMac: toNumber(value.secondInitiatorMac),
     differ: toIds(value.differ),
     unknown: toIds(value.unknown),
   };

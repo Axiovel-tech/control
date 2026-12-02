@@ -105,6 +105,8 @@ export type RtlsSurveyControls = {
   startBlockedKey?: string;
   canCancel: boolean;
   canRefit: boolean;
+  /** B, the second initiator, may be chosen for the held fit. */
+  canChooseInitiators: boolean;
   /** A fit is held: the commit is on offer. */
   commitOffered: boolean;
   canCommit: boolean;
@@ -231,6 +233,8 @@ export function surveyControls({
     startBlockedKey,
     canCancel: idle && phase === 'measuring' && !elsewhere,
     canRefit: idle && ready && refitProblemKey === undefined,
+    canChooseInitiators:
+      idle && ready && survey?.initiators?.supported === true,
     commitOffered,
     canCommit: idle && commitOffered && commitBlockedKey === undefined,
     commitBlockedKey,
