@@ -28,7 +28,7 @@ type SurveyGateProps = {
   onAcknowledge: (acknowledged: boolean) => void;
 };
 
-const GateEntries = ({
+export const GateEntries = ({
   entries,
   nameOf,
 }: {

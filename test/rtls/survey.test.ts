@@ -79,6 +79,7 @@ describe('the survey state over a recorded run', () => {
       startBlockedKey: undefined,
       canCancel: false,
       canRefit: false,
+      canChooseInitiators: false,
       commitOffered: false,
       canCommit: false,
       commitBlockedKey: undefined,

@@ -352,5 +352,12 @@
  * t("rtlsHealth.tags.warning")
  * t("rtlsHealth.tags.error")
  * t("rtlsHealth.tags.unknown")
+ *
+ * RTLS survey initiator reasons (views/rtls/survey/SurveyInitiators.tsx)
+ * t("rtlsSurvey.initiators.reason.power")
+ * t("rtlsSurvey.initiators.reason.heard")
+ * t("rtlsSurvey.initiators.reason.low")
+ * t("rtlsSurvey.initiators.reason.mac")
+ * t("rtlsSurvey.initiators.reason.timeReference")
  */
 export {};

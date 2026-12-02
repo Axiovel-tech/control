@@ -663,6 +663,10 @@
       "text": "Applies to every anchor and tag."
     },
     "disarmFirst": "Disarm the drones first",
+    "initiators": {
+      "pair": "Initiators: A {{a}} (time reference), B {{b}}",
+      "single": "Initiator: A {{a}} (time reference), no second initiator"
+    },
     "noDevices": "No online devices",
     "problem": {
       "differ": "different settings",
@@ -842,6 +846,20 @@
     "hint": {
       "originNotLowest": "Pick the origin among the lowest anchors: nothing else tells the fit which anchors are below it.",
       "partialSketch": "Place every anchor: a sketch with anchors missing is not used."
+    },
+    "initiators": {
+      "a": "Initiators: A {{anchor}} (time reference)",
+      "b": "B",
+      "none": "None: one initiator",
+      "reason": {
+        "heard": "Recommended: the two well-heard anchors that, between them, are closest to every other anchor. A is the better heard of the two.",
+        "low": "Recommended: the two well-heard anchors that, between them, are closest to every other anchor. A is the low one.",
+        "mac": "Recommended: the two well-heard anchors that, between them, are closest to every other anchor.",
+        "power": "Recommended: the two well-heard anchors that, between them, are closest to every other anchor. A is the one on external power.",
+        "timeReference": "Recommended: of the anchors paired with A0, the one that leaves no anchor far from both initiators. A is A0, the cell's time reference."
+      },
+      "recommendedOption": "{{anchor}} (recommended)",
+      "unsupported": "The anchors' firmware runs one initiator."
     },
     "list": {
       "anchor": "Anchor",

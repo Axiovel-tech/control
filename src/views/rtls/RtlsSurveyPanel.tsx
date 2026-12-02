@@ -32,6 +32,7 @@ import {
 } from '~/features/rtls/survey';
 import {
   cancelRtlsSurvey,
+  chooseRtlsSurveyInitiator,
   commitRtlsSurvey,
   queryRtlsSurvey,
   refitRtlsSurvey,
@@ -53,6 +54,7 @@ import { anchorNamer } from './survey/labels';
 import SurveyAnchorList from './survey/SurveyAnchorList';
 import SurveyCommit from './survey/SurveyCommit';
 import SurveyGate from './survey/SurveyGate';
+import SurveyInitiators from './survey/SurveyInitiators';
 import SurveyResult from './survey/SurveyResult';
 import SurveyRun from './survey/SurveyRun';
 import SurveyStored from './survey/SurveyStored';
@@ -245,6 +247,17 @@ const RtlsSurveyPanel = () => {
                 )
               }
             />
+            {survey.initiators !== undefined && survey.fit !== undefined && (
+              <SurveyInitiators
+                initiators={survey.initiators}
+                anchors={survey.anchors}
+                nameOf={nameOf}
+                disabled={!controls.canChooseInitiators}
+                onChoose={(b) =>
+                  void dispatch(chooseRtlsSurveyInitiator(cell, b))
+                }
+              />
+            )}
             <SurveyCommit
               survey={survey}
               controls={controls}
