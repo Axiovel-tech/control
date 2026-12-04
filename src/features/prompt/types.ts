@@ -6,6 +6,8 @@ export enum PromptDialogType {
 }
 
 export type PromptOptions = Partial<{
+  /** Which button of a confirmation dialog has the focus when it opens. */
+  autoFocusButton: 'submit' | 'cancel';
   cancelButtonLabel: string;
   initialValues: Record<string, any>;
   message: string;

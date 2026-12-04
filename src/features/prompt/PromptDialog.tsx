@@ -22,6 +22,7 @@ import { PromptDialogType, type PromptOptions } from './types';
 
 type PromptDialogFormProps = Pick<
   PromptOptions,
+  | 'autoFocusButton'
   | 'cancelButtonLabel'
   | 'initialValues'
   | 'message'
@@ -36,6 +37,7 @@ type PromptDialogFormProps = Pick<
   }>;
 
 const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
+  autoFocusButton,
   cancelButtonLabel,
   initialValues,
   message,
@@ -75,6 +77,7 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
       {type === PromptDialogType.CONFIRMATION && (
         <DialogActions style={{ padding: 0 }}>
           <Button
+            autoFocus={autoFocusButton === 'submit'}
             color='primary'
             onClick={(): void => {
               onSubmit({ formData: { confirmed: true } });
@@ -82,7 +85,7 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
           >
             {submitButtonLabel ?? t('general.action.confirm')}
           </Button>
-          <Button onClick={onCancel}>
+          <Button autoFocus={autoFocusButton === 'cancel'} onClick={onCancel}>
             {cancelButtonLabel ?? t('general.action.cancel')}
           </Button>
         </DialogActions>

@@ -21,6 +21,7 @@
 import { errorToString } from '~/error-handling';
 import { showConfirmationDialog } from '~/features/prompt/actions';
 import { showError, showNotification } from '~/features/snackbar/actions';
+import { confirmDroneCommand } from '~/features/uav-control/confirm';
 import i18n from '~/i18n';
 import messageHub from '~/message-hub';
 import {
@@ -130,8 +131,8 @@ const confirmAnchorSleep = async (
  * Tags with a transaction in flight are skipped: overlapping X-RTLS-SLEEP
  * transactions could settle out of order and re-invert the state. An anchor
  * answers at once and has no transaction. Sleeping an anchor, or a device of
- * unknown role, always asks first. The outcome, accepted or refused per
- * device, goes to the snackbar.
+ * unknown role, always asks first; so does sleeping or waking a drone. The
+ * outcome, accepted or refused per device, goes to the snackbar.
  */
 export const setRtlsSleeping =
   (
@@ -169,11 +170,25 @@ export const setRtlsSleeping =
     const mayBeAnchor = ids.some(
       (id) => classifyRole(devices[id]?.role) !== RtlsRole.TAG
     );
+    const droneIds = ids.filter((id) => !isAnchor(id));
     if (mayBeAnchor && sleeping) {
       const armed = getPossiblyArmedUavIds(state).length;
       if (!(await confirmAnchorSleep(dispatch, armed))) {
         return;
       }
+    } else if (
+      droneIds.length > 0 &&
+      !(await dispatch(
+        confirmDroneCommand({
+          command: sleeping
+            ? i18n.t('general.commands.sleep')
+            : i18n.t('general.commands.wake'),
+          uavIds: droneIds,
+          urgency: 'deliberate',
+        })
+      ))
+    ) {
+      return;
     }
     // checked after the prompt: another client may have locked an anchor
     if (ids.some((id) => isRtlsDeviceLockedOut(getState(), id))) {
@@ -182,8 +197,7 @@ export const setRtlsSleeping =
     }
 
     const verb = sleeping ? 'sleep' : 'wake';
-    const tracked = ids.filter((id) => !isAnchor(id));
-    dispatch(rtlsSleepTransactionStarted(tracked));
+    dispatch(rtlsSleepTransactionStarted(droneIds));
     try {
       const result = await sendRtlsSleep(messageHub, ids, sleeping);
 
@@ -231,7 +245,7 @@ export const setRtlsSleeping =
     } catch (error) {
       showError(`RTLS ${verb} failed: ${errorToString(error)}`);
     } finally {
-      dispatch(rtlsSleepTransactionEnded(tracked));
+      dispatch(rtlsSleepTransactionEnded(droneIds));
     }
 
     // Only re-poll X-RTLS-INF after a tag sleep. A woken device reboots

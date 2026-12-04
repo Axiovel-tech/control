@@ -239,7 +239,7 @@ const UAVOperationsButtonGroup = ({
         </IconButton>
       </Tooltip>
 
-      <Tooltip content={t('general.commands.powerOff')}>
+      <Tooltip content={t('general.commands.stopMotors')}>
         <IconButton
           disabled={isSelectionEmpty}
           size={iconSize}

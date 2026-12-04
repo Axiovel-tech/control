@@ -105,7 +105,6 @@
     "commands": {
       "land": "Terre",
       "positionHold": "Maintenir position",
-      "powerOff": "Eteindre",
       "powerOn": "Allumer",
       "reboot": "redémarrer",
       "returnToHome": "Retourner au point de départ",

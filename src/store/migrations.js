@@ -125,6 +125,10 @@ const migrations = {
       sortPreference.key = 'default';
     }
   }),
+  6: createNextState((state) => {
+    // Commands to drones always ask now; the setting that skipped it is gone
+    delete state.settings?.uavs?.uavOperationConfirmationStyle;
+  }),
 };
 
 export default createMigrate(migrations);

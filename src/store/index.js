@@ -42,7 +42,7 @@ import { bindSelectors } from './subscriptions';
 const persistConfig = {
   key: 'flockwave-client',
   storage: window.bridge ? window.bridge.createStateStore() : localForage,
-  version: 5,
+  version: 6,
   migrate: migrations,
   stateReconciler: defaultStateReconciler,
 

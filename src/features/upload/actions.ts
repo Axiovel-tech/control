@@ -1,6 +1,10 @@
 import delay from 'delay';
 import isNil from 'lodash-es/isNil';
 
+import { JOB_TYPE as PARAMETER_UPLOAD_JOB_TYPE } from '~/features/parameters/constants';
+import { shouldRebootAfterParameterUpload } from '~/features/parameters/selectors';
+import { confirmDroneCommand } from '~/features/uav-control/confirm';
+import i18n from '~/i18n';
 import type { AppThunk, RootState } from '~/store/reducers';
 import type { Identifier } from '~/utils/collections';
 
@@ -161,19 +165,36 @@ export function toggleUavsInWaitingQueue(uavIds: Identifier[]): AppThunk<void> {
  * action is invoked, the selector is ignored and the items in the backlog will
  * be processed instead.
  */
-export function startUploadJobFromUploadDialog(): AppThunk<void> {
-  return (dispatch, getState) => {
+export function startUploadJobFromUploadDialog(): AppThunk<Promise<void>> {
+  return async (dispatch, getState) => {
     // Process the state, extract the type of the job that the user selected,
     // and create the payload depending on the job type and the current state
     const state = getState();
     const { type, payload } = getSelectedJobInUploadDialog(state);
     const targets = getUploadTargets(state);
 
-    // Set up the next upload job and start it if at least one target was
-    // selected
-    if (targets && targets.length > 0 && type) {
-      dispatch(setupNextUploadJob({ targets, type, payload }));
-      dispatch(startUpload());
+    if (!targets || targets.length === 0 || !type) {
+      return;
     }
+
+    // Parameters change how the drones fly, in the air too; a show upload
+    // is refused by the server unless the drone is disarmed
+    if (
+      type === PARAMETER_UPLOAD_JOB_TYPE &&
+      !(await dispatch(
+        confirmDroneCommand({
+          command: shouldRebootAfterParameterUpload(state)
+            ? i18n.t('droneCommand.uploadParametersAndReboot')
+            : i18n.t('parameterUploadSetupDialog.uploadParameters'),
+          uavIds: targets,
+          urgency: 'deliberate',
+        })
+      ))
+    ) {
+      return;
+    }
+
+    dispatch(setupNextUploadJob({ targets, type, payload }));
+    dispatch(startUpload());
   };
 }

@@ -3,10 +3,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import { BatteryFormatter } from '~/components/battery';
 import { BatterySettings } from '~/model/battery';
 import type { UAVFilter } from '~/model/filtering';
-import {
-  BatteryDisplayStyle,
-  UAVOperationConfirmationStyle,
-} from '~/model/settings';
+import { BatteryDisplayStyle } from '~/model/settings';
 import { UAVSortKey } from '~/model/sorting';
 import type { RootState } from '~/store/reducers';
 import {
@@ -230,19 +227,6 @@ export function getUAVListSortPreference(state: RootState): UAVSortKeyAndOrder {
 }
 
 /**
- * Returns whether UAV operations dispatched from toolbars or buttons should
- * be confirmed by the user.
- */
-export function getUAVOperationConfirmationStyle(
-  state: RootState
-): UAVOperationConfirmationStyle {
-  return (
-    state.settings.uavs?.uavOperationConfirmationStyle ||
-    UAVOperationConfirmationStyle.NEVER
-  );
-}
-
-/**
  * Returns whether we are currently showing empty mission slots in the UAV list.
  */
 export const isShowingEmptyMissionSlots = (state: RootState): boolean =>
@@ -254,29 +238,6 @@ export const isShowingEmptyMissionSlots = (state: RootState): boolean =>
  */
 export const isShowingMissionIds = (state: RootState): boolean =>
   state.settings.display?.showMissionIds ?? false;
-
-/**
- * Returns whether the app should ask for a confirmation when performing a
- * UAV operation affecting the given UAVs.
- */
-export function shouldConfirmUAVOperation(
-  state: RootState,
-  uavs: string[] | null | undefined,
-  isBroadcast: boolean
-): boolean {
-  const style = getUAVOperationConfirmationStyle(state);
-
-  switch (style) {
-    case UAVOperationConfirmationStyle.ALWAYS:
-      return true;
-
-    case UAVOperationConfirmationStyle.ONLY_MULTIPLE:
-      return isBroadcast || (Array.isArray(uavs) && uavs.length > 1);
-
-    default:
-      return false;
-  }
-}
 
 /**
  * Returns whether the inactive segments of LCD clocks should be hidden when a
