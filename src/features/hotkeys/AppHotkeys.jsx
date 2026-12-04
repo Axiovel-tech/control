@@ -26,6 +26,7 @@ import { clearStoreAfterConfirmation } from '~/store';
 import { createUAVOperationThunks } from '~/utils/messaging';
 
 import { toggleFullScreen } from '~/utils/full-screen';
+import { shouldHotkeysIgnoreEvent } from './ignore';
 import {
   appendToPendingUAVId,
   clearSelectionOrPendingUAVId,
@@ -53,6 +54,8 @@ configureHotkeys({
   // Make sure that repeated key-down events are triggered when the user holds
   // down the arrow keys for a longer period
   ignoreRepeatedEventsWhenKeyHeldDown: false,
+
+  ignoreEventsCondition: shouldHotkeysIgnoreEvent,
 
   // Uncomment the next line for debugging problems with hotkeys
   // logLevel: 'debug',
