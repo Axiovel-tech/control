@@ -33,20 +33,12 @@ import { updateAppSettings } from '~/features/settings/slice';
 import {
   BatteryDisplayStyle,
   describeBatteryDisplayStyle,
-  describeUAVOperationConfirmationStyle,
-  UAVOperationConfirmationStyle,
 } from '~/model/settings';
 
 const batteryDisplayStyleOrder = [
   BatteryDisplayStyle.VOLTAGE,
   BatteryDisplayStyle.PERCENTAGE,
   BatteryDisplayStyle.FORCED_PERCENTAGE,
-];
-
-const uavOperationConfirmationStyleOrder = [
-  UAVOperationConfirmationStyle.NEVER,
-  UAVOperationConfirmationStyle.ONLY_MULTIPLE,
-  UAVOperationConfirmationStyle.ALWAYS,
 ];
 
 const useStyles = makeStyles((theme) => ({
@@ -83,7 +75,6 @@ const UAVsTabPresentation = ({
   placementAccuracy,
   preferredBatteryDisplayStyle = BatteryDisplayStyle.VOLTAGE,
   takeoffHeadingAccuracy,
-  uavOperationConfirmationStyle,
   warnThreshold,
 }) => {
   const styles = useStyles();
@@ -146,29 +137,6 @@ const UAVsTabPresentation = ({
 
       <Box sx={{ my: 2 }}>
         <Header>{t('settings.uavs.operationSettings')}</Header>
-
-        <Box sx={{ display: 'flex', flexDirection: 'row', mb: 1 }}>
-          <FormControl fullWidth variant='filled'>
-            <InputLabel id='uav-operation-confirmation-style'>
-              {t('settings.uavs.uavOperationConfirmations')}
-            </InputLabel>
-            <Select
-              labelId='uav-operation-confirmation-style'
-              name='uavOperationConfirmationStyle'
-              value={
-                uavOperationConfirmationStyle ||
-                UAVOperationConfirmationStyle.NEVER
-              }
-              onChange={onEnumFieldUpdated}
-            >
-              {uavOperationConfirmationStyleOrder.map((value) => (
-                <MenuItem key={value} value={value}>
-                  {describeUAVOperationConfirmationStyle(value, t)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </Box>
 
         <Box sx={{ display: 'flex', flexDirection: 'row', mb: 1 }}>
           <SimpleNumericField
@@ -336,9 +304,6 @@ UAVsTabPresentation.propTypes = {
   preferredBatteryDisplayStyle: PropTypes.oneOf(batteryDisplayStyleOrder),
 
   takeoffHeadingAccuracy: PropTypes.number,
-  uavOperationConfirmationStyle: PropTypes.oneOf(
-    uavOperationConfirmationStyleOrder
-  ),
   warnThreshold: PropTypes.number,
 };
 

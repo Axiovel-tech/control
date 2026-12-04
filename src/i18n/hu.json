@@ -154,7 +154,6 @@
       "clearLEDColor": "LED színének törlése",
       "land": "Leszállás",
       "positionHold": "Pozíció tartása",
-      "powerOff": "Kikapcsolás",
       "powerOn": "Bekapcsolás",
       "reboot": "Újraindítás",
       "returnToHome": "Hazatérés",
@@ -214,9 +213,7 @@
     "holdAll": "Mind tartsa a pozíciót",
     "land": "Leszállás",
     "landAll": "Mind szálljon le",
-    "selectionOnly": "Csak a kijelöltek",
-    "shutdown": "Lekapcsolás",
-    "shutdownAll": "Összes lekapcsolása"
+    "selectionOnly": "Csak a kijelöltek"
   },
   "lightControl": {
     "connectToAServer": "Csatlakozzon egy szerverhez a fények irányításához",
@@ -505,7 +502,6 @@
       "missionSetup": "Küldetés beállítás",
       "missionSetupDescription": "Több drónos küldetések előtt használandó, annak ellenőrzésére, hogy minden drón az előírt felszállási pozícióban és megfelelő irányban áll-e.",
       "operationSettings": "Műveletek",
-      "uavOperationConfirmations": "Drónműveletek megerősítése",
       "warn": "Figyelmeztessen azokra a drónokra, amelyek nem láthatók legalább ennyi ideje"
     }
   },
@@ -696,11 +692,6 @@
     "75": "A kívánt pozíciótól való eltérés nagy",
     "8": "A motorok járnak a földön",
     "9": "A drón alvó üzemmódban van"
-  },
-  "uavOperationConfirmationStyle": {
-    "always": "Mindig kérjen megerősítést",
-    "never": "Soha ne kérjen megerősítést",
-    "onlyMultiple": "Megerősítés, ha a művelet több drónt is érinthet"
   },
   "unit": {
     "degree": {

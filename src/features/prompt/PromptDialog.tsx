@@ -15,6 +15,7 @@ import { connect } from 'react-redux';
 
 import { DraggableDialog } from '@skybrush/mui-components';
 
+import { OWNS_KEYS_ATTRIBUTE } from '~/features/hotkeys/ignore';
 import { type AppDispatch, type RootState } from '~/store/reducers';
 
 import { cancelPromptDialog, submitPromptDialog } from './actions';
@@ -22,6 +23,7 @@ import { PromptDialogType, type PromptOptions } from './types';
 
 type PromptDialogFormProps = Pick<
   PromptOptions,
+  | 'autoFocusButton'
   | 'cancelButtonLabel'
   | 'initialValues'
   | 'message'
@@ -36,6 +38,7 @@ type PromptDialogFormProps = Pick<
   }>;
 
 const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
+  autoFocusButton,
   cancelButtonLabel,
   initialValues,
   message,
@@ -47,7 +50,7 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <DialogContent>
+    <DialogContent {...{ [OWNS_KEYS_ATTRIBUTE]: true }}>
       {message && (
         <Box sx={{ py: 1 }}>
           <DialogContentText>{message}</DialogContentText>
@@ -75,6 +78,7 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
       {type === PromptDialogType.CONFIRMATION && (
         <DialogActions style={{ padding: 0 }}>
           <Button
+            autoFocus={autoFocusButton === 'submit'}
             color='primary'
             onClick={(): void => {
               onSubmit({ formData: { confirmed: true } });
@@ -82,7 +86,7 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
           >
             {submitButtonLabel ?? t('general.action.confirm')}
           </Button>
-          <Button onClick={onCancel}>
+          <Button autoFocus={autoFocusButton === 'cancel'} onClick={onCancel}>
             {cancelButtonLabel ?? t('general.action.cancel')}
           </Button>
         </DialogActions>

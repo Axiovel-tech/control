@@ -144,8 +144,8 @@ const LargeControlButtonGroup = ({
           onClick={uavActions.shutdown}
         >
           {broadcast
-            ? t('largeControlButtonGroup.shutdownAll')
-            : t('largeControlButtonGroup.shutdown')}
+            ? t('largeControlButtonGroup.stopMotorsAll')
+            : t('largeControlButtonGroup.stopMotors')}
         </ColoredButton>
       </Box>
     </>

@@ -167,7 +167,7 @@ class MapContextMenu extends React.Component {
                     <ListItemIcon>
                       <ActionPowerSettingsNew color='secondary' />
                     </ListItemIcon>
-                    {t('general.commands.powerOff')}
+                    {t('general.commands.stopMotors')}
                   </MenuItem>,
                   <Divider key='div4' />
                 );

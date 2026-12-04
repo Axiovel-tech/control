@@ -27,6 +27,10 @@ import {
   updateProgressByMessageId,
 } from '~/features/messages/slice';
 import { shouldOptimizeUIForTouch } from '~/features/settings/selectors';
+import {
+  confirmDroneCommand,
+  isConsoleQuery,
+} from '~/features/uav-control/confirm';
 import { formatCommandResponseAsHTML } from '~/flockwave/formatting';
 import { parseCommandFromString } from '~/flockwave/messages';
 import messageHub from '~/message-hub';
@@ -333,13 +337,26 @@ export default connect(
         return;
       }
 
+      // Parse the message and extract positional and keyword arguments
+      const { command, args, kwds } = parseCommandFromString(message);
+
+      if (
+        !isConsoleQuery(command, args) &&
+        !(await dispatch(
+          confirmDroneCommand({
+            command: message.trim(),
+            uavIds: [uavId],
+            urgency: 'deliberate',
+          })
+        ))
+      ) {
+        return;
+      }
+
       // Dispatch a Redux action. This will update the store but will not
       // send any actual message
       const action = addOutboundMessage({ message, uavId });
       dispatch(action);
-
-      // Parse the message and extract positional and keyword arguments
-      const { command, args, kwds } = parseCommandFromString(message);
 
       // Now also send the message via the message hub
       const { messageId } = action;
