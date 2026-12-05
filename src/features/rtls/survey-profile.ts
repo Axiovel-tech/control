@@ -214,12 +214,13 @@ export function plannedInFrame(
     profile.anchors.map(({ slot, plan: [px, py], height }) => {
       const dx = px - ox;
       const dy = py - oy;
+      // `+ 0` turns a -0 into 0
       return [
         slot,
         {
-          x: dx * ux + dy * uy,
-          y: dx * uy - dy * ux,
-          z: origin.height - height,
+          x: dx * ux + dy * uy + 0,
+          y: dx * uy - dy * ux + 0,
+          z: origin.height - height + 0,
         },
       ];
     })

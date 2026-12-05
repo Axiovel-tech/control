@@ -23,6 +23,7 @@ import {
 } from './survey-frame';
 import { type RtlsSurvey, type RtlsSurveyPhase } from './survey-messages';
 import {
+  type RtlsSurveyProfile,
   skipPairsOf,
   withProfileDefaults,
   withSkipPairs,
@@ -168,6 +169,35 @@ function shownSketch({
 }
 
 /**
+ * The cell's own sketch, with what the profile loaded into the cell fills in
+ * (`withProfileDefaults`), and that profile. `anchors` are the cell's online
+ * and measured anchors. An anchor that stores a survey committed since the
+ * profile was loaded is where it stores itself.
+ */
+function withLoadedProfile(
+  slice: RtlsSurveySliceState,
+  cell: string,
+  anchors: readonly RtlsSurveyAnchor[]
+): { own?: RtlsSurveySketch; profile?: RtlsSurveyProfile } {
+  const loaded = slice.profile;
+  if (loaded?.cell !== cell) {
+    return { own: slice.sketches[cell] };
+  }
+  const { committedSurveyId } = slice;
+  return {
+    own: withProfileDefaults(
+      slice.sketches[cell] ?? EMPTY_SKETCH,
+      loaded.profile,
+      anchors,
+      committedSurveyId === loaded.committedBefore
+        ? undefined
+        : committedSurveyId
+    ),
+    profile: loaded.profile,
+  };
+}
+
+/**
  * Works out the page of `cell`. `cells` are the online anchors per cell,
  * `known` every anchor the server lists, online or not, and `refusalKey`
  * why neither Survey nor Commit may be sent (`surveyRefusalKey`).
@@ -199,18 +229,10 @@ export function surveyPage(
     survey !== undefined &&
     measured.length > 0 &&
     HOLDING_PHASES.includes(survey.state);
-  const loaded = slice.profile?.cell === cell ? slice.profile : undefined;
-  const own =
-    loaded === undefined
-      ? slice.sketches[cell]
-      : withProfileDefaults(
-          slice.sketches[cell] ?? EMPTY_SKETCH,
-          loaded.profile,
-          [...anchors, ...measured],
-          slice.committedSurveyId === loaded.committedBefore
-            ? undefined
-            : slice.committedSurveyId
-        );
+  const { own, profile } = withLoadedProfile(slice, cell, [
+    ...anchors,
+    ...measured,
+  ]);
   const { sketch, sketchRestored } = shownSketch({
     own,
     survey,
@@ -232,7 +254,7 @@ export function surveyPage(
       ? undefined
       : withSkipPairs(
           surveyTarget(sketch, measured),
-          skipPairsOf(loaded?.profile, measured)
+          skipPairsOf(profile, measured)
         );
   const fitBasis = survey?.basis ?? slice.fittedRequest;
   const acknowledged =
@@ -280,7 +302,7 @@ export function surveyPage(
     }),
     startTarget: withSkipPairs(
       surveyTarget(sketch, group),
-      skipPairsOf(loaded?.profile, group)
+      skipPairsOf(profile, group)
     ),
     refitTarget,
     fitBasis,

@@ -68,3 +68,10 @@ export const signedCentimetres = (value: number | undefined): string => {
     ? text
     : `+${text}`;
 };
+
+/** The palette colour of how far an anchor stands from its planned spot. */
+export const PLAN_LEVEL_PALETTE = {
+  ok: 'success',
+  notice: 'warning',
+  alarm: 'error',
+} as const;

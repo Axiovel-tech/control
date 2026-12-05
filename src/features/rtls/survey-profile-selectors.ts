@@ -2,12 +2,19 @@
  * @file Selectors of the loaded survey profile.
  */
 
-import { type AppSelector } from '~/store/reducers';
+import { createSelector } from '@reduxjs/toolkit';
+
+import { type AppSelector, type RootState } from '~/store/reducers';
 
 import {
   type RtlsSurveyProfile,
   type RtlsSurveyProfileAnchor,
 } from './survey-profile';
+import {
+  type RtlsSurveyProfilePage,
+  surveyProfilePage,
+} from './survey-profile-page';
+import { getRtlsSurveyPage } from './survey-selectors';
 
 /** Selector that returns the loaded survey profile, whatever its cell. */
 export const getLoadedSurveyProfile: AppSelector<
@@ -21,3 +28,19 @@ export const getLoadedSurveyProfile: AppSelector<
 export const getPlannedSurveyAnchors: AppSelector<
   RtlsSurveyProfileAnchor[] | undefined
 > = (state) => getLoadedSurveyProfile(state)?.anchors;
+
+/**
+ * Selector that returns what the survey page of a cell shows of the profile
+ * loaded into it (`surveyProfilePage`).
+ */
+export const getRtlsSurveyProfilePage: AppSelector<
+  RtlsSurveyProfilePage | undefined,
+  [string]
+> = createSelector(
+  [
+    (state: RootState) => state.rtlsSurvey.profile,
+    getRtlsSurveyPage,
+    (_state: RootState, cell: string) => cell,
+  ],
+  surveyProfilePage
+);
