@@ -94,6 +94,8 @@ describe('venue plan panel', () => {
     const html = render(store);
 
     expect(html).toContain('data-testid="venue-plan-drawing"');
+    // the panel scrolls: the drawing keeps its height above the long tables
+    expect(html).toMatch(/data-testid="venue-plan-drawing"[^>]*flex-shrink:0/);
     expect(html).toContain('data-testid="venue-plan-fit-from"');
     expect(html).toContain('data-fitted="true"');
     expect(html).toContain('venuePlan.fit.status(count=8,rms=0');

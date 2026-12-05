@@ -125,6 +125,7 @@ const PlanDrawing = ({
       style={{
         width: '100%',
         maxHeight: 420,
+        flexShrink: 0,
         display: 'block',
         cursor: onPick ? 'crosshair' : undefined,
       }}
