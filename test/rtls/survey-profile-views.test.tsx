@@ -266,6 +266,7 @@ describe('the plan with a profile', () => {
     const comparison = compareWithPlan(A2_OFF, PLANNED, SLOT_OF, true);
     const markup = render(profilePage({ comparison }), A2_OFF);
     expect(count(markup, 'rtls-survey-planned-line-')).toBe(8);
+    expect(count(markup, 'rtls-survey-fitted-line-')).toBe(8);
     expect(markup).toContain(
       'data-testid="rtls-survey-planned-line-103" data-level="notice"'
     );
@@ -287,6 +288,7 @@ describe('the plan with a profile', () => {
     expect(count(markup, 'data-testid="rtls-survey-swap-line"')).toBe(1);
     expect(markup).not.toContain('rtls-survey-planned-at-');
     expect(markup).not.toContain('rtls-survey-planned-line-');
+    expect(markup).not.toContain('rtls-survey-fitted-line-');
   });
 });
 
