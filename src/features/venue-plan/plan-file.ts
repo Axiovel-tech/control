@@ -11,7 +11,7 @@ import type {
   VenuePlanPillarShape,
 } from './types';
 
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+type Json = string | number | boolean | null | Json[] | JsonObject;
 type JsonObject = { [key: string]: Json };
 
 export type VenuePlanFileErrorReason =

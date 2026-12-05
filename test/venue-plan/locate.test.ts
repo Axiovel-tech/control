@@ -40,8 +40,9 @@ const onMap = ({ north, east }: CellPoint): GPSPosition => {
   return { lon, lat };
 };
 
-const nextTick = async () => {
+const nextTick = () => {
   mockDrones.tick += 1;
+  return Promise.resolve();
 };
 
 describe('locating a spot from drones', () => {

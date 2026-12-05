@@ -51,6 +51,7 @@ export type VenuePlanNoFitReason =
 export type VenuePlanFitState =
   | { fit?: undefined; reason: VenuePlanNoFitReason }
   | {
+      reason?: undefined;
       fit: RegistrationFit;
       pairCount: number;
       worst: { label?: string; residual: number };

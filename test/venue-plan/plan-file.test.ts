@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -72,7 +73,7 @@ describe('venue plan file', () => {
     expect(parseVenuePlan(serializeVenuePlan(plan))).toEqual(plan);
   });
 
-  it.each([
+  it.each<[string, object | string, string, string]>([
     ['not JSON', '{', 'notJson', ''],
     ['a list', '[]', 'missing', ''],
     ['another format', { ...minimal, format: 'other' }, 'format', 'format'],
