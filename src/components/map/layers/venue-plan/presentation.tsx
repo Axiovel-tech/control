@@ -70,6 +70,8 @@ const createStyleFunction = (
         text: new Text({
           fill: labelFill,
           font: `600 11px ${labelFont}`,
+          // above the centre, clear of the located and reference markers there
+          offsetY: -18,
           text,
         }),
       });
