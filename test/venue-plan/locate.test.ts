@@ -5,17 +5,23 @@ import type { GPSPosition } from '~/model/geography';
 const mockDrones: {
   selected: string[];
   positions: Record<string, GPSPosition[]>;
+  stale: string[];
   tick: number;
-} = { selected: [], positions: {}, tick: 0 };
+} = { selected: [], positions: {}, stale: [], tick: 0 };
 
 // The selection and the UAV registry, as the map sees them; each sample
 // moves every drone to its next recorded position.
 jest.mock('~/features/uavs/selectors', () => ({
   __esModule: true,
   getSelectedUAVIds: () => mockDrones.selected,
-  getCurrentGPSPositionByUavId: (_state: object, id: string) => {
-    const track = mockDrones.positions[id] ?? [];
-    return track[Math.min(mockDrones.tick, track.length - 1)];
+  getUAVById: (_state: object, id: string) => {
+    const track = mockDrones.positions[id];
+    return track === undefined
+      ? undefined
+      : {
+          age: mockDrones.stale.includes(id) ? 'inactive' : 'active',
+          position: track[Math.min(mockDrones.tick, track.length - 1)],
+        };
   },
 }));
 
@@ -26,6 +32,7 @@ import {
 } from '~/features/venue-plan/locate';
 import { createEmptyVenuePlan } from '~/features/venue-plan/plan-file';
 import { planToCell } from '~/features/venue-plan/registration';
+import { setVenuePlanLocated } from '~/features/venue-plan/slice';
 import type { CellPoint, VenuePlan } from '~/features/venue-plan/types';
 
 import {
@@ -134,6 +141,41 @@ describe('locating a spot from drones', () => {
         locateSelectedDrones(nextTick)
       )
     ).toEqual({ refusal: 'noFrame' });
+    expect(store.getState().venuePlan.located).toBeUndefined();
+  });
+
+  test('refuses a drone that stopped reporting or has no fix', async () => {
+    const store = createVenueTestStore();
+    mockDrones.tick = 0;
+    mockDrones.selected = ['1', '2', '3'];
+    mockDrones.positions = {
+      '1': [onMap({ north: 9, east: 2 })],
+      '2': [onMap({ north: 7, east: 2 })],
+      '3': [{ lon: 0, lat: 0 }],
+    };
+    mockDrones.stale = ['2'];
+
+    expect(await dispatchThunk(store, locateSelectedDrones(nextTick))).toEqual({
+      refusal: 'noPosition',
+      droneIds: ['2', '3'],
+    });
+    mockDrones.stale = [];
+  });
+
+  test('drops the previous spot as soon as a new locate starts', async () => {
+    const store = createVenueTestStore();
+    store.dispatch(
+      setVenuePlanLocated({
+        centre: { north: 1, east: 1 },
+        spread: 0.5,
+        droneIds: ['1', '2'],
+      })
+    );
+    mockDrones.selected = ['1'];
+
+    expect(await dispatchThunk(store, locateSelectedDrones(nextTick))).toEqual({
+      refusal: 'count',
+    });
     expect(store.getState().venuePlan.located).toBeUndefined();
   });
 });

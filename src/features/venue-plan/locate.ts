@@ -3,11 +3,11 @@
  * two to four drones set down on the floor around a pillar.
  */
 
-import {
-  getCurrentGPSPositionByUavId,
-  getSelectedUAVIds,
-} from '~/features/uavs/selectors';
+import { getSelectedUAVIds, getUAVById } from '~/features/uavs/selectors';
+import { type GPSPosition, isGPSPositionValid } from '~/model/geography';
+import { UAVAge } from '~/model/uav';
 import type { AppThunk, RootState } from '~/store/reducers';
+import type { FlatEarthCoordinateSystem } from '~/utils/geography';
 
 import { getCellFrameOnMap } from './cell-frame';
 import { planToCell } from './registration';
@@ -73,13 +73,27 @@ export const nearestPillar = (
   return nearest;
 };
 
-const cellPositionOf = (
+/**
+ * The position of a drone that is still reporting and has one; a drone
+ * without a fix reports 0, 0.
+ */
+const usablePositionOf = (
   state: RootState,
   uavId: string
+): GPSPosition | undefined => {
+  const uav = getUAVById(state, uavId);
+  return uav?.age === UAVAge.ACTIVE && isGPSPositionValid(uav.position)
+    ? uav.position
+    : undefined;
+};
+
+const cellPositionOf = (
+  state: RootState,
+  frame: FlatEarthCoordinateSystem,
+  uavId: string
 ): CellPoint | undefined => {
-  const frame = getCellFrameOnMap(state);
-  const position = getCurrentGPSPositionByUavId(state, uavId);
-  if (frame === undefined || position === undefined) {
+  const position = usablePositionOf(state, uavId);
+  if (position === undefined) {
     return undefined;
   }
 
@@ -104,7 +118,7 @@ export const locateRefusal = (
   }
 
   const unplaced = droneIds.filter(
-    (id) => getCurrentGPSPositionByUavId(state, id) === undefined
+    (id) => usablePositionOf(state, id) === undefined
   );
   return unplaced.length > 0
     ? { refusal: 'noPosition', droneIds: unplaced }
@@ -118,17 +132,20 @@ const pause = async (ms: number) =>
 
 /**
  * Samples the positions of the selected drones in the cell for a few
- * seconds and keeps their centre as the located spot.
+ * seconds and keeps their centre as the located spot. The previous spot is
+ * dropped first, so a refused or running retry never leaves it usable.
  */
 export const locateSelectedDrones =
   (
     wait: (ms: number) => Promise<void> = pause
   ): AppThunk<Promise<LocateOutcome>> =>
   async (dispatch, getState) => {
+    dispatch(setVenuePlanLocated(undefined));
     const droneIds = getSelectedUAVIds(getState());
     const refusal = locateRefusal(getState(), droneIds);
-    if (refusal !== undefined) {
-      return refusal;
+    const frame = getCellFrameOnMap(getState());
+    if (refusal !== undefined || frame === undefined) {
+      return refusal ?? { refusal: 'noFrame' };
     }
 
     const samples: CellPoint[][] = droneIds.map(() => []);
@@ -139,7 +156,7 @@ export const locateSelectedDrones =
 
       const state = getState();
       for (const [drone, id] of droneIds.entries()) {
-        const point = cellPositionOf(state, id);
+        const point = cellPositionOf(state, frame, id);
         if (point !== undefined) {
           samples[drone].push(point);
         }
