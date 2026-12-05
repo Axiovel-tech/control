@@ -71,7 +71,12 @@ describe('the wire mapping', () => {
         frame: { preset: 'two-tiers' },
         placement: null,
       })?.basis
-    ).toEqual({ frame: { preset: 'two-tiers' }, placement: undefined });
+    ).toEqual({
+      frame: { preset: 'two-tiers' },
+      placement: undefined,
+      // a server that does not echo them skips none
+      skipPairs: [],
+    });
     expect(
       mapRtlsSurvey({
         ...READY,
@@ -95,6 +100,7 @@ describe('the wire mapping', () => {
         yPositive: 103,
       },
       placement: { '101': { x: 0, y: 0 } },
+      skipPairs: [],
     });
   });
 });
