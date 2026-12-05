@@ -19,7 +19,6 @@ jest.mock('~/features/rtls/survey-profile-selectors', () => ({
 import { setBeaconState } from '~/features/beacons/slice';
 import { setRtlsAnchors } from '~/features/rtls/slice';
 import { getCellFrameOnMap } from '~/features/venue-plan/cell-frame';
-import { createEmptyVenuePlan } from '~/features/venue-plan/plan-file';
 import {
   getVenuePlanAnchorPairs,
   getVenuePlanFit,
@@ -43,12 +42,13 @@ import {
   createVenueTestStore,
   LLOTJA_NORTH,
   rootStateOf,
+  squareHall,
 } from './venue-test-store';
 
 const NULL_ISLAND: GPSPosition = { lon: 0 as Longitude, lat: 0 as Latitude };
 
 const planOf = (cellNorth = LLOTJA_NORTH): VenuePlan => ({
-  ...createEmptyVenuePlan('La Llotja'),
+  ...squareHall('La Llotja'),
   id: 'llotja-salo-contractacions',
   cellNorth,
   pillars: [{ id: 'P2', center: [21.513, 6.98], size: [1.4, 1.4] }],
@@ -188,7 +188,7 @@ describe('venue plan fit', () => {
     store.dispatch(
       addVenuePlanReference({
         pillarId: 'P2',
-        plan: [0, 0],
+        plan: [21.513, 6.98],
         cell: { north: 7.5, east: 1.9 },
         source: 'drones',
       })

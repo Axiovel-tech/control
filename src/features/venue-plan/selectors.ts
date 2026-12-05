@@ -94,21 +94,16 @@ export const getVenuePlanAnchorPairs = createSelector(
     })
 );
 
-/**
- * The operator's reference points; one taken at a pillar follows the
- * pillar's drawn centre when the plan is edited.
- */
+/** The operator's reference points. */
 export const getVenuePlanReferencePairs = createSelector(
-  getVenuePlan,
   getVenuePlanReferences,
-  (plan, references): VenuePlanPair[] =>
-    references.map(({ id, pillarId, label, plan: point, cell, source }) => ({
+  (references): VenuePlanPair[] =>
+    references.map(({ id, pillarId, label, plan, cell, source }) => ({
       key: id,
       referenceId: id,
       source,
       label: label ?? pillarId,
-      plan:
-        plan?.pillars.find((pillar) => pillar.id === pillarId)?.center ?? point,
+      plan,
       cell,
     }))
 );
