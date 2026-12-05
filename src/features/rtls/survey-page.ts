@@ -23,6 +23,11 @@ import {
 } from './survey-frame';
 import { type RtlsSurvey, type RtlsSurveyPhase } from './survey-messages';
 import {
+  skipPairsOf,
+  withProfileDefaults,
+  withSkipPairs,
+} from './survey-profile';
+import {
   EMPTY_SKETCH,
   isBlankSketch,
   leftOutOperating,
@@ -194,8 +199,20 @@ export function surveyPage(
     survey !== undefined &&
     measured.length > 0 &&
     HOLDING_PHASES.includes(survey.state);
+  const loaded = slice.profile?.cell === cell ? slice.profile : undefined;
+  const own =
+    loaded === undefined
+      ? slice.sketches[cell]
+      : withProfileDefaults(
+          slice.sketches[cell] ?? EMPTY_SKETCH,
+          loaded.profile,
+          [...anchors, ...measured],
+          slice.committedSurveyId === loaded.committedBefore
+            ? undefined
+            : slice.committedSurveyId
+        );
   const { sketch, sketchRestored } = shownSketch({
-    own: slice.sketches[cell],
+    own,
     survey,
     anchors,
     measured,
@@ -211,7 +228,12 @@ export function surveyPage(
     ? []
     : leftOutOperating(sketch, anchors).map(({ id }) => id);
   const refitTarget =
-    survey?.fit === undefined ? undefined : surveyTarget(sketch, measured);
+    survey?.fit === undefined
+      ? undefined
+      : withSkipPairs(
+          surveyTarget(sketch, measured),
+          skipPairsOf(loaded?.profile, measured)
+        );
   const fitBasis = survey?.basis ?? slice.fittedRequest;
   const acknowledged =
     slice.acknowledged !== undefined &&
@@ -256,7 +278,10 @@ export function surveyPage(
       groupOffline: offline.length > 0,
       fitStale: sketchChanged,
     }),
-    startTarget: surveyTarget(sketch, group),
+    startTarget: withSkipPairs(
+      surveyTarget(sketch, group),
+      skipPairsOf(loaded?.profile, group)
+    ),
     refitTarget,
     fitBasis,
     sketchChanged,
