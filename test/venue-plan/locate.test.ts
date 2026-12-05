@@ -1,6 +1,9 @@
 import { describe, expect, jest, test } from '@jest/globals';
 
 import type { GPSPosition } from '~/model/geography';
+import type { Latitude, Longitude } from '~/utils/geography';
+
+const NULL_ISLAND: GPSPosition = { lon: 0 as Longitude, lat: 0 as Latitude };
 
 const mockDrones: {
   selected: string[];
@@ -151,7 +154,7 @@ describe('locating a spot from drones', () => {
     mockDrones.positions = {
       '1': [onMap({ north: 9, east: 2 })],
       '2': [onMap({ north: 7, east: 2 })],
-      '3': [{ lon: 0, lat: 0 }],
+      '3': [NULL_ISLAND],
     };
     mockDrones.stale = ['2'];
 

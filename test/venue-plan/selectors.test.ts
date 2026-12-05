@@ -33,6 +33,7 @@ import {
 } from '~/features/venue-plan/slice';
 import type { VenuePlan } from '~/features/venue-plan/types';
 import type { GPSPosition } from '~/model/geography';
+import type { Latitude, Longitude } from '~/utils/geography';
 
 import {
   anchorId,
@@ -43,6 +44,8 @@ import {
   LLOTJA_NORTH,
   rootStateOf,
 } from './venue-test-store';
+
+const NULL_ISLAND: GPSPosition = { lon: 0 as Longitude, lat: 0 as Latitude };
 
 const planOf = (cellNorth = LLOTJA_NORTH): VenuePlan => ({
   ...createEmptyVenuePlan('La Llotja'),
@@ -104,7 +107,7 @@ describe('cell frame on the map', () => {
       setBeaconState({
         id: anchorId(1),
         active: true,
-        position: { lon: 0, lat: 0 },
+        position: NULL_ISLAND,
       })
     );
     const [lon, lat] = getCellFrameOnMap(rootStateOf(store))!.toLonLat([0, 0]);
