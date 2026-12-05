@@ -11,3 +11,13 @@ export const formatPlanPoint = ([x, y]: PlanPoint): string =>
 
 export const formatDegrees = (degrees: number): string =>
   `${degrees > 0 ? '+' : ''}${degrees.toFixed(1)}`;
+
+/**
+ * The number typed in a field, with a comma or a point as the decimal
+ * separator; undefined while the text is not a number.
+ */
+export const parseDecimal = (text: string): number | undefined => {
+  const trimmed = text.trim().replace(',', '.');
+  const number = Number(trimmed);
+  return trimmed === '' || !Number.isFinite(number) ? undefined : number;
+};
