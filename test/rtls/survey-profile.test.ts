@@ -209,12 +209,29 @@ describe('plannedInFrame', () => {
       anchors: [
         { slot: 0, plan: [10, 2], height: 1, tier: 'low' },
         { slot: 1, plan: [4, 2], height: 1, tier: 'low' },
-        { slot: 2, plan: [7, 9], height: 3, tier: 'low' },
+        { slot: 2, plan: [7, 9], height: 3, tier: 'top' },
       ],
     };
     const planned = plannedInFrame(square, 0, 1)!;
     expect(planned[1]).toEqual({ x: 6, y: 0, z: 0 });
     expect(planned[2]).toEqual({ x: 3, y: 7, z: -2 });
+  });
+
+  test('z = 0 is the common height of the origin’s tier, as the server has it', () => {
+    const uneven: Pick<RtlsSurveyProfile, 'anchors'> = {
+      anchors: [
+        { slot: 0, plan: [0, 0], height: 0.6, tier: 'low' },
+        { slot: 1, plan: [5, 0], height: 0.8, tier: 'low' },
+        { slot: 2, plan: [0, 5], height: 0.7, tier: 'low' },
+        { slot: 4, plan: [0, 0], height: 7.7, tier: 'top' },
+      ],
+    };
+    const planned = plannedInFrame(uneven, 0, 1)!;
+    // z is down: the origin stands 10 cm under its tier's height
+    expect(planned[0].z).toBeCloseTo(0.1, 9);
+    expect(planned[1].z).toBeCloseTo(-0.1, 9);
+    expect(planned[2].z).toBeCloseTo(0, 9);
+    expect(planned[4].z).toBeCloseTo(-7, 9);
   });
 
   test('none for a slot the profile does not list', () => {

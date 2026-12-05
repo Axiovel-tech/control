@@ -58,7 +58,7 @@ import { anchorNamer } from './survey/labels';
 import SurveyAnchorList from './survey/SurveyAnchorList';
 import SurveyCommit from './survey/SurveyCommit';
 import SurveyGate from './survey/SurveyGate';
-import SurveyPlannedCard from './survey/SurveyPlannedCard';
+import SurveyPlannedCard, { SurveyPlanAlarm } from './survey/SurveyPlannedCard';
 import SurveyProfileBar from './survey/SurveyProfileBar';
 import SurveyResult from './survey/SurveyResult';
 import SurveyRun from './survey/SurveyRun';
@@ -163,6 +163,14 @@ const RtlsSurveyPanel = () => {
           : { flex: '1 1 50%', minWidth: 0, overflow: 'auto' }),
       }}
     >
+      {profile?.comparison !== undefined && (
+        <SurveyPlannedCard
+          comparison={profile.comparison}
+          profile={profile.profile}
+          planTransform={profile.planTransform}
+          nameOf={nameOf}
+        />
+      )}
       <SurveyAnchorList
         anchors={anchors}
         sketch={sketch}
@@ -173,13 +181,6 @@ const RtlsSurveyPanel = () => {
         onChange={setSketch}
       />
       <Divider />
-      {profile?.comparison !== undefined && (
-        <SurveyPlannedCard
-          comparison={profile.comparison}
-          profile={profile.profile}
-          nameOf={nameOf}
-        />
-      )}
       {survey?.fit === undefined ? (
         <SurveyStored anchors={page.stored} nameOf={nameOf} />
       ) : (
@@ -269,6 +270,12 @@ const RtlsSurveyPanel = () => {
                 )
               }
             />
+            {profile?.comparison !== undefined && (
+              <SurveyPlanAlarm
+                comparison={profile.comparison}
+                nameOf={nameOf}
+              />
+            )}
             <SurveyCommit
               survey={survey}
               controls={controls}

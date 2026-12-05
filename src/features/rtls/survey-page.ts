@@ -23,6 +23,7 @@ import {
 } from './survey-frame';
 import { type RtlsSurvey, type RtlsSurveyPhase } from './survey-messages';
 import {
+  refitSkipPairs,
   type RtlsSurveyProfile,
   skipPairsOf,
   withProfileDefaults,
@@ -249,14 +250,14 @@ export function surveyPage(
   const leftOut = groupFixed
     ? []
     : leftOutOperating(sketch, anchors).map(({ id }) => id);
+  const fitBasis = survey?.basis ?? slice.fittedRequest;
   const refitTarget =
     survey?.fit === undefined
       ? undefined
       : withSkipPairs(
           surveyTarget(sketch, measured),
-          skipPairsOf(profile, measured)
+          refitSkipPairs(profile, fitBasis, measured)
         );
-  const fitBasis = survey?.basis ?? slice.fittedRequest;
   const acknowledged =
     slice.acknowledged !== undefined &&
     slice.acknowledged === warningsSignature(survey);

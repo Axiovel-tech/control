@@ -75,3 +75,7 @@ export const PLAN_LEVEL_PALETTE = {
   notice: 'warning',
   alarm: 'error',
 } as const;
+
+/** A length with its unit: metres from 1 m on (8.05 m), else centimetres. */
+export const lengthText = (value: number): string =>
+  Math.abs(value) >= 1 ? `${metres(value)} m` : `${centimetres(value)} cm`;

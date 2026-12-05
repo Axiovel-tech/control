@@ -171,6 +171,22 @@ describe('the profile fills the sketch', () => {
     expect(page.startTarget?.anchors).not.toContain(108);
   });
 
+  test('after a drag the drawing, not the profile, says which side +y is on', () => {
+    const store = loadedCell();
+    store.dispatch(
+      setRtlsSurveySketch({
+        cell: CELL,
+        sketch: withAnchorMoved(pageOf(store).sketch, '103', {
+          north: 1,
+          east: -9,
+        }),
+      })
+    );
+    const page = pageOf(store);
+    expect(page.sketch.yPositive).toBeUndefined();
+    expect(page.startTarget?.frame).not.toMatchObject({ yPositive: 103 });
+  });
+
   test('an anchor that comes online later is filled as it does', () => {
     const store = loadedCell(EIGHT.slice(0, 7));
     expect(pageOf(store).sketch.positions).not.toHaveProperty('108');
@@ -255,6 +271,28 @@ describe('skipped pairs on the wire', () => {
     expect(pageOf(store).sketchChanged).toBe(true);
   });
 
+  test('without the profile, a refit keeps the pairs the held fit skipped', () => {
+    const store = createSurveyTestStore();
+    reportAnchors(store, FOUR_ANCHORS);
+    const frame = {
+      origin: 101,
+      xAxis: 102,
+      heightGroups: [[101, 102, 103, 104]],
+      upper: [],
+      yPositive: 103,
+    };
+    play(store, [push({ ...READY, frame, skipPairs: [[104, 101]] })]);
+    const page = pageOf(store);
+    expect(page.sketchRestored).toBe(true);
+    expect(page.refitTarget?.skipPairs).toEqual([[101, 104]]);
+    expect(page.sketchChanged).toBe(false);
+    expect(page.controls.canCommit || page.controls.commitBlockedKey).not.toBe(
+      'rtlsSurvey.commit.refitFirst'
+    );
+    // a new survey without a profile skips nothing
+    expect(page.startTarget?.skipPairs).toEqual([]);
+  });
+
   test('the fit signature changes with them, not with their order', () => {
     const basis = { frame: { preset: 'two-tiers' as const } };
     const order = [101, 102, 103, 104];
@@ -333,7 +371,37 @@ describe('the profile part of the page', () => {
     const inFitFrame = plannedInFrame(BOX_A_PROFILE, 1, 0)!;
     expect(page.planned['102']).toEqual(inFitFrame[1]);
     expect(page.planned['104']).toEqual(inFitFrame[3]);
-    expect(page.comparison?.anchors[3].planned).toEqual(inFitFrame[3]);
+    // the recorded fit has 104 at (4.0029, 3.0019)
+    expect(page.comparison?.anchors[3].offset?.dx).toBeCloseTo(
+      4.0029 - inFitFrame[3].x,
+      9
+    );
+  });
+
+  test('a fit framed on an anchor the profile does not plan gets no offsets', () => {
+    const withoutA1 = boxAProfile({
+      frame: { origin: 0, xAxis: 2 },
+      anchors: BOX_A_PROFILE.anchors.filter(({ slot }) => slot !== 1),
+    });
+    const store = loadedCell(FOUR_ANCHORS, withoutA1);
+    play(store, RUN);
+    const frame = {
+      origin: 101,
+      xAxis: 102,
+      heightGroups: [[101, 102, 103, 104]],
+      upper: [],
+    };
+    play(store, [push({ ...READY, frame })]);
+    const page = getRtlsSurveyProfilePage(stateOf(store), CELL)!;
+    expect(page.planned).toEqual({});
+    expect(page.comparison?.anchors.map(({ id }) => id)).toEqual([
+      '101',
+      '103',
+      '104',
+    ]);
+    expect(
+      page.comparison?.anchors.every(({ offset }) => offset === undefined)
+    ).toBe(true);
   });
 
   test('plans in the frame of the sketch while there is no fit', () => {

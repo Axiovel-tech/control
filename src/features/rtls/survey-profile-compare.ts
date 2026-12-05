@@ -3,7 +3,9 @@
  * stands from its planned spot in the frame of the fit, and how far the
  * measured cell is from the planned shape wherever the frame lies. An anchor
  * put in another anchor's place shows as a pair that looks swapped; one put
- * somewhere else entirely as misplaced.
+ * somewhere else entirely as misplaced. Both are told from the distances
+ * between the anchors, which no frame changes: an anchor put in the place
+ * of a frame anchor gives a fit mirrored against the plan.
  */
 
 import { type PlannedPoint } from './survey-profile';
@@ -23,13 +25,8 @@ export const planLevel = (distanceM: number): RtlsSurveyPlanLevel =>
       ? 'notice'
       : 'alarm';
 
-/** One anchor that is both fitted and planned. */
-export type RtlsSurveyPlannedAnchor = {
-  id: string;
-  slot: number;
-  /** Planned and fitted, in the frame of the fit (z down), metres. */
-  planned: PlannedPoint;
-  fitted: PlannedPoint;
+/** How far an anchor stands from its planned spot, in the frame of the fit. */
+export type RtlsSurveyPlanOffset = {
   /** Fitted minus planned, horizontally. */
   dx: number;
   dy: number;
@@ -38,9 +35,21 @@ export type RtlsSurveyPlannedAnchor = {
   heightM: number;
   /** The whole distance from its planned spot. */
   offsetM: number;
-  level: RtlsSurveyPlanLevel;
+};
+
+/** One anchor that is both fitted and planned. */
+export type RtlsSurveyPlannedAnchor = {
+  id: string;
+  slot: number;
+  /**
+   * Its offset; absent when the frame of the fit hangs on an anchor the
+   * profile does not plan, which the plan cannot be expressed in.
+   */
+  offset?: RtlsSurveyPlanOffset;
   /** Its distance from the planned shape laid best over the measured one. */
   shapeM: number;
+  /** Of the offset, else of the distance from the planned shape. */
+  level: RtlsSurveyPlanLevel;
 };
 
 export type RtlsSurveyComparison = {
@@ -107,43 +116,106 @@ export function shapeResiduals(
 const rms = (values: readonly number[]): number =>
   Math.sqrt(mean(values.map((value) => value * value)));
 
+const distance = (a: PlannedPoint, b: PlannedPoint): number =>
+  Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+/** How far each measured distance between two anchors is from the planned one. */
+function distanceErrors(
+  measured: readonly PlannedPoint[],
+  planned: readonly PlannedPoint[]
+): number[] {
+  const errors: number[] = [];
+  for (let i = 0; i < measured.length; i++) {
+    for (let j = i + 1; j < measured.length; j++) {
+      errors.push(
+        Math.abs(
+          distance(measured[i], measured[j]) - distance(planned[i], planned[j])
+        )
+      );
+    }
+  }
+  return errors;
+}
+
 /**
- * The exchange of two planned points that fits the measured shape best,
- * when it more than halves the shape's rms: indices into the points.
+ * The exchange of two planned points that matches the measured distances
+ * best, when it more than halves their rms error: indices into the points.
  */
 function likelySwap(
   measured: readonly PlannedPoint[],
   planned: readonly PlannedPoint[],
-  unswappedRms: number
+  unswapped: number
 ): [number, number] | undefined {
-  let best: { pair: [number, number]; rms: number } | undefined;
+  let best: { pair: [number, number]; score: number } | undefined;
   for (let i = 0; i < planned.length; i++) {
     for (let j = i + 1; j < planned.length; j++) {
       const exchanged = [...planned];
       exchanged[i] = planned[j];
       exchanged[j] = planned[i];
-      const value = rms(shapeResiduals(measured, exchanged));
-      if (best === undefined || value < best.rms) {
-        best = { pair: [i, j], rms: value };
+      const score = rms(distanceErrors(measured, exchanged));
+      if (best === undefined || score < best.score) {
+        best = { pair: [i, j], score };
       }
     }
   }
-  return best !== undefined && best.rms < unswappedRms / 2
+  return best !== undefined && best.score < unswapped / 2
     ? best.pair
     : undefined;
 }
 
+const offsetOf = (
+  fit: PlannedPoint,
+  plan: PlannedPoint
+): RtlsSurveyPlanOffset => {
+  const dx = fit.x - plan.x;
+  const dy = fit.y - plan.y;
+  const heightM = plan.z - fit.z;
+  return {
+    dx,
+    dy,
+    horizontalM: Math.hypot(dx, dy),
+    heightM,
+    offsetM: Math.hypot(dx, dy, heightM),
+  };
+};
+
+/**
+ * What the alarm says: two anchors that look swapped, else those far from
+ * the planned shape. Nothing while every measured distance between two
+ * anchors is within the alarm bound of the planned one.
+ */
+function alarmOf(
+  measured: readonly PlannedPoint[],
+  planned: readonly PlannedPoint[],
+  residuals: readonly number[]
+): { swap?: [number, number]; misplaced: number[] } {
+  const errors = distanceErrors(measured, planned);
+  if (Math.max(...errors) <= PLANNED_ALARM_M) {
+    return { misplaced: [] };
+  }
+  const swap = likelySwap(measured, planned, rms(errors));
+  return swap === undefined
+    ? {
+        misplaced: residuals.flatMap((residual, index) =>
+          residual > PLANNED_ALARM_M ? [index] : []
+        ),
+      }
+    : { swap, misplaced: [] };
+}
+
 /**
  * Compares a fit with its plan. `fitted` are the fitted positions by anchor
- * ID and `planned` the planned ones by slot, both in the frame of the fit
- * (`plannedInFrame` with the fit's frame anchors); `slotOf` names each
- * anchor's slot. Only anchors both fitted and planned take part; `undefined`
- * with fewer than three of them.
+ * ID and `planned` the planned ones by slot; `slotOf` names each anchor's
+ * slot. `framed`: the planned positions are in the frame of the fit
+ * (`plannedInFrame` with the fit's frame anchors), so each anchor's offset
+ * from its spot means something. Only anchors both fitted and planned take
+ * part; `undefined` with fewer than three of them.
  */
 export function compareWithPlan(
   fitted: Readonly<Record<string, PlannedPoint>>,
   planned: Readonly<Record<number, PlannedPoint>>,
-  slotOf: ReadonlyMap<string, number>
+  slotOf: ReadonlyMap<string, number>,
+  framed: boolean
 ): RtlsSurveyComparison | undefined {
   const pairs = [...slotOf.entries()]
     .filter(([id, slot]) => id in fitted && slot in planned)
@@ -155,37 +227,23 @@ export function compareWithPlan(
   const measuredPoints = pairs.map(({ fit }) => fit);
   const plannedPoints = pairs.map(({ plan }) => plan);
   const residuals = shapeResiduals(measuredPoints, plannedPoints);
-  const shapeRms = rms(residuals);
   const worstIndex = residuals.indexOf(Math.max(...residuals));
   const worstM = residuals[worstIndex];
-
-  const swap =
-    worstM > PLANNED_ALARM_M
-      ? likelySwap(measuredPoints, plannedPoints, shapeRms)
-      : undefined;
+  const { swap, misplaced } = alarmOf(measuredPoints, plannedPoints, residuals);
 
   return {
     anchors: pairs.map(({ id, slot, fit, plan }, index) => {
-      const dx = fit.x - plan.x;
-      const dy = fit.y - plan.y;
-      const heightM = plan.z - fit.z;
-      const offsetM = Math.hypot(dx, dy, heightM);
+      const offset = framed ? offsetOf(fit, plan) : undefined;
       return {
         id,
         slot,
-        planned: plan,
-        fitted: fit,
-        dx,
-        dy,
-        horizontalM: Math.hypot(dx, dy),
-        heightM,
-        offsetM,
-        level: planLevel(offsetM),
+        ...(offset === undefined ? {} : { offset }),
         shapeM: residuals[index],
+        level: planLevel(offset?.offsetM ?? residuals[index]),
       };
     }),
     shape: {
-      rmsM: shapeRms,
+      rmsM: rms(residuals),
       worstM,
       worst: pairs[worstIndex].id,
       level: planLevel(worstM),
@@ -193,11 +251,6 @@ export function compareWithPlan(
     ...(swap === undefined
       ? {}
       : { swapped: [pairs[swap[0]].id, pairs[swap[1]].id] }),
-    misplaced:
-      swap === undefined
-        ? pairs
-            .filter((_, index) => residuals[index] > PLANNED_ALARM_M)
-            .map(({ id }) => id)
-        : [],
+    misplaced: misplaced.map((index) => pairs[index].id),
   };
 }

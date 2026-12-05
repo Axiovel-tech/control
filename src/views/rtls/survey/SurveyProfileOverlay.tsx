@@ -46,8 +46,11 @@ const SurveyProfileOverlay = ({
     return null;
   }
   const ghostColor = theme.palette.text.secondary;
+  // a fit in a frame the profile cannot express has no planned spots
   const levels = new Map(
-    (page.comparison?.anchors ?? []).map(({ id, level }) => [id, level])
+    (page.comparison?.anchors ?? []).flatMap(({ id, level, offset }) =>
+      offset === undefined ? [] : [[id, level] as const]
+    )
   );
 
   return (
