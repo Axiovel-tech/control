@@ -106,6 +106,10 @@ describe('venue plan panel', () => {
     expect(html).toContain('venuePlan.locate.button(count=3)');
     expect(html).toContain('data-testid="venue-plan-locate-offset"');
     expect(html).toContain('venuePlan.locate.orientationNotZero(degrees=90)');
+    // a floor anchor and the one above it share one ring and one label
+    for (const label of ['A0 · A4', 'A1 · A5', 'A2 · A6', 'A3 · A7']) {
+      expect(html.split(`>${label}</text>`)).toHaveLength(2);
+    }
     // the four pillars of the hall, each with its id
     for (const id of ['P1', 'P2', 'P3', 'P4']) {
       expect(html).toContain(`>${id}</text>`);

@@ -55,6 +55,24 @@ const boundsOf = (points: PlanPoint[]) => {
   };
 };
 
+/**
+ * The planned anchors by spot, a floor anchor and the one above it sharing
+ * one, each spot labelled with its slots as the survey panel names them.
+ */
+const anchorSpots = (planned: RtlsSurveyProfileAnchor[]) => {
+  const spots = new Map<string, { plan: PlanPoint; label: string }>();
+  for (const { slot, plan } of planned) {
+    const key = plan.join(',');
+    const spot = spots.get(key);
+    spots.set(key, {
+      plan,
+      label: spot === undefined ? `A${slot}` : `${spot.label} · A${slot}`,
+    });
+  }
+
+  return [...spots.values()];
+};
+
 type Gap = {
   key: string;
   /** A surveyed anchor (a dot) rather than a reference point (a cross). */
@@ -177,8 +195,8 @@ const PlanDrawing = ({
           </text>
         </g>
       ))}
-      {planned?.map(({ slot, name, plan: [x, y] }) => (
-        <g key={slot}>
+      {anchorSpots(planned ?? []).map(({ label, plan: [x, y] }) => (
+        <g key={label}>
           <circle
             cx={x}
             cy={-y}
@@ -193,7 +211,7 @@ const PlanDrawing = ({
             fontSize={font * 0.8}
             fill={muted}
           >
-            {name ?? `A${slot}`}
+            {label}
           </text>
         </g>
       ))}
