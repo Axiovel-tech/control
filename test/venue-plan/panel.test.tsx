@@ -58,6 +58,20 @@ const LLOTJA = parseVenuePlan(
   )
 );
 
+/** The number attributes of the drawn elements with the test id. */
+const drawn = (html: string, testId: string, tag = '') =>
+  [
+    ...html.matchAll(
+      new RegExp(`data-testid="${testId}"${tag ? `><${tag}` : ''}([^>]*)>`, 'g')
+    ),
+  ].map(([, attributes]) =>
+    Object.fromEntries(
+      [...attributes.matchAll(/ ([a-z0-9]+)="(-?[\d.e-]+)"/g)].map(
+        ([, name, value]) => [name, Number(value)]
+      )
+    )
+  );
+
 const render = (store: ReturnType<typeof createVenueTestStore>) =>
   renderToStaticMarkup(
     <Provider store={store}>
@@ -118,5 +132,24 @@ describe('venue plan panel', () => {
     for (const id of ['P1', 'P2', 'P3', 'P4']) {
       expect(html).toContain(`>${id}</text>`);
     }
+
+    // drawn like the map, declared north (-plan x) up: the Peristil
+    // entrance (plan x = 0) along the top, the street wall (plan y = 0)
+    // down the left
+    expect(html).toMatch(/viewBox="-1 -1 /);
+    const [entrance] = drawn(html, 'venue-plan-drawing-opening-entrance');
+    expect(entrance).toMatchObject({ y1: 0, y2: 0, x1: 9.05, x2: 12.95 });
+    const windows = drawn(html, 'venue-plan-drawing-opening-window');
+    expect(windows).toHaveLength(4);
+    for (const window of windows) {
+      expect(window).toMatchObject({ x1: 0, x2: 0 });
+    }
+    // the north arrow shows the fitted north, 3.58° to the left of up
+    const [arrow] = drawn(html, 'venue-plan-drawing-north', 'line');
+    const lean = Math.atan2(arrow.x2 - arrow.x1, arrow.y1 - arrow.y2);
+    expect((lean * 180) / Math.PI).toBeCloseTo(
+      -Math.atan2(1, 16) * (180 / Math.PI),
+      6
+    );
   });
 });
