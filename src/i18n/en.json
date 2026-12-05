@@ -922,6 +922,7 @@
       "shape": "Off the planned shape: rms {{rms}}, worst {{worst}} ({{anchor}})",
       "skipped": "skipped",
       "swapped": "{{a}} and {{b}} look swapped",
+      "swappedRow": "swapped",
       "tier": "Tier",
       "unlisted_one": "{{anchors}} not in the profile",
       "unlisted_other": "{{anchors}} not in the profile"

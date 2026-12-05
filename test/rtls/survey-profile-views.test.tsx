@@ -182,17 +182,27 @@ describe('the planned vs measured card', () => {
     expect(markup).toContain('x1="12" y1="12" x2="12" y2="2"');
   });
 
-  test('a swap raises the alarm and names both anchors', () => {
+  test('a swap: the alarm names both, the card shows the cell once it is accepted', () => {
     expect(alarm(SWAPPED_FIT)).toContain(
       'rtlsSurvey.profile.swapped(a=A2,b=A3)'
     );
-    expect(render(SWAPPED_FIT)).toContain(
-      'data-testid="rtls-survey-planned-103" data-level="alarm"'
-    );
+    const markup = render(SWAPPED_FIT);
+    for (const id of ['103', '104']) {
+      expect(markup).toContain(
+        `data-testid="rtls-survey-planned-${id}" data-level="alarm"`
+      );
+    }
+    expect(count(markup, 'data-level="alarm"')).toBe(2);
+    expect(count(markup, 'data-testid="rtls-survey-planned-swapped"')).toBe(2);
+    expect(count(markup, 'rtlsSurvey.profile.swappedRow')).toBe(2);
+    expect(markup).toContain('rtlsSurvey.profile.shape(rms=0.0 cm');
+    expect(markup).not.toContain('rtlsSurvey.profile.horizontal');
+    expect(markup).not.toContain('rtlsSurvey.profile.offsetsUnknown');
+    expect(markup).not.toContain('data-glyph');
   });
 
   test('without offsets there is no offset column', () => {
-    const markup = render(SWAPPED_FIT, false);
+    const markup = render(A5_OFF, false);
     expect(markup).toContain('rtlsSurvey.profile.offsetsUnknown');
     expect(markup).not.toContain('rtlsSurvey.profile.horizontal');
     expect(markup).not.toContain('data-glyph');
@@ -244,21 +254,38 @@ describe('the plan with a profile', () => {
     expect(markup).toContain('data-testid="rtls-survey-skipped-101-106"');
   });
 
+  /** A2 half a metre off its spot. */
+  const A2_OFF = Object.fromEntries(
+    [...SLOT_OF].map(([id, slot]) => [
+      id,
+      slot === 2 ? { ...PLANNED[2], x: PLANNED[2].x + 0.5 } : PLANNED[slot],
+    ])
+  );
+
   test('a line from each planned spot to the fit, coloured by how far', () => {
-    const comparison = compareWithPlan(SWAPPED_FIT, PLANNED, SLOT_OF, true);
-    const markup = render(profilePage({ comparison }), SWAPPED_FIT);
+    const comparison = compareWithPlan(A2_OFF, PLANNED, SLOT_OF, true);
+    const markup = render(profilePage({ comparison }), A2_OFF);
     expect(count(markup, 'rtls-survey-planned-line-')).toBe(8);
     expect(markup).toContain(
-      'data-testid="rtls-survey-planned-line-103" data-level="alarm"'
+      'data-testid="rtls-survey-planned-line-103" data-level="notice"'
     );
     expect(markup).toContain(
       'data-testid="rtls-survey-planned-line-101" data-level="ok"'
     );
+    expect(markup).not.toContain('rtls-survey-swap-line');
   });
 
   test('no line from a spot the frame of the fit cannot express', () => {
-    const comparison = compareWithPlan(SWAPPED_FIT, PLANNED, SLOT_OF, false);
+    const comparison = compareWithPlan(A2_OFF, PLANNED, SLOT_OF, false);
+    const markup = render(profilePage({ comparison }), A2_OFF);
+    expect(markup).not.toContain('rtls-survey-planned-line-');
+  });
+
+  test('a swap: one dashed line between the two, no planned spots', () => {
+    const comparison = compareWithPlan(SWAPPED_FIT, PLANNED, SLOT_OF, true);
     const markup = render(profilePage({ comparison }), SWAPPED_FIT);
+    expect(count(markup, 'data-testid="rtls-survey-swap-line"')).toBe(1);
+    expect(markup).not.toContain('rtls-survey-planned-at-');
     expect(markup).not.toContain('rtls-survey-planned-line-');
   });
 });

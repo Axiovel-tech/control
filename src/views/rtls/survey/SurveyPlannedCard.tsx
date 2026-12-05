@@ -2,9 +2,11 @@
  * @file The held fit against the loaded profile: how far the measured cell
  * is from the planned shape and, per anchor, an arrow from its planned spot
  * towards where it stands, drawn as the plan view draws it, with how far it
- * is from there in the frame of the fit. The alarm for anchors that look
- * swapped or stand far from their spot is its own component, shown with the
- * gate so that it is never below the fold.
+ * is from there in the frame of the fit. With two anchors that look
+ * swapped it shows the cell once the swap is accepted: the two marked as
+ * swapped and no offsets. The alarm for anchors that look swapped or stand
+ * far from their spot is its own component, shown with the gate so that it
+ * is never below the fold.
  */
 
 import Alert from '@mui/material/Alert';
@@ -162,7 +164,7 @@ export const SurveyPlanAlarm = ({
 };
 
 const SurveyPlannedCard = ({
-  comparison: { anchors, shape },
+  comparison: { anchors, shape, swapped },
   profile,
   planTransform,
   nameOf,
@@ -199,7 +201,7 @@ const SurveyPlannedCard = ({
           })}
         </Typography>
       </Box>
-      {!offsets && (
+      {!offsets && swapped === undefined && (
         <Typography variant='caption' color='textSecondary'>
           {t('rtlsSurvey.profile.offsetsUnknown')}
         </Typography>
@@ -221,6 +223,7 @@ const SurveyPlannedCard = ({
                   </TableCell>
                 </>
               )}
+              {swapped !== undefined && <TableCell />}
               <TableCell padding='checkbox' />
             </TableRow>
           </TableHead>
@@ -233,6 +236,18 @@ const SurveyPlannedCard = ({
               >
                 <TableCell>{nameOf(id)}</TableCell>
                 <TableCell>{tierOf(slot)}</TableCell>
+                {swapped !== undefined && (
+                  <TableCell
+                    data-testid={
+                      swapped.includes(id)
+                        ? 'rtls-survey-planned-swapped'
+                        : undefined
+                    }
+                    sx={{ color: 'error.main', fontWeight: 'bold' }}
+                  >
+                    {swapped.includes(id) && t('rtlsSurvey.profile.swappedRow')}
+                  </TableCell>
+                )}
                 {offset !== undefined && (
                   <>
                     <TableCell padding='checkbox' sx={{ lineHeight: 0 }}>

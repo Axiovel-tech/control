@@ -48,7 +48,10 @@ export type RtlsSurveyPlannedAnchor = {
   offset?: RtlsSurveyPlanOffset;
   /** Its distance from the planned shape laid best over the measured one. */
   shapeM: number;
-  /** Of the offset, else of the distance from the planned shape. */
+  /**
+   * Of the offset, else of the distance from the planned shape; an anchor
+   * that looks swapped is at alarm.
+   */
   level: RtlsSurveyPlanLevel;
 };
 
@@ -203,6 +206,36 @@ function alarmOf(
     : { swap, misplaced: [] };
 }
 
+/** The mirror images of a fit: as is, in y, in z, in both. */
+const MIRRORS: ReadonlyArray<readonly [number, number]> = [
+  [1, 1],
+  [-1, 1],
+  [1, -1],
+  [-1, -1],
+];
+
+/**
+ * The distances from the planned shape of the cell once the swap of `i` and
+ * `j` is accepted: against the planned points with the two exchanged, and
+ * of the fit or its mirror image, whichever fits best. A swap that involves
+ * a frame anchor or the anchor above another one mirrors the fit.
+ */
+function residualsAfterSwap(
+  measured: readonly PlannedPoint[],
+  planned: readonly PlannedPoint[],
+  [i, j]: readonly [number, number]
+): number[] {
+  const exchanged = [...planned];
+  exchanged[i] = planned[j];
+  exchanged[j] = planned[i];
+  return MIRRORS.map(([y, z]) =>
+    shapeResiduals(
+      measured.map((point) => ({ x: point.x, y: y * point.y, z: z * point.z })),
+      exchanged
+    )
+  ).reduce((best, next) => (rms(next) < rms(best) ? next : best));
+}
+
 /**
  * Compares a fit with its plan. `fitted` are the fitted positions by anchor
  * ID and `planned` the planned ones by slot; `slotOf` names each anchor's
@@ -210,6 +243,11 @@ function alarmOf(
  * (`plannedInFrame` with the fit's frame anchors), so each anchor's offset
  * from its spot means something. Only anchors both fitted and planned take
  * part; `undefined` with fewer than three of them.
+ *
+ * With two anchors that look swapped, what is shown is the cell once that
+ * swap is accepted: the shape against the exchanged plan, the two anchors
+ * at alarm, and no offsets, since the frame of such a fit hangs on the wrong
+ * anchors.
  */
 export function compareWithPlan(
   fitted: Readonly<Record<string, PlannedPoint>>,
@@ -226,20 +264,27 @@ export function compareWithPlan(
   }
   const measuredPoints = pairs.map(({ fit }) => fit);
   const plannedPoints = pairs.map(({ plan }) => plan);
-  const residuals = shapeResiduals(measuredPoints, plannedPoints);
+  const asFitted = shapeResiduals(measuredPoints, plannedPoints);
+  const { swap, misplaced } = alarmOf(measuredPoints, plannedPoints, asFitted);
+  const residuals =
+    swap === undefined
+      ? asFitted
+      : residualsAfterSwap(measuredPoints, plannedPoints, swap);
   const worstIndex = residuals.indexOf(Math.max(...residuals));
   const worstM = residuals[worstIndex];
-  const { swap, misplaced } = alarmOf(measuredPoints, plannedPoints, residuals);
 
   return {
     anchors: pairs.map(({ id, slot, fit, plan }, index) => {
-      const offset = framed ? offsetOf(fit, plan) : undefined;
+      const offset =
+        framed && swap === undefined ? offsetOf(fit, plan) : undefined;
       return {
         id,
         slot,
         ...(offset === undefined ? {} : { offset }),
         shapeM: residuals[index],
-        level: planLevel(offset?.offsetM ?? residuals[index]),
+        level: swap?.includes(index)
+          ? 'alarm'
+          : planLevel(offset?.offsetM ?? residuals[index]),
       };
     }),
     shape: {

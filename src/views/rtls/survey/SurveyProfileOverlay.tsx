@@ -2,7 +2,9 @@
  * @file What the top view draws of the loaded profile: a dashed ghost where
  * each anchor is planned, a mark on the planned initiators, a line from the
  * planned spot to the fitted one coloured by how far apart they are, and a
- * dashed grey line for each pair the profile skips.
+ * dashed grey line for each pair the profile skips. With two anchors that
+ * look swapped, a dashed line between them takes the place of the planned
+ * spots and lines.
  */
 
 import { useTheme } from '@mui/material/styles';
@@ -46,6 +48,12 @@ const SurveyProfileOverlay = ({
     return null;
   }
   const ghostColor = theme.palette.text.secondary;
+  // a swap puts the frame of the fit on the wrong anchors: the planned spots
+  // say nothing in it, the two anchors are what to look at
+  const swapped = page.comparison?.swapped;
+  const ghosts = swapped === undefined ? planned : {};
+  const swapFrom = swapped === undefined ? undefined : found[swapped[0]];
+  const swapTo = swapped === undefined ? undefined : found[swapped[1]];
   // a fit in a frame the profile cannot express has no planned spots
   const levels = new Map(
     (page.comparison?.anchors ?? []).flatMap(({ id, level, offset }) =>
@@ -75,7 +83,19 @@ const SurveyProfileOverlay = ({
           />
         );
       })}
-      {Object.entries(planned).map(([id, point]) => {
+      {swapFrom !== undefined && swapTo !== undefined && (
+        <line
+          data-testid='rtls-survey-swap-line'
+          x1={x(swapFrom.east)}
+          y1={y(swapFrom.north)}
+          x2={x(swapTo.east)}
+          y2={y(swapTo.north)}
+          stroke={theme.palette.error.main}
+          strokeWidth={unit * 0.005}
+          strokeDasharray={`${radius * 1.2} ${radius * 0.8}`}
+        />
+      )}
+      {Object.entries(ghosts).map(([id, point]) => {
         const level = levels.get(id);
         const fit = found[id];
         const cx = x(point.east);

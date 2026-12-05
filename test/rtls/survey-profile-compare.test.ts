@@ -107,25 +107,43 @@ describe('compareWithPlan', () => {
     expect(comparison.misplaced).toEqual([]);
   });
 
-  test('two anchors standing in each other’s place look swapped', () => {
-    const comparison = compare(exchanged(2, 3));
-    expect(comparison.swapped).toEqual(['103', '104']);
-    expect(comparison.misplaced).toEqual([]);
-    expect(comparison.shape.level).toBe('alarm');
-  });
+  /** A few centimetres of measurement noise, different for each anchor. */
+  const noisy = (fit: Record<string, PlannedPoint>) =>
+    Object.fromEntries(
+      Object.entries(fit).map(([id, { x, y, z }], index) => [
+        id,
+        {
+          x: x + 0.03 * Math.sin(index + 1),
+          y: y + 0.03 * Math.cos(index + 2),
+          z: z + 0.02 * Math.sin(3 * index),
+        },
+      ])
+    );
 
-  test('the two frame anchors exchanged, with the fit mirrored in y', () => {
-    const comparison = compare(mirrored(exchanged(0, 1), 'y'));
-    expect(comparison.swapped).toEqual(['101', '102']);
+  test.each<[string, Record<string, PlannedPoint>, [string, string]]>([
+    ['two anchors in each other’s place', exchanged(2, 3), ['103', '104']],
+    [
+      'the two frame anchors, the fit mirrored in y',
+      mirrored(exchanged(0, 1), 'y'),
+      ['101', '102'],
+    ],
+    [
+      'an anchor and the one above it, the fit mirrored in z',
+      mirrored(exchanged(0, 4), 'z'),
+      ['101', '105'],
+    ],
+  ])('a swap of %s shows the cell once it is accepted', (_name, fit, pair) => {
+    const comparison = compare(noisy(fit));
+    expect(comparison.swapped).toEqual(pair);
     expect(comparison.misplaced).toEqual([]);
-    // the shape shown is the turned one, which no mirror fits
-    expect(comparison.shape.level).toBe('alarm');
-  });
-
-  test('an anchor and the one above it exchanged, with the fit mirrored in z', () => {
-    const comparison = compare(mirrored(exchanged(0, 4), 'z'));
-    expect(comparison.swapped).toEqual(['101', '105']);
-    expect(comparison.misplaced).toEqual([]);
+    for (const { id, level, offset } of comparison.anchors) {
+      expect(level).toBe(pair.includes(id) ? 'alarm' : 'ok');
+      expect(offset).toBeUndefined();
+    }
+    // the rest of the cell is fine: centimetres
+    expect(comparison.shape.rmsM).toBeGreaterThan(0.005);
+    expect(comparison.shape.rmsM).toBeLessThan(0.1);
+    expect(comparison.shape.level).toBe('ok');
   });
 
   test('a fit mirrored as a whole has nothing swapped or misplaced', () => {
@@ -140,13 +158,19 @@ describe('compareWithPlan', () => {
   });
 
   test('a frame the plan cannot be expressed in gives no offsets', () => {
-    const comparison = compare(exchanged(2, 3), false);
+    const comparison = compare(
+      fitted((point, slot) =>
+        slot === 5 ? { ...point, x: point.x + 3.2 } : point
+      ),
+      false
+    );
     expect(comparison.anchors.every(({ offset }) => offset === undefined)).toBe(
       true
     );
-    expect(comparison.swapped).toEqual(['103', '104']);
-    expect(comparison.anchors[0].level).toBe('ok');
-    expect(comparison.anchors[2].level).toBe('alarm');
+    expect(comparison.misplaced).toEqual(['106']);
+    // the levels are of the distances from the planned shape
+    expect(comparison.anchors[0].level).not.toBe('alarm');
+    expect(comparison.anchors[5].level).toBe('alarm');
   });
 
   test('an anchor far from its spot, with no swap to explain it, is misplaced', () => {
