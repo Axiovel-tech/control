@@ -1662,6 +1662,78 @@
   "uploadStatusLights": {
     "noAvailableUAVs": "There are no available UAVs to upload to."
   },
+  "venuePlan": {
+    "fileError": {
+      "corners": "The walls need at least 3 corners.",
+      "duplicatePillar": "Two pillars are called {{where}}.",
+      "format": "This is not a venue plan file.",
+      "missing": "Missing or wrong value: {{where}}",
+      "north": "Cell north cannot be (0, 0).",
+      "notJson": "The file is not JSON.",
+      "number": "Not a number: {{where}}",
+      "shape": "Unknown pillar shape: {{where}}",
+      "size": "A pillar's size must be above zero: {{where}}",
+      "unreadable": "The file could not be read.",
+      "version": "This venue plan file has a version this Control cannot read."
+    },
+    "fit": {
+      "anchors": "Surveyed anchors",
+      "from": "Fit from",
+      "points": "Reference points",
+      "reason": {
+        "noNorth": "The plan's cell north is (0, 0): fix the plan file.",
+        "noPlan": "No plan loaded.",
+        "noPoints": "No reference points yet: locate a pillar with drones, or type one in.",
+        "noProfile": "No survey profile is loaded: load one, or fit from reference points.",
+        "notSurveyed": "None of the profile's anchors is surveyed yet: survey the cell, or fit from reference points."
+      },
+      "status_one": "{{count}} pair · rms {{rms}} cm · worst {{worst}} {{worstCm}} cm · north turned {{turn}}° from the plan",
+      "status_other": "{{count}} pairs · rms {{rms}} cm · worst {{worst}} {{worstCm}} cm · north turned {{turn}}° from the plan"
+    },
+    "import": "Import",
+    "locate": {
+      "addReference": "Add as reference",
+      "busy": "Locating…",
+      "button": "Locate ({{count}} selected)",
+      "centre": "Centre N {{north}} m, E {{east}} m · spread {{spread}} cm",
+      "hint": "Set {{min}} to {{max}} drones down around a pillar and select them.",
+      "noPillar": "None: type x, y",
+      "offset": "{{cm}} cm from the drawn pillar",
+      "orientation": "Show orientation {{degrees}}°",
+      "orientationNotZero": "Show orientation is {{degrees}}°, not 0: the origin moves, the orientation stays.",
+      "pillar": "Pillar",
+      "refusal": {
+        "count": "Select {{min}} to {{max}} drones.",
+        "noFrame": "The cell is not on the map: no surveyed anchor is on the map yet.",
+        "noPosition": "No position from: {{drones}}"
+      },
+      "setOrigin": "Set show origin here"
+    },
+    "noPlan": "No plan loaded",
+    "pairs": {
+      "anchor": "anchor",
+      "drones": "drones",
+      "name": "Name",
+      "remove": "Delete",
+      "residual": "Gap (cm)",
+      "source": "From",
+      "typed": "typed"
+    },
+    "sections": {
+      "locate": "Locate with drones",
+      "registration": "Lay over the cell",
+      "typed": "Typed reference"
+    },
+    "start": "Import the venue's plan file.",
+    "typed": {
+      "add": "Add",
+      "east": "Cell E",
+      "north": "Cell N",
+      "spot": "Plan spot",
+      "xy": "Type x, y"
+    },
+    "venueMismatch": "The survey profile {{profile}} was made for {{profileVenue}}, not for this plan ({{plan}})."
+  },
   "view": {
     "field-notes": "Field notes",
     "layer-list": "Layers",
@@ -1679,6 +1751,7 @@
     "show-control": "Show control",
     "three-d-view": "3D View",
     "uav-details": "UAV details",
-    "uav-list": "UAVs"
+    "uav-list": "UAVs",
+    "venue-plan": "Venue plan"
   }
 }

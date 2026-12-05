@@ -1,6 +1,7 @@
 /* global VERSION */
 
 import Alarm from '@mui/icons-material/Alarm';
+import Architecture from '@mui/icons-material/Architecture';
 import Assignment from '@mui/icons-material/Assignment';
 import Flight from '@mui/icons-material/Flight';
 import FormatListBulleted from '@mui/icons-material/FormatListBulleted';
@@ -51,6 +52,16 @@ const createGroups = (t) =>
           label: t('view.layer-list'),
           component: 'layer-list',
         },
+        ...(hasRTLS
+          ? [
+              {
+                id: 'venuePlan',
+                icon: <Architecture />,
+                label: t('view.venue-plan'),
+                component: 'venue-plan',
+              },
+            ]
+          : []),
       ],
     },
     {

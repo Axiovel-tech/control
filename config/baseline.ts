@@ -62,6 +62,7 @@ const baseline: Config = {
 
     layers: [
       { id: 'venueGrid', type: LayerType.VENUE_GRID, label: 'Venue grid' },
+      { id: 'venuePlan', type: LayerType.VENUE_PLAN, label: 'Venue plan' },
       { id: 'features', type: LayerType.FEATURES, label: 'Features' },
       { id: 'beacons', type: LayerType.BEACONS, label: 'Anchors' },
       { id: 'home', type: LayerType.MISSION_INFO, label: 'Show info' },

@@ -314,6 +314,7 @@ export const getVisibleLayersInOrder = createSelector(
     // Some of the base layers that should be below the UAVs layer.
     const targetLayers = new Set([
       LayerType.VENUE_GRID,
+      LayerType.VENUE_PLAN,
       LayerType.IMAGE,
       LayerType.FEATURES,
     ]);
