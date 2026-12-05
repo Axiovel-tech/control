@@ -1,15 +1,13 @@
+import { describe, expect, it } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import type { LineString, Point, Polygon } from 'ol/geom';
 
-import {
-  createVenuePlanFeatures,
-  pillarOutline,
-} from '~/components/map/layers/venue-plan/features';
+import { createVenuePlanFeatures } from '~/components/map/layers/venue-plan/features';
 import { parseVenuePlan } from '~/features/venue-plan/plan-file';
 import { planToCell } from '~/features/venue-plan/registration';
-import type { CellPoint, VenuePlanPillar } from '~/features/venue-plan/types';
+import type { CellPoint } from '~/features/venue-plan/types';
 
 import { BOX_A_REGISTRATION } from './venue-test-store';
 
@@ -33,7 +31,7 @@ describe('venue plan map features', () => {
     },
     cellToMap
   );
-  const kinds = features.map((feature) => feature.get('kind'));
+  const kinds = features.map((feature) => String(feature.get('kind')));
   const ofKind = (kind: string) =>
     features.filter((feature) => feature.get('kind') === kind);
 
@@ -42,12 +40,9 @@ describe('venue plan map features', () => {
     expect(ofKind('entrance')).toHaveLength(1);
     expect(ofKind('opening')).toHaveLength(11);
     expect(ofKind('line')).toHaveLength(3);
-    expect(ofKind('pillar').map((feature) => feature.get('text'))).toEqual([
-      'P1',
-      'P2',
-      'P3',
-      'P4',
-    ]);
+    expect(
+      ofKind('pillar').map((feature) => String(feature.get('text')))
+    ).toEqual(['P1', 'P2', 'P3', 'P4']);
     expect(ofKind('reference')).toHaveLength(1);
     expect(ofKind('located')).toHaveLength(1);
     expect(features.every((feature) => feature.getId() === undefined)).toBe(
@@ -84,25 +79,5 @@ describe('venue plan map features', () => {
     expect(plain.some((feature) => feature.get('kind') === 'located')).toBe(
       false
     );
-  });
-
-  it('outlines boxes, diamonds and round pillars', () => {
-    const pillar: VenuePlanPillar = { id: 'P', center: [2, 3], size: [2, 4] };
-
-    expect(pillarOutline(pillar)).toEqual([
-      [1, 1],
-      [3, 1],
-      [3, 5],
-      [1, 5],
-    ]);
-    expect(pillarOutline({ ...pillar, shape: 'diamond' })).toEqual([
-      [2, 5],
-      [3, 3],
-      [2, 1],
-      [1, 3],
-    ]);
-    const round = pillarOutline({ ...pillar, shape: 'round' });
-    expect(round).toHaveLength(24);
-    expect(round[0]).toEqual([3, 3]);
   });
 });

@@ -1,13 +1,13 @@
 import OLFeature from 'ol/Feature';
 import { LineString, Point, Polygon } from 'ol/geom';
 
+import { pillarOutline } from '~/features/venue-plan/geometry';
 import { planToCell } from '~/features/venue-plan/registration';
 import type {
   CellPoint,
   PlanPoint,
   Registration,
   VenuePlan,
-  VenuePlanPillar,
 } from '~/features/venue-plan/types';
 
 export type VenuePlanFeatureKind =
@@ -18,42 +18,6 @@ export type VenuePlanFeatureKind =
   | 'line'
   | 'reference'
   | 'located';
-
-/** Corners of a round pillar's outline. */
-const ROUND_SEGMENTS = 24;
-
-/** The outline of a pillar, in plan coordinates. */
-export const pillarOutline = ({
-  center: [x, y],
-  size: [width, depth],
-  shape,
-}: VenuePlanPillar): PlanPoint[] => {
-  const halfX = width / 2;
-  const halfY = depth / 2;
-  switch (shape) {
-    case 'diamond':
-      return [
-        [x, y + halfY],
-        [x + halfX, y],
-        [x, y - halfY],
-        [x - halfX, y],
-      ];
-
-    case 'round':
-      return Array.from({ length: ROUND_SEGMENTS }, (_, index) => {
-        const angle = (2 * Math.PI * index) / ROUND_SEGMENTS;
-        return [x + halfX * Math.cos(angle), y + halfY * Math.sin(angle)];
-      });
-
-    default:
-      return [
-        [x - halfX, y - halfY],
-        [x + halfX, y - halfY],
-        [x + halfX, y + halfY],
-        [x - halfX, y + halfY],
-      ];
-  }
-};
 
 export type VenuePlanLayerContent = {
   plan: VenuePlan;
