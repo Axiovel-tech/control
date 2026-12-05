@@ -125,6 +125,22 @@ const migrations = {
       sortPreference.key = 'default';
     }
   }),
+  6: createNextState((state) => {
+    // The venue plan is drawn right above the venue grid
+    const layers = state.map?.layers;
+    if (
+      layers?.byId &&
+      Array.isArray(layers.order) &&
+      !layers.order.some((id) => layers.byId[id]?.type === 'venuePlan')
+    ) {
+      const id = layers.byId.venuePlan ? 'venuePlan_migrated' : 'venuePlan';
+      const gridIndex = layers.order.findIndex(
+        (layerId) => layers.byId[layerId]?.type === 'venueGrid'
+      );
+      layers.byId[id] = createNewLayer(id, 'venuePlan', 'Venue plan');
+      layers.order.splice(gridIndex + 1, 0, id);
+    }
+  }),
 };
 
 export default createMigrate(migrations);

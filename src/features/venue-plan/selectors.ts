@@ -16,7 +16,12 @@ import {
   getPlannedSurveyAnchors,
 } from './planned-anchors';
 import { fitRegistration, residualOf } from './registration';
-import type { PlanPoint, ReferencePair, RegistrationFit } from './types';
+import type {
+  CellPoint,
+  PlanPoint,
+  ReferencePair,
+  RegistrationFit,
+} from './types';
 
 export type VenuePlanPairSource = 'anchor' | 'drones' | 'typed';
 
@@ -105,6 +110,12 @@ export const getVenuePlanReferencePairs = createSelector(
         plan?.pillars.find((pillar) => pillar.id === pillarId)?.center ?? point,
       cell,
     }))
+);
+
+/** Where the operator's reference points lie in the cell, for the map. */
+export const getVenuePlanReferenceCells = createSelector(
+  getVenuePlanReferences,
+  (references): CellPoint[] => references.map(({ cell }) => cell)
 );
 
 const turnDegrees = (declared: PlanPoint, fitted: PlanPoint): number => {
