@@ -25,11 +25,16 @@ export type VenuePlanOpening = {
   label?: string;
 };
 
+/** `diamond` has its corners on the plan axes; a missing shape is a box. */
+export type VenuePlanPillarShape = 'box' | 'diamond' | 'round';
+
 export type VenuePlanPillar = {
   id: string;
+  label?: string;
   center: PlanPoint;
   /** Width along plan x and depth along plan y, metres. */
   size: PlanPoint;
+  shape?: VenuePlanPillarShape;
 };
 
 /** A line that is not a wall, such as the edge of a balcony overhead. */
