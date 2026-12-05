@@ -1712,7 +1712,8 @@
         "noProfile": "No survey profile is loaded: load one, or fit from reference points.",
         "notSurveyed": "None of the profile's anchors is surveyed yet: survey the cell, or fit from reference points."
       },
-      "status": "{{count}} pairs · rms {{rms}} cm · worst {{worst}} {{worstCm}} cm · north turned {{turn}}° from the plan"
+      "status_one": "{{count}} pair · rms {{rms}} cm · worst {{worst}} {{worstCm}} cm · north turned {{turn}}° from the plan",
+      "status_other": "{{count}} pairs · rms {{rms}} cm · worst {{worst}} {{worstCm}} cm · north turned {{turn}}° from the plan"
     },
     "import": "Import",
     "locate": {
