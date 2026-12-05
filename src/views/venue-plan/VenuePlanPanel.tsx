@@ -232,17 +232,21 @@ const VenuePlanPanel = () => {
                   );
                 }
               }}
-              onSetShowOrigin={() => {
-                if (located !== undefined && cellFrame !== undefined) {
-                  const { north, east } = located.centre;
-                  dispatch(
-                    updateOutdoorShowSettings({
-                      origin: cellFrame.toLonLat([north, east]),
-                      setupMission: true,
-                    })
-                  );
-                }
-              }}
+              onSetShowOrigin={
+                cellFrame === undefined
+                  ? undefined
+                  : () => {
+                      if (located !== undefined) {
+                        const { north, east } = located.centre;
+                        dispatch(
+                          updateOutdoorShowSettings({
+                            origin: cellFrame.toLonLat([north, east]),
+                            setupMission: true,
+                          })
+                        );
+                      }
+                    }
+              }
             />
           </Section>
 

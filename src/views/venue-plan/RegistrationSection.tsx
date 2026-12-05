@@ -57,7 +57,7 @@ const FitStatus = ({ fitState }: { fitState: VenuePlanFitState }) => {
       {t('venuePlan.fit.status', {
         count: pairCount,
         rms: toCm(fit.rms),
-        worst: worst.label ?? '?',
+        worst: worst.label ?? formatPlanPoint(worst.plan),
         worstCm: toCm(worst.residual),
         turn: formatDegrees(turnDegrees),
       })}

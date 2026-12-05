@@ -54,7 +54,7 @@ export type VenuePlanFitState =
       reason?: undefined;
       fit: RegistrationFit;
       pairCount: number;
-      worst: { label?: string; residual: number };
+      worst: { label?: string; plan: PlanPoint; residual: number };
       /** Fitted cell north from the plan's declared one, clockwise, degrees. */
       turnDegrees: number;
     };
@@ -164,6 +164,7 @@ export const getVenuePlanFit = createSelector(
       pairCount: pairs.length,
       worst: {
         label: pairs[worstIndex].label,
+        plan: pairs[worstIndex].plan,
         residual: fit.residuals[worstIndex],
       },
       turnDegrees: turnDegrees(plan.cellNorth, fit.registration.north),

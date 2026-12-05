@@ -40,7 +40,8 @@ type LocateSectionProps = {
   showOrientation: number;
   onLocate: () => void;
   onAddReference: (reference: { pillarId?: string; plan: PlanPoint }) => void;
-  onSetShowOrigin: () => void;
+  /** Absent while the cell is not on the map. */
+  onSetShowOrigin?: () => void;
 };
 
 const NO_PILLAR = '';
@@ -153,6 +154,7 @@ const LocatedResult = ({
           size='small'
           variant='outlined'
           data-testid='venue-plan-set-origin'
+          disabled={onSetShowOrigin === undefined}
           onClick={onSetShowOrigin}
         >
           {t('venuePlan.locate.setOrigin')}
