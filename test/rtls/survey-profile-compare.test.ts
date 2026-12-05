@@ -32,8 +32,26 @@ const fitted = (
     ])
   );
 
-const compare = (fit: Record<string, PlannedPoint>) =>
-  compareWithPlan(fit, PLANNED, SLOT_OF)!;
+const compare = (fit: Record<string, PlannedPoint>, framed = true) =>
+  compareWithPlan(fit, PLANNED, SLOT_OF, framed)!;
+
+/** The fit with the anchors in slots `a` and `b` standing in each other's place. */
+const exchanged = (a: number, b: number) =>
+  fitted((point, slot) =>
+    slot === a ? PLANNED[b] : slot === b ? PLANNED[a] : point
+  );
+
+/** The fit mirrored: the server read the frame's sides the wrong way round. */
+const mirrored = (
+  fit: Record<string, PlannedPoint>,
+  axis: 'y' | 'z'
+): Record<string, PlannedPoint> =>
+  Object.fromEntries(
+    Object.entries(fit).map(([id, point]) => [
+      id,
+      { ...point, [axis]: -point[axis] },
+    ])
+  );
 
 describe('compareWithPlan', () => {
   test('a cell where planned matches', () => {
@@ -42,7 +60,7 @@ describe('compareWithPlan', () => {
     expect(comparison.shape.level).toBe('ok');
     expect(comparison.anchors).toHaveLength(8);
     for (const anchor of comparison.anchors) {
-      expect(anchor.offsetM).toBeCloseTo(0, 9);
+      expect(anchor.offset?.offsetM).toBeCloseTo(0, 9);
       expect(anchor.level).toBe('ok');
     }
     expect(comparison.swapped).toBeUndefined();
@@ -56,11 +74,11 @@ describe('compareWithPlan', () => {
       )
     );
     const a6 = comparison.anchors.find(({ slot }) => slot === 6)!;
-    expect(a6.dx).toBeCloseTo(0, 9);
-    expect(a6.dy).toBeCloseTo(0.05, 9);
-    expect(a6.horizontalM).toBeCloseTo(0.05, 9);
+    expect(a6.offset?.dx).toBeCloseTo(0, 9);
+    expect(a6.offset?.dy).toBeCloseTo(0.05, 9);
+    expect(a6.offset?.horizontalM).toBeCloseTo(0.05, 9);
     // z is down: 2 cm more z is 2 cm lower
-    expect(a6.heightM).toBeCloseTo(-0.02, 9);
+    expect(a6.offset?.heightM).toBeCloseTo(-0.02, 9);
     expect(a6.level).toBe('ok');
     expect(comparison.shape.worst).toBe('107');
     expect(comparison.shape.worstM).toBeLessThan(0.05);
@@ -80,21 +98,79 @@ describe('compareWithPlan', () => {
     expect(comparison.shape.rmsM).toBeCloseTo(0, 9);
     expect(comparison.shape.worstM).toBeCloseTo(0, 9);
     expect(comparison.shape.level).toBe('ok');
-    expect(comparison.anchors[0].horizontalM).toBeCloseTo(Math.hypot(2, 1), 9);
+    expect(comparison.anchors[0].offset?.horizontalM).toBeCloseTo(
+      Math.hypot(2, 1),
+      9
+    );
     expect(comparison.anchors[7].level).toBe('alarm');
     expect(comparison.swapped).toBeUndefined();
     expect(comparison.misplaced).toEqual([]);
   });
 
-  test('two anchors standing in each other’s place look swapped', () => {
+  /** A few centimetres of measurement noise, different for each anchor. */
+  const noisy = (fit: Record<string, PlannedPoint>) =>
+    Object.fromEntries(
+      Object.entries(fit).map(([id, { x, y, z }], index) => [
+        id,
+        {
+          x: x + 0.03 * Math.sin(index + 1),
+          y: y + 0.03 * Math.cos(index + 2),
+          z: z + 0.02 * Math.sin(3 * index),
+        },
+      ])
+    );
+
+  test.each<[string, Record<string, PlannedPoint>, [string, string]]>([
+    ['two anchors in each other’s place', exchanged(2, 3), ['103', '104']],
+    [
+      'the two frame anchors, the fit mirrored in y',
+      mirrored(exchanged(0, 1), 'y'),
+      ['101', '102'],
+    ],
+    [
+      'an anchor and the one above it, the fit mirrored in z',
+      mirrored(exchanged(0, 4), 'z'),
+      ['101', '105'],
+    ],
+  ])('a swap of %s shows the cell once it is accepted', (_name, fit, pair) => {
+    const comparison = compare(noisy(fit));
+    expect(comparison.swapped).toEqual(pair);
+    expect(comparison.misplaced).toEqual([]);
+    for (const { id, level, offset } of comparison.anchors) {
+      expect(level).toBe(pair.includes(id) ? 'alarm' : 'ok');
+      expect(offset).toBeUndefined();
+    }
+    // the rest of the cell is fine: centimetres
+    expect(comparison.shape.rmsM).toBeGreaterThan(0.005);
+    expect(comparison.shape.rmsM).toBeLessThan(0.1);
+    expect(comparison.shape.level).toBe('ok');
+  });
+
+  test('a fit mirrored as a whole has nothing swapped or misplaced', () => {
     const comparison = compare(
-      fitted((point, slot) =>
-        slot === 2 ? PLANNED[3] : slot === 3 ? PLANNED[2] : point
+      mirrored(
+        fitted((point) => point),
+        'y'
       )
     );
-    expect(comparison.swapped).toEqual(['103', '104']);
+    expect(comparison.swapped).toBeUndefined();
     expect(comparison.misplaced).toEqual([]);
-    expect(comparison.shape.level).toBe('alarm');
+  });
+
+  test('a frame the plan cannot be expressed in gives no offsets', () => {
+    const comparison = compare(
+      fitted((point, slot) =>
+        slot === 5 ? { ...point, x: point.x + 3.2 } : point
+      ),
+      false
+    );
+    expect(comparison.anchors.every(({ offset }) => offset === undefined)).toBe(
+      true
+    );
+    expect(comparison.misplaced).toEqual(['106']);
+    // the levels are of the distances from the planned shape
+    expect(comparison.anchors[0].level).not.toBe('alarm');
+    expect(comparison.anchors[5].level).toBe('alarm');
   });
 
   test('an anchor far from its spot, with no swap to explain it, is misplaced', () => {
@@ -123,7 +199,7 @@ describe('compareWithPlan', () => {
   test('only anchors both fitted and planned take part, three at least', () => {
     const fit = fitted((point) => point);
     const two = Object.fromEntries(Object.entries(fit).slice(0, 2));
-    expect(compareWithPlan(two, PLANNED, SLOT_OF)).toBeUndefined();
+    expect(compareWithPlan(two, PLANNED, SLOT_OF, true)).toBeUndefined();
     const withStranger = { ...fit, '999': { x: 0, y: 0, z: 0 } };
     expect(compare(withStranger).anchors).toHaveLength(8);
   });

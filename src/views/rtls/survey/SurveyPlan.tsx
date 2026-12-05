@@ -111,6 +111,7 @@ const SurveyPlan = ({
     ])
   );
   const planned = plannedOnPlan(profile, transform);
+  const swapFound = profile?.comparison?.swapped !== undefined;
   // a committed fit is where the anchors are: the markers show it, and
   // nothing is drawn over them
   const fitted = survey?.state === 'committed' ? {} : found;
@@ -327,7 +328,9 @@ const SurveyPlan = ({
         </g>
       )}
 
-      {/* the fit over the sketch: where each anchor was found */}
+      {/* the fit over the sketch: where each anchor was found. With two
+       * anchors that look swapped the frame of the fit hangs on the wrong
+       * ones, so how far each stands from its sketched place says nothing */}
       {Object.entries(fitted).map(([id, point]) => {
         const marker = markers[id];
         const tier = tierOf(levelOf(id));
@@ -344,8 +347,9 @@ const SurveyPlan = ({
             data-tier={tier}
             style={{ pointerEvents: 'none' }}
           >
-            {marker !== undefined && (
+            {marker !== undefined && !swapFound && (
               <line
+                data-testid={`rtls-survey-fitted-line-${id}`}
                 x1={x(marker.point.east)}
                 y1={y(marker.point.north)}
                 x2={cx}

@@ -22,6 +22,14 @@ type ProfileState = RtlsSurveyProfiles & {
   committedSurveyId?: number;
 };
 
+/** A cell's sketch starts again; who is left out of the survey stays. */
+const restartSketch = (state: ProfileState, cell: string): void => {
+  state.sketches[cell] = {
+    ...EMPTY_SKETCH,
+    excluded: state.sketches[cell]?.excluded ?? [],
+  };
+};
+
 /**
  * What the survey slice keeps when the server changes: the next server
  * reports its own survey, but the sketches and the profiles are the venue's.
@@ -60,13 +68,17 @@ export const surveyProfileReducers = {
       profile,
       ...state.recentProfiles.filter(({ name }) => name !== profile.name),
     ].slice(0, RECENT_PROFILES);
-    state.sketches[cell] = {
-      ...EMPTY_SKETCH,
-      excluded: state.sketches[cell]?.excluded ?? [],
-    };
+    restartSketch(state, cell);
   },
 
+  /**
+   * Clears the loaded profile. The sketch of its cell starts again, as it
+   * did when the profile was loaded: what was drawn of it was the profile's.
+   */
   rtlsSurveyProfileCleared(state: ProfileState) {
+    if (state.profile !== undefined) {
+      restartSketch(state, state.profile.cell);
+    }
     state.profile = undefined;
   },
 };

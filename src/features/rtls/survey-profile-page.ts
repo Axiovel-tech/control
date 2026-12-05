@@ -5,7 +5,12 @@
  * pairs it names, and the held fit against it.
  */
 
-import { type RtlsSurveyFitBasis } from './survey-frame';
+import {
+  type FrameTransform,
+  frameAnchorsOf,
+  heldFitTransform,
+  type RtlsSurveyRememberedFit,
+} from './survey-frame';
 import {
   compareWithPlan,
   type RtlsSurveyComparison,
@@ -17,7 +22,7 @@ import {
 } from './survey-profile';
 import { type RtlsSurveyLoadedProfile } from './survey-profile-storage';
 import { type RtlsSurveyPage } from './survey-page';
-import { type RtlsSurveyAnchor, type RtlsSurveySketch } from './survey-sketch';
+import { type RtlsSurveyAnchor } from './survey-sketch';
 
 export type RtlsSurveyProfilePage = {
   profile: RtlsSurveyProfile;
@@ -28,7 +33,8 @@ export type RtlsSurveyProfilePage = {
   /**
    * Where each anchor in a planned slot is planned, by ID: in the frame of
    * the held fit, else in the frame of the sketch, so that the plan draws it
-   * as it draws the fit.
+   * as it draws the fit. None while that frame hangs on an anchor the
+   * profile does not plan.
    */
   planned: Record<string, PlannedPoint>;
   /** The anchors the profile names as initiators. */
@@ -37,41 +43,9 @@ export type RtlsSurveyProfilePage = {
   skipPairs: Array<[string, string]>;
   /** The held fit against the plan; with a fit of at least three of them. */
   comparison?: RtlsSurveyComparison;
+  /** How the plan view draws the frame of the held fit (`heldFitTransform`). */
+  planTransform: FrameTransform;
 };
-
-type FrameSlots = { origin?: number; xAxis?: number };
-
-/** The slots of the frame anchors of a held fit; the preset is A0 and A1. */
-const fitFrameSlots = (
-  basis: RtlsSurveyFitBasis | undefined,
-  slotOf: ReadonlyMap<string, number>
-): FrameSlots | undefined =>
-  basis === undefined
-    ? undefined
-    : 'preset' in basis.frame
-      ? { origin: 0, xAxis: 1 }
-      : {
-          origin: slotOf.get(String(basis.frame.origin)),
-          xAxis: slotOf.get(String(basis.frame.xAxis)),
-        };
-
-const sketchFrameSlots = (
-  sketch: RtlsSurveySketch,
-  slotOf: ReadonlyMap<string, number>
-): FrameSlots => ({
-  origin: slotOf.get(sketch.origin ?? ''),
-  xAxis: slotOf.get(sketch.xAxis ?? ''),
-});
-
-/** The planned positions by slot in the given frame, else in the profile's. */
-const plannedIn = (
-  profile: RtlsSurveyProfile,
-  { origin, xAxis }: FrameSlots
-): Record<number, PlannedPoint> | undefined =>
-  (origin === undefined || xAxis === undefined
-    ? undefined
-    : plannedInFrame(profile, origin, xAxis)) ??
-  plannedInFrame(profile, profile.frame.origin, profile.frame.xAxis);
 
 /** Each anchor's slot, by ID; the online ones and the measured ones. */
 const slotsOf = (anchors: readonly RtlsSurveyAnchor[]): Map<string, number> =>
@@ -81,12 +55,27 @@ const slotsOf = (anchors: readonly RtlsSurveyAnchor[]): Map<string, number> =>
     )
   );
 
+/** The anchors of the profile's slots, by system ID, as pairs. */
+const idPairs = (
+  pairs: ReadonlyArray<[number, number]>,
+  idOf: ReadonlyMap<number, string>
+): Array<[string, string]> =>
+  pairs.flatMap(([a, b]) => {
+    const first = idOf.get(a);
+    const second = idOf.get(b);
+    return first === undefined || second === undefined
+      ? []
+      : [[first, second] as [string, string]];
+  });
+
 /**
  * The profile part of a cell's page; `undefined` unless the loaded profile
- * is the cell's.
+ * is the cell's. `remembered` is the request this client last had accepted,
+ * for how the plan draws the held fit.
  */
 export function surveyProfilePage(
   loaded: RtlsSurveyLoadedProfile | undefined,
+  remembered: RtlsSurveyRememberedFit | undefined,
   page: RtlsSurveyPage,
   cell: string
 ): RtlsSurveyProfilePage | undefined {
@@ -99,21 +88,34 @@ export function surveyProfilePage(
   const idOf = new Map([...slotOf.entries()].map(([id, slot]) => [slot, id]));
   const listed = new Set(profile.anchors.map(({ slot }) => slot));
   const fit = survey?.fit;
-  const frame =
-    (fit === undefined ? undefined : fitFrameSlots(fitBasis, slotOf)) ??
-    sketchFrameSlots(sketch, slotOf);
-  const bySlot = plannedIn(profile, frame) ?? {};
+
+  // the frame the plan draws: the held fit's, else the sketch's
+  const { origin, xAxis } =
+    fit !== undefined && fitBasis !== undefined
+      ? frameAnchorsOf(fitBasis.frame, measured)
+      : sketch;
+  const originSlot = slotOf.get(origin ?? '');
+  const xAxisSlot = slotOf.get(xAxis ?? '');
+  const framed =
+    originSlot === undefined || xAxisSlot === undefined
+      ? undefined
+      : plannedInFrame(profile, originSlot, xAxisSlot);
 
   const planned: Record<string, PlannedPoint> = {};
   for (const [id, slot] of slotOf) {
-    if (slot in bySlot) {
-      planned[id] = bySlot[slot];
+    if (framed !== undefined && slot in framed) {
+      planned[id] = framed[slot];
     }
   }
+  // the shape is the same in any frame: the profile's own serves for it
+  const shapePlan =
+    framed ??
+    plannedInFrame(profile, profile.frame.origin, profile.frame.xAxis) ??
+    {};
   const comparison =
     fit === undefined
       ? undefined
-      : compareWithPlan(fit.anchors, bySlot, slotOf);
+      : compareWithPlan(fit.anchors, shapePlan, slotOf, framed !== undefined);
 
   return {
     profile,
@@ -128,13 +130,14 @@ export function surveyProfilePage(
       const id = idOf.get(slot);
       return initiator === true && id !== undefined ? [id] : [];
     }),
-    skipPairs: (profile.skipPairs ?? []).flatMap(([a, b]) => {
-      const first = idOf.get(a);
-      const second = idOf.get(b);
-      return first === undefined || second === undefined
-        ? []
-        : [[first, second] as [string, string]];
-    }),
+    skipPairs: idPairs(profile.skipPairs ?? [], idOf),
     ...(comparison === undefined ? {} : { comparison }),
+    planTransform: heldFitTransform({
+      sketch,
+      group: measured,
+      echo: survey?.basis,
+      remembered,
+      committed: survey?.state === 'committed',
+    }),
   };
 }

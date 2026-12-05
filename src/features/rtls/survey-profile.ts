@@ -9,7 +9,7 @@
  */
 
 import { type NePoint } from './pos-view-utils';
-import { type RtlsSurveyTarget } from './survey-frame';
+import { type RtlsSurveyFitBasis, type RtlsSurveyTarget } from './survey-frame';
 import {
   roundCm,
   type RtlsSurveyAnchor,
@@ -190,8 +190,10 @@ const planOf = (
  * Where each planned anchor stands in the frame whose origin is the anchor
  * in `originSlot` and whose +x goes through the one in `xAxisSlot`, by slot:
  * x along the line between them, y 90° clockwise from it seen from above,
- * z down from the origin's height. `undefined` when either slot is not
- * planned or both are planned on one spot.
+ * z down from the common height of the origin's tier (the mean of its
+ * anchors' planned heights), which is where the server puts z = 0.
+ * `undefined` when either slot is not planned or both are planned on one
+ * spot.
  */
 export function plannedInFrame(
   profile: { anchors: readonly RtlsSurveyProfileAnchor[] },
@@ -210,6 +212,9 @@ export function plannedInFrame(
   }
   const ux = (axis[0] - ox) / gap;
   const uy = (axis[1] - oy) / gap;
+  const tier = profile.anchors.filter((anchor) => anchor.tier === origin.tier);
+  const zeroHeight =
+    tier.reduce((sum, { height }) => sum + height, 0) / tier.length;
   return Object.fromEntries(
     profile.anchors.map(({ slot, plan: [px, py], height }) => {
       const dx = px - ox;
@@ -220,7 +225,7 @@ export function plannedInFrame(
         {
           x: dx * ux + dy * uy + 0,
           y: dx * uy - dy * ux + 0,
-          z: origin.height - height + 0,
+          z: zeroHeight - height + 0,
         },
       ];
     })
@@ -367,9 +372,11 @@ export const anchorsBySlot = <Anchor extends RtlsSurveyAnchor>(
  * The sketch of a cell with what the profile says filled in where it says
  * nothing: for each anchor in a slot of the profile its planned spot, drawn
  * in the profile's own frame with north as +x, and its height group (the
- * index of its tier), the names of the tiers past Upper, and the origin, +x
- * and +y anchors. What the operator chose stays, and an untouched standard
- * cell is the operator's choice. An anchor that stores the survey
+ * index of its tier), the names of the tiers past Upper, and the origin and
+ * +x anchors. The planned +y anchor is declared only while the operator has
+ * drawn nothing: after a drag the drawing says which side +y is on. What
+ * the operator chose stays, and an untouched standard cell is the
+ * operator's choice. An anchor that stores the survey
  * `keptSurveyId` (one committed while the profile was loaded) is shown where
  * it stores itself instead.
  */
@@ -402,8 +409,9 @@ export function withProfileDefaults(
   const named = profile.tiers.slice(2);
   const origin = sketch.origin ?? bySlot.get(frame.origin)?.id;
   const xAxis = sketch.xAxis ?? bySlot.get(frame.xAxis)?.id;
-  // the planned +y side holds only in the profile's own frame
+  // the planned +y side holds only in the profile's own frame, as planned
   const ownFrame =
+    Object.keys(sketch.positions).length === 0 &&
     origin === bySlot.get(frame.origin)?.id &&
     xAxis === bySlot.get(frame.xAxis)?.id;
   const yPositive =
@@ -449,6 +457,20 @@ export function skipPairsOf(
     })
     .sort((p, q) => p[0] - q[0] || p[1] - q[1]);
 }
+
+/**
+ * The skipped pairs a refit of `measured` sends: those of the profile loaded
+ * into the cell, else those the held fit was made with (`held`), so that a
+ * client without the profile refits the fit as it is.
+ */
+export const refitSkipPairs = (
+  profile: RtlsSurveyProfile | undefined,
+  held: RtlsSurveyFitBasis | undefined,
+  measured: readonly RtlsSurveyAnchor[]
+): Array<[number, number]> =>
+  profile === undefined
+    ? [...(held?.skipPairs ?? [])]
+    : skipPairsOf(profile, measured);
 
 /** A start or a refit with the skipped pairs it sends. */
 export const withSkipPairs = (

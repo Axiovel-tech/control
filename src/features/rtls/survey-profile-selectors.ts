@@ -39,6 +39,7 @@ export const getRtlsSurveyProfilePage: AppSelector<
 > = createSelector(
   [
     (state: RootState) => state.rtlsSurvey.profile,
+    (state: RootState) => state.rtlsSurvey.fittedRequest,
     getRtlsSurveyPage,
     (_state: RootState, cell: string) => cell,
   ],

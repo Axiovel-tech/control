@@ -187,6 +187,27 @@ describe('the loaded profile', () => {
     ).toEqual(['b', 'f', 'e', 'd', 'c']);
   });
 
+  test('clearing starts the sketch of its cell again, as loading does', () => {
+    const store = createSurveyTestStore();
+    run(store, loadRtlsSurveyProfile(CELL, BOX_A_PROFILE));
+    store.dispatch(
+      setRtlsSurveySketch({
+        cell: CELL,
+        sketch: {
+          ...EMPTY_SKETCH,
+          positions: { '101': { north: 0, east: 0 } },
+          origin: '101',
+          excluded: ['104'],
+        },
+      })
+    );
+    run(store, clearRtlsSurveyProfile());
+    expect(store.getState().rtlsSurvey.sketches[CELL]).toEqual({
+      ...EMPTY_SKETCH,
+      excluded: ['104'],
+    });
+  });
+
   test('clearing leaves the recent profiles and stores that', () => {
     const store = createSurveyTestStore();
     run(store, loadRtlsSurveyProfile(CELL, BOX_A_PROFILE));
