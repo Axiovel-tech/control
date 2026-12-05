@@ -24,17 +24,32 @@ const PlanFileSection = ({ plan, onLoad }: PlanFileSectionProps) => {
   const { t } = useTranslation();
   const [error, setError] = useState<string>();
 
+  const messageOf = (caught: unknown): string =>
+    caught instanceof VenuePlanFileError
+      ? t(`venuePlan.fileError.${caught.reason}`, { where: caught.where })
+      : t('venuePlan.fileError.unreadable');
+
   const importFile = async (file: File) => {
     try {
       onLoad(parseVenuePlan(await file.text()));
       setError(undefined);
     } catch (caught) {
-      setError(
-        caught instanceof VenuePlanFileError
-          ? t(`venuePlan.fileError.${caught.reason}`, { where: caught.where })
-          : t('venuePlan.fileError.unreadable')
-      );
+      setError(messageOf(caught));
     }
+  };
+
+  /** Writes only a file that Import takes back. */
+  const exportFile = (current: VenuePlan) => {
+    const text = serializeVenuePlan(current);
+    try {
+      parseVenuePlan(text);
+    } catch (caught) {
+      setError(messageOf(caught));
+      return;
+    }
+
+    setError(undefined);
+    void writeTextToFile(text, venuePlanFileName(current));
   };
 
   return (
@@ -80,10 +95,7 @@ const PlanFileSection = ({ plan, onLoad }: PlanFileSectionProps) => {
           data-testid='venue-plan-export'
           onClick={() => {
             if (plan !== undefined) {
-              void writeTextToFile(
-                serializeVenuePlan(plan),
-                venuePlanFileName(plan)
-              );
+              exportFile(plan);
             }
           }}
         >

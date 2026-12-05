@@ -66,6 +66,22 @@ describe('venue plan file', () => {
     expect(plan.lines).toEqual([]);
   });
 
+  it('refuses to read back what the editor can make but Import cannot take', () => {
+    const plan = createEmptyVenuePlan('Somewhere');
+    const pillar = {
+      id: 'P1',
+      center: [5, 5] as [number, number],
+      size: [1, 1] as [number, number],
+    };
+
+    expect(
+      errorOf(serializeVenuePlan({ ...plan, pillars: [pillar, pillar] }))
+    ).toEqual({ reason: 'duplicatePillar', where: 'P1' });
+    expect(errorOf(serializeVenuePlan({ ...plan, cellNorth: [0, 0] }))).toEqual(
+      expect.objectContaining({ reason: 'north' })
+    );
+  });
+
   it('starts a new plan that reads back', () => {
     const plan = createEmptyVenuePlan('Somewhere');
 
