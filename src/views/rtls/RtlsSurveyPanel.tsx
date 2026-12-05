@@ -38,6 +38,11 @@ import {
   startRtlsSurvey,
 } from '~/features/rtls/survey-actions';
 import {
+  clearRtlsSurveyProfile,
+  loadRtlsSurveyProfile,
+} from '~/features/rtls/survey-profile-actions';
+import { getRtlsSurveyProfilePage } from '~/features/rtls/survey-profile-selectors';
+import {
   getRtlsSurveyCells,
   getRtlsSurveyPage,
   getRtlsSurveyState,
@@ -53,6 +58,8 @@ import { anchorNamer } from './survey/labels';
 import SurveyAnchorList from './survey/SurveyAnchorList';
 import SurveyCommit from './survey/SurveyCommit';
 import SurveyGate from './survey/SurveyGate';
+import SurveyPlannedCard, { SurveyPlanAlarm } from './survey/SurveyPlannedCard';
+import SurveyProfileBar from './survey/SurveyProfileBar';
 import SurveyResult from './survey/SurveyResult';
 import SurveyRun from './survey/SurveyRun';
 import SurveyStored from './survey/SurveyStored';
@@ -93,7 +100,7 @@ const RtlsSurveyPanel = () => {
   const dispatch: AppDispatch = useDispatch();
   const connected = useSelector(isConnected);
   const cells = useSelector(getRtlsSurveyCells);
-  const { fittedRequest, outcome, pending, statusFailures } =
+  const { fittedRequest, outcome, pending, recentProfiles, statusFailures } =
     useSelector(getRtlsSurveyState);
   const locked = useSelector(getRtlsAnchorLock)?.locked ?? false;
   const { ref, narrow } = useNarrow(NARROW_PANEL_PX);
@@ -108,6 +115,9 @@ const RtlsSurveyPanel = () => {
     getRtlsSurveyPage(state, cell)
   );
   const { anchors, controls, measured, sketch, survey } = page;
+  const profile = useSelector((state: RootState) =>
+    getRtlsSurveyProfilePage(state, cell)
+  );
 
   // the survey the server holds: as the page opens, after a reconnect, and
   // again after a status request that got no answer
@@ -153,6 +163,14 @@ const RtlsSurveyPanel = () => {
           : { flex: '1 1 50%', minWidth: 0, overflow: 'auto' }),
       }}
     >
+      {profile?.comparison !== undefined && (
+        <SurveyPlannedCard
+          comparison={profile.comparison}
+          profile={profile.profile}
+          planTransform={profile.planTransform}
+          nameOf={nameOf}
+        />
+      )}
       <SurveyAnchorList
         anchors={anchors}
         sketch={sketch}
@@ -213,6 +231,13 @@ const RtlsSurveyPanel = () => {
             ))}
           </TextField>
         )}
+        <SurveyProfileBar
+          page={profile}
+          recent={recentProfiles}
+          nameOf={nameOf}
+          onLoad={(loaded) => dispatch(loadRtlsSurveyProfile(cell, loaded))}
+          onClear={() => dispatch(clearRtlsSurveyProfile())}
+        />
         {page.heldElsewhere && (
           <Alert severity='info' data-testid='rtls-survey-elsewhere'>
             {t('rtlsSurvey.heldElsewhere')}
@@ -245,6 +270,12 @@ const RtlsSurveyPanel = () => {
                 )
               }
             />
+            {profile?.comparison !== undefined && (
+              <SurveyPlanAlarm
+                comparison={profile.comparison}
+                nameOf={nameOf}
+              />
+            )}
             <SurveyCommit
               survey={survey}
               controls={controls}
@@ -275,6 +306,7 @@ const RtlsSurveyPanel = () => {
           measured={measured}
           fittedRequest={fittedRequest}
           nameOf={nameOf}
+          profile={profile}
           narrow={narrow}
           onMove={(id, point) => setSketch(withAnchorMoved(sketch, id, point))}
         />
