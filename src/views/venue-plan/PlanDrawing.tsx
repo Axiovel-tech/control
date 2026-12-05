@@ -73,6 +73,58 @@ const anchorSpots = (planned: RtlsSurveyProfileAnchor[]) => {
   return [...spots.values()];
 };
 
+/**
+ * Which way cell north points on the drawing: the fitted direction, or the
+ * plan's declared one while there is no fit.
+ */
+const NorthArrow = ({
+  at,
+  north,
+  length,
+  color,
+}: {
+  at: PlanPoint;
+  north: PlanPoint;
+  length: number;
+  color: string;
+}) => {
+  const [nx, ny] = north;
+  const tip: PlanPoint = [at[0] + (nx * length) / 2, at[1] + (ny * length) / 2];
+  const tail: PlanPoint = [
+    at[0] - (nx * length) / 2,
+    at[1] - (ny * length) / 2,
+  ];
+  const head = length / 4;
+  const barb = (side: number): PlanPoint => [
+    tip[0] - nx * head + ny * side * (head / 2),
+    tip[1] - ny * head - nx * side * (head / 2),
+  ];
+
+  return (
+    <g data-testid='venue-plan-drawing-north'>
+      <line
+        x1={tail[0]}
+        y1={-tail[1]}
+        x2={tip[0]}
+        y2={-tip[1]}
+        stroke={color}
+        strokeWidth={length / 20}
+      />
+      <polygon points={polygonPoints([tip, barb(1), barb(-1)])} fill={color} />
+      <text
+        x={tip[0] + nx * head * 1.6}
+        y={-(tip[1] + ny * head * 1.6)}
+        fontSize={head * 1.6}
+        textAnchor='middle'
+        dominantBaseline='central'
+        fill={color}
+      >
+        N
+      </text>
+    </g>
+  );
+};
+
 type Gap = {
   key: string;
   /** A surveyed anchor (a dot) rather than a reference point (a cross). */
@@ -114,6 +166,12 @@ const PlanDrawing = ({
     ...(locatedOnPlan === undefined ? [] : [locatedOnPlan]),
   ]);
   const unit = Math.max(maxX - minX, maxY - minY);
+  const declaredLength = Math.hypot(plan.cellNorth[0], plan.cellNorth[1]);
+  const north: PlanPoint | undefined =
+    registration?.north ??
+    (declaredLength > 0
+      ? [plan.cellNorth[0] / declaredLength, plan.cellNorth[1] / declaredLength]
+      : undefined);
   const line = unit * 0.003;
   const font = unit * 0.022;
   const dot = unit * 0.008;
@@ -176,6 +234,14 @@ const PlanDrawing = ({
           strokeWidth={line * (kind === 'entrance' ? 5 : 3)}
         />
       ))}
+      {north !== undefined && (
+        <NorthArrow
+          at={[(minX + maxX) / 2, (minY + maxY) / 2]}
+          north={north}
+          length={unit * 0.08}
+          color={muted}
+        />
+      )}
       {plan.pillars.map((pillar) => (
         <g key={pillar.id}>
           <polygon

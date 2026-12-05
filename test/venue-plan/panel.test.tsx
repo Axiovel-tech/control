@@ -103,6 +103,7 @@ describe('venue plan panel', () => {
     expect(html).toContain('data-testid="venue-plan-pair-anchor-7"');
     expect(html).toContain('data-testid="venue-plan-venue-mismatch"');
     expect(html).toContain('data-testid="venue-plan-drawing-located"');
+    expect(html).toContain('data-testid="venue-plan-drawing-north"');
     expect(html).toContain('venuePlan.locate.button(count=3)');
     expect(html).toContain('data-testid="venue-plan-locate-offset"');
     expect(html).toContain('venuePlan.locate.orientationNotZero(degrees=90)');
