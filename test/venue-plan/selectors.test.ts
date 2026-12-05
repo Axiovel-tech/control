@@ -1,16 +1,16 @@
 import { describe, expect, jest, test } from '@jest/globals';
 
 import type {
-  LoadedSurveyProfile,
-  PlannedSurveyAnchor,
-} from '~/features/venue-plan/planned-anchors';
+  RtlsSurveyProfile,
+  RtlsSurveyProfileAnchor,
+} from '~/features/rtls/survey-profile';
 
 const mockProfile: {
-  anchors?: PlannedSurveyAnchor[];
-  loaded?: LoadedSurveyProfile;
+  anchors?: RtlsSurveyProfileAnchor[];
+  loaded?: Pick<RtlsSurveyProfile, 'name' | 'venue'>;
 } = {};
 
-jest.mock('~/features/venue-plan/planned-anchors', () => ({
+jest.mock('~/features/rtls/survey-profile-selectors', () => ({
   __esModule: true,
   getPlannedSurveyAnchors: () => mockProfile.anchors,
   getLoadedSurveyProfile: () => mockProfile.loaded,
@@ -48,7 +48,7 @@ const planOf = (cellNorth = LLOTJA_NORTH): VenuePlan => ({
   pillars: [{ id: 'P2', center: [21.513, 6.98], size: [1.4, 1.4] }],
 });
 
-const boxAProfile = (): PlannedSurveyAnchor[] =>
+const boxAProfile = (): RtlsSurveyProfileAnchor[] =>
   [...BOX_A, ...BOX_A].map((plan, slot) => ({
     slot,
     plan,
@@ -56,7 +56,7 @@ const boxAProfile = (): PlannedSurveyAnchor[] =>
     tier: slot < 4 ? 'floor' : 'top',
   }));
 
-const setProfile = (anchors?: PlannedSurveyAnchor[], venue?: string) => {
+const setProfile = (anchors?: RtlsSurveyProfileAnchor[], venue?: string) => {
   mockProfile.anchors = anchors;
   mockProfile.loaded =
     venue === undefined ? undefined : { name: 'Box A', venue };

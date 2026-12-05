@@ -4,7 +4,7 @@ import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Provider } from 'react-redux';
 
-import type { PlannedSurveyAnchor } from '~/features/venue-plan/planned-anchors';
+import type { RtlsSurveyProfileAnchor } from '~/features/rtls/survey-profile';
 
 // Thin mocks for the heavy import chains: the show, the UAV registry and
 // the survey profile the panel reads.
@@ -22,8 +22,8 @@ jest.mock('~/features/uavs/selectors', () => ({
   getSelectedUAVIds: () => mockSelected,
   getCurrentGPSPositionByUavId: () => undefined,
 }));
-const mockProfile: { anchors?: PlannedSurveyAnchor[] } = {};
-jest.mock('~/features/venue-plan/planned-anchors', () => ({
+const mockProfile: { anchors?: RtlsSurveyProfileAnchor[] } = {};
+jest.mock('~/features/rtls/survey-profile-selectors', () => ({
   __esModule: true,
   getPlannedSurveyAnchors: () => mockProfile.anchors,
   getLoadedSurveyProfile: () =>

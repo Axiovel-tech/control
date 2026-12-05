@@ -12,7 +12,7 @@ import type React from 'react';
 import { useRef } from 'react';
 
 import { pillarOutline } from '~/features/venue-plan/geometry';
-import type { PlannedSurveyAnchor } from '~/features/venue-plan/planned-anchors';
+import type { RtlsSurveyProfileAnchor } from '~/features/rtls/survey-profile';
 import { cellToPlan } from '~/features/venue-plan/registration';
 import type { VenuePlanPairWithResidual } from '~/features/venue-plan/selectors';
 import type {
@@ -26,7 +26,7 @@ import { toCm } from './format';
 
 type PlanDrawingProps = {
   plan: VenuePlan;
-  planned?: PlannedSurveyAnchor[];
+  planned?: RtlsSurveyProfileAnchor[];
   pairs: VenuePlanPairWithResidual[];
   registration?: Registration;
   located?: CellPoint;

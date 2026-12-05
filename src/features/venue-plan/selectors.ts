@@ -9,12 +9,12 @@
 
 import { createSelector } from '@reduxjs/toolkit';
 
-import type { RootState } from '~/store/reducers';
-
 import {
   getLoadedSurveyProfile,
   getPlannedSurveyAnchors,
-} from './planned-anchors';
+} from '~/features/rtls/survey-profile-selectors';
+import type { RootState } from '~/store/reducers';
+
 import { fitRegistration, residualOf } from './registration';
 import type {
   CellPoint,

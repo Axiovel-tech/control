@@ -33,7 +33,7 @@ import {
   type LocateRefusal,
   locateSelectedDrones,
 } from '~/features/venue-plan/locate';
-import { getPlannedSurveyAnchors } from '~/features/venue-plan/planned-anchors';
+import { getPlannedSurveyAnchors } from '~/features/rtls/survey-profile-selectors';
 import {
   getVenuePlan,
   getVenuePlanFit,
