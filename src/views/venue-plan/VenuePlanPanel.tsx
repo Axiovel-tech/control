@@ -11,8 +11,6 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import type React from 'react';
 import { useState } from 'react';
@@ -23,12 +21,6 @@ import { updateOutdoorShowSettings } from '~/features/show/actions';
 import { getOutdoorShowOrientation } from '~/features/show/selectors';
 import { getSelectedUAVIds } from '~/features/uavs/selectors';
 import { getCellFrameOnMap } from '~/features/venue-plan/cell-frame';
-import {
-  roundToPickGrid,
-  withOpening,
-  withPillar,
-  withWallCorner,
-} from '~/features/venue-plan/geometry';
 import {
   type LocateRefusal,
   locateSelectedDrones,
@@ -44,17 +36,14 @@ import {
 } from '~/features/venue-plan/selectors';
 import {
   addVenuePlanReference,
-  editVenuePlan,
   loadVenuePlan,
   removeVenuePlanReference,
   setVenuePlanFitSource,
 } from '~/features/venue-plan/slice';
-import type { PlanPoint, VenuePlan } from '~/features/venue-plan/types';
 import type { AppDispatch } from '~/store/reducers';
 
 import LocateSection from './LocateSection';
 import PlanDrawing from './PlanDrawing';
-import PlanEditor, { type PlanEditTool } from './PlanEditor';
 import PlanFileSection from './PlanFileSection';
 import RegistrationSection from './RegistrationSection';
 import TypedReferenceForm from './TypedReferenceForm';
@@ -90,34 +79,11 @@ const VenuePlanPanel = () => {
   const selectedCount = useSelector(getSelectedUAVIds).length;
   const showOrientation = useSelector(getOutdoorShowOrientation);
 
-  const [editing, setEditing] = useState(false);
-  const [tool, setTool] = useState<PlanEditTool>();
-  const [pending, setPending] = useState<PlanPoint>();
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<{
     reason: LocateRefusal;
     droneIds?: string[];
   }>();
-
-  const edit = (next: VenuePlan) => dispatch(editVenuePlan(next));
-
-  const pick = (point: PlanPoint) => {
-    if (plan === undefined) {
-      return;
-    }
-
-    const at = roundToPickGrid(point);
-    if (tool === 'outline') {
-      edit(withWallCorner(plan, at));
-    } else if (tool === 'pillar') {
-      edit(withPillar(plan, at));
-    } else if (pending === undefined) {
-      setPending(at);
-    } else {
-      edit(withOpening(plan, pending, at));
-      setPending(undefined);
-    }
-  };
 
   const locate = async () => {
     setBusy(true);
@@ -146,10 +112,7 @@ const VenuePlanPanel = () => {
     >
       <PlanFileSection
         plan={plan}
-        onLoad={(next) => {
-          dispatch(loadVenuePlan(next));
-          setPending(undefined);
-        }}
+        onLoad={(next) => dispatch(loadVenuePlan(next))}
       />
       {plan === undefined ? (
         <Typography variant='body2' color='text.secondary'>
@@ -168,37 +131,7 @@ const VenuePlanPanel = () => {
             pairs={pairs}
             registration={registration}
             located={located?.centre}
-            pending={pending}
-            onPick={editing && tool !== undefined ? pick : undefined}
           />
-          <FormControlLabel
-            control={
-              <Switch
-                size='small'
-                checked={editing}
-                slotProps={{
-                  input: { 'aria-label': t('venuePlan.edit.toggle') },
-                }}
-                data-testid='venue-plan-edit-toggle'
-                onChange={(event) => {
-                  setEditing(event.target.checked);
-                  setPending(undefined);
-                }}
-              />
-            }
-            label={t('venuePlan.edit.toggle')}
-          />
-          {editing && (
-            <PlanEditor
-              plan={plan}
-              tool={tool}
-              onToolChange={(next) => {
-                setTool(next);
-                setPending(undefined);
-              }}
-              onChange={edit}
-            />
-          )}
 
           <Section title={t('venuePlan.sections.registration')}>
             <RegistrationSection

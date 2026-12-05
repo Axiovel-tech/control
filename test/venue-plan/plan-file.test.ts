@@ -3,11 +3,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import {
-  createEmptyVenuePlan,
   parseVenuePlan,
-  serializeVenuePlan,
   VenuePlanFileError,
-  venuePlanFileName,
 } from '~/features/venue-plan/plan-file';
 
 const LLOTJA = readFileSync(
@@ -41,7 +38,7 @@ const errorOf = (data: object | string) => {
 };
 
 describe('venue plan file', () => {
-  it('reads the La Llotja plan and writes it back unchanged', () => {
+  it('reads the La Llotja plan as written', () => {
     const plan = parseVenuePlan(LLOTJA);
 
     expect(plan.id).toBe('llotja-salo-contractacions');
@@ -51,11 +48,7 @@ describe('venue plan file', () => {
     expect(
       plan.openings.filter(({ kind }) => kind === 'entrance')
     ).toHaveLength(1);
-    expect(parseVenuePlan(serializeVenuePlan(plan))).toEqual(plan);
-    expect(JSON.parse(serializeVenuePlan(plan))).toEqual(JSON.parse(LLOTJA));
-    expect(venuePlanFileName(plan)).toBe(
-      'llotja-salo-contractacions.venue-plan.json'
-    );
+    expect(plan).toEqual(JSON.parse(LLOTJA));
   });
 
   it('gives a plan without openings, pillars or lines empty ones', () => {
@@ -64,29 +57,6 @@ describe('venue plan file', () => {
     expect(plan.openings).toEqual([]);
     expect(plan.pillars).toEqual([]);
     expect(plan.lines).toEqual([]);
-  });
-
-  it('refuses to read back what the editor can make but Import cannot take', () => {
-    const plan = createEmptyVenuePlan('Somewhere');
-    const pillar = {
-      id: 'P1',
-      center: [5, 5] as [number, number],
-      size: [1, 1] as [number, number],
-    };
-
-    expect(
-      errorOf(serializeVenuePlan({ ...plan, pillars: [pillar, pillar] }))
-    ).toEqual({ reason: 'duplicatePillar', where: 'P1' });
-    expect(errorOf(serializeVenuePlan({ ...plan, cellNorth: [0, 0] }))).toEqual(
-      expect.objectContaining({ reason: 'north' })
-    );
-  });
-
-  it('starts a new plan that reads back', () => {
-    const plan = createEmptyVenuePlan('Somewhere');
-
-    expect(plan.name).toBe('Somewhere');
-    expect(parseVenuePlan(serializeVenuePlan(plan))).toEqual(plan);
   });
 
   it.each<[string, object | string, string, string]>([

@@ -6,14 +6,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  createEmptyVenuePlan,
   parseVenuePlan,
-  serializeVenuePlan,
   VenuePlanFileError,
-  venuePlanFileName,
 } from '~/features/venue-plan/plan-file';
 import type { VenuePlan } from '~/features/venue-plan/types';
-import { writeTextToFile } from '~/utils/filesystem';
 
 type PlanFileSectionProps = {
   plan?: VenuePlan;
@@ -38,20 +34,6 @@ const PlanFileSection = ({ plan, onLoad }: PlanFileSectionProps) => {
     }
   };
 
-  /** Writes only a file that Import takes back. */
-  const exportFile = (current: VenuePlan) => {
-    const text = serializeVenuePlan(current);
-    try {
-      parseVenuePlan(text);
-    } catch (caught) {
-      setError(messageOf(caught));
-      return;
-    }
-
-    setError(undefined);
-    void writeTextToFile(text, venuePlanFileName(current));
-  };
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -63,16 +45,6 @@ const PlanFileSection = ({ plan, onLoad }: PlanFileSectionProps) => {
         >
           {plan?.name ?? t('venuePlan.noPlan')}
         </Typography>
-        <Button
-          size='small'
-          data-testid='venue-plan-new'
-          onClick={() => {
-            onLoad(createEmptyVenuePlan(t('venuePlan.newName')));
-            setError(undefined);
-          }}
-        >
-          {t('venuePlan.new')}
-        </Button>
         <Button size='small' component='label' data-testid='venue-plan-import'>
           {t('venuePlan.import')}
           <input
@@ -88,18 +60,6 @@ const PlanFileSection = ({ plan, onLoad }: PlanFileSectionProps) => {
               }
             }}
           />
-        </Button>
-        <Button
-          size='small'
-          disabled={plan === undefined}
-          data-testid='venue-plan-export'
-          onClick={() => {
-            if (plan !== undefined) {
-              exportFile(plan);
-            }
-          }}
-        >
-          {t('venuePlan.export')}
         </Button>
       </Box>
       {error !== undefined && (

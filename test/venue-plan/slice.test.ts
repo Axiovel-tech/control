@@ -1,13 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
-import { createEmptyVenuePlan } from '~/features/venue-plan/plan-file';
 import reducer, {
   addVenuePlanReference,
-  editVenuePlan,
   loadVenuePlan,
   removeVenuePlanReference,
   setVenuePlanFitSource,
   setVenuePlanLocated,
 } from '~/features/venue-plan/slice';
+
+import { squareHall } from './venue-test-store';
 
 const located = {
   centre: { north: 1, east: 2 },
@@ -25,8 +25,8 @@ describe('venue plan slice', () => {
     );
   });
 
-  it('keeps reference points while the plan is edited, and drops them with a new plan', () => {
-    const plan = createEmptyVenuePlan('Hall');
+  it('keeps reference points with the plan, and drops them with another plan', () => {
+    const plan = squareHall();
     let state = reducer(undefined, loadVenuePlan(plan));
     state = reducer(
       state,
@@ -42,16 +42,14 @@ describe('venue plan slice', () => {
     expect(reference.id).toEqual(expect.any(String));
     expect(reference.source).toBe('typed');
 
-    state = reducer(state, editVenuePlan({ ...plan, name: 'Renamed' }));
-    expect(state.plan?.name).toBe('Renamed');
-    expect(state.references).toHaveLength(1);
+    expect(state.plan).toEqual(plan);
     expect(state.located).toEqual(located);
 
     expect(
       reducer(state, removeVenuePlanReference(reference.id)).references
     ).toEqual([]);
 
-    state = reducer(state, loadVenuePlan(createEmptyVenuePlan('Other')));
+    state = reducer(state, loadVenuePlan(squareHall('Other')));
     expect(state.references).toEqual([]);
     expect(state.located).toBeUndefined();
   });

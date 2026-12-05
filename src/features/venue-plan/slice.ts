@@ -48,18 +48,13 @@ const { actions, reducer } = createSlice({
   initialState,
   reducers: {
     /**
-     * Replaces the plan with a new or imported one; the reference points of
-     * the previous plan go with it.
+     * Replaces the plan with an imported one; the reference points of the
+     * previous plan go with it.
      */
     loadVenuePlan(state, { payload }: PayloadAction<VenuePlan>) {
       state.plan = payload;
       state.references = [];
       state.located = undefined;
-    },
-
-    /** Replaces the plan with an edited version of itself. */
-    editVenuePlan(state, { payload }: PayloadAction<VenuePlan>) {
-      state.plan = payload;
     },
 
     setVenuePlanFitSource(
@@ -93,7 +88,6 @@ const { actions, reducer } = createSlice({
 
 export const {
   addVenuePlanReference,
-  editVenuePlan,
   loadVenuePlan,
   removeVenuePlanReference,
   setVenuePlanFitSource,

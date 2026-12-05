@@ -1,5 +1,5 @@
 /**
- * @file Reading and writing venue plan files (`<id>.venue-plan.json`).
+ * @file Reading venue plan files (`<id>.venue-plan.json`).
  */
 
 import type {
@@ -51,7 +51,7 @@ const PILLAR_SHAPES: ReadonlySet<string> = new Set<VenuePlanPillarShape>([
   'round',
 ]);
 
-export const isPillarShape = (value: string): value is VenuePlanPillarShape =>
+const isPillarShape = (value: string): value is VenuePlanPillarShape =>
   PILLAR_SHAPES.has(value);
 
 const isObject = (value: Json | undefined): value is JsonObject =>
@@ -234,27 +234,3 @@ export const parseVenuePlan = (text: string): VenuePlan => {
     ),
   };
 };
-
-export const serializeVenuePlan = (plan: VenuePlan): string =>
-  `${JSON.stringify(plan, null, 2)}\n`;
-
-export const venuePlanFileName = (plan: VenuePlan): string =>
-  `${plan.id || 'venue'}.venue-plan.json`;
-
-/** A plan to draw from scratch: a 20 m square with cell north up the page. */
-export const createEmptyVenuePlan = (name: string): VenuePlan => ({
-  format: VENUE_PLAN_FORMAT,
-  version: VENUE_PLAN_VERSION,
-  id: 'new-venue',
-  name,
-  cellNorth: [0, 1],
-  walls: [
-    [0, 0],
-    [20, 0],
-    [20, 20],
-    [0, 20],
-  ],
-  openings: [],
-  pillars: [],
-  lines: [],
-});

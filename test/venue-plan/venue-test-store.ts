@@ -10,13 +10,35 @@ import beaconsReducer, { setBeaconState } from '~/features/beacons/slice';
 import rtlsReducer, { setRtlsAnchors } from '~/features/rtls/slice';
 import { planToCell } from '~/features/venue-plan/registration';
 import venuePlanReducer from '~/features/venue-plan/slice';
-import type { PlanPoint, Registration } from '~/features/venue-plan/types';
+import type {
+  PlanPoint,
+  Registration,
+  VenuePlan,
+} from '~/features/venue-plan/types';
 import type { AppDispatch, AppThunk, RootState } from '~/store/reducers';
 import {
   FlatEarthCoordinateSystem,
   type Latitude,
   type Longitude,
 } from '~/utils/geography';
+
+/** A 20 m square hall with cell north up the page. */
+export const squareHall = (name = 'Hall'): VenuePlan => ({
+  format: 'axio-venue-plan',
+  version: 1,
+  id: 'hall',
+  name,
+  cellNorth: [0, 1],
+  walls: [
+    [0, 0],
+    [20, 0],
+    [20, 20],
+    [0, 20],
+  ],
+  openings: [],
+  pillars: [],
+  lines: [],
+});
 
 /** La Llotja: cell north runs against plan x. */
 export const LLOTJA_NORTH: PlanPoint = [-1, 0];

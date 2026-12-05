@@ -127,7 +127,7 @@ const RegistrationSection = ({
                     {referenceId !== undefined && (
                       <IconButton
                         size='small'
-                        aria-label={t('venuePlan.edit.delete')}
+                        aria-label={t('venuePlan.pairs.remove')}
                         data-testid={`venue-plan-remove-${key}`}
                         onClick={() => onRemoveReference(referenceId)}
                       >

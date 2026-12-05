@@ -8,8 +8,6 @@
  */
 
 import { useTheme } from '@mui/material/styles';
-import type React from 'react';
-import { useRef } from 'react';
 
 import { pillarOutline } from '~/features/venue-plan/geometry';
 import type { RtlsSurveyProfileAnchor } from '~/features/rtls/survey-profile';
@@ -30,10 +28,6 @@ type PlanDrawingProps = {
   pairs: VenuePlanPairWithResidual[];
   registration?: Registration;
   located?: CellPoint;
-  /** The first end of an opening being added. */
-  pending?: PlanPoint;
-  /** Called with the plan point clicked; the drawing is not clickable without it. */
-  onPick?: (point: PlanPoint) => void;
 };
 
 /** Gaps smaller than this are not labelled, metres. */
@@ -140,11 +134,8 @@ const PlanDrawing = ({
   pairs,
   registration,
   located,
-  pending,
-  onPick,
 }: PlanDrawingProps) => {
   const theme = useTheme();
-  const svgRef = useRef<SVGSVGElement>(null);
   const gaps: Gap[] =
     registration === undefined
       ? []
@@ -180,22 +171,8 @@ const PlanDrawing = ({
   const accent = theme.palette.primary.main;
   const warning = theme.palette.warning.main;
 
-  const handleClick = (event: React.MouseEvent<SVGSVGElement>) => {
-    const svg = svgRef.current;
-    const matrix = svg?.getScreenCTM()?.inverse();
-    if (onPick === undefined || svg === null || matrix === undefined) {
-      return;
-    }
-
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
-      matrix
-    );
-    onPick([point.x, -point.y]);
-  };
-
   return (
     <svg
-      ref={svgRef}
       data-testid='venue-plan-drawing'
       viewBox={`${minX} ${-maxY} ${maxX - minX} ${maxY - minY}`}
       style={{
@@ -203,9 +180,7 @@ const PlanDrawing = ({
         maxHeight: 420,
         flexShrink: 0,
         display: 'block',
-        cursor: onPick ? 'crosshair' : undefined,
       }}
-      onClick={handleClick}
     >
       <polygon
         points={polygonPoints(plan.walls)}
@@ -322,9 +297,6 @@ const PlanDrawing = ({
           stroke={accent}
           strokeWidth={line * 2}
         />
-      )}
-      {pending !== undefined && (
-        <circle cx={pending[0]} cy={-pending[1]} r={dot} fill={warning} />
       )}
     </svg>
   );

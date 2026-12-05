@@ -33,7 +33,6 @@ import {
   locateSelectedDrones,
   nearestPillar,
 } from '~/features/venue-plan/locate';
-import { createEmptyVenuePlan } from '~/features/venue-plan/plan-file';
 import { planToCell } from '~/features/venue-plan/registration';
 import { setVenuePlanLocated } from '~/features/venue-plan/slice';
 import type { CellPoint, VenuePlan } from '~/features/venue-plan/types';
@@ -43,6 +42,7 @@ import {
   cellOnMap,
   createVenueTestStore,
   dispatchThunk,
+  squareHall,
 } from './venue-test-store';
 
 const onMap = ({ north, east }: CellPoint): GPSPosition => {
@@ -72,7 +72,7 @@ describe('locating a spot from drones', () => {
 
   test('finds the drawn pillar closest to the spot', () => {
     const plan: VenuePlan = {
-      ...createEmptyVenuePlan('Hall'),
+      ...squareHall(),
       pillars: [
         { id: 'P1', center: [11.1, 6.94], size: [1, 1] },
         { id: 'P2', center: [21.5, 6.98], size: [1, 1] },

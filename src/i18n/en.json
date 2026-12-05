@@ -1663,33 +1663,6 @@
     "noAvailableUAVs": "There are no available UAVs to upload to."
   },
   "venuePlan": {
-    "edit": {
-      "delete": "Delete",
-      "depth": "D",
-      "from": "From x, y",
-      "hint": {
-        "opening": "Click both ends of the opening.",
-        "outline": "Click to add a wall corner after the last one.",
-        "pillar": "Click to place a 1 m pillar."
-      },
-      "id": "Id",
-      "kind": "Kind",
-      "label": "Label",
-      "name": "Name",
-      "northX": "North x",
-      "northY": "North y",
-      "opening": "Opening",
-      "openings": "Openings",
-      "outline": "Outline",
-      "pillar": "Pillar",
-      "pillars": "Pillars",
-      "shape": "Shape",
-      "to": "To x, y",
-      "toggle": "Edit plan",
-      "walls": "Wall corners",
-      "width": "W"
-    },
-    "export": "Export",
     "fileError": {
       "corners": "The walls need at least 3 corners.",
       "duplicatePillar": "Two pillars are called {{where}}.",
@@ -1708,7 +1681,7 @@
       "from": "Fit from",
       "points": "Reference points",
       "reason": {
-        "noNorth": "The plan's cell north is (0, 0): set it under Edit plan.",
+        "noNorth": "The plan's cell north is (0, 0): fix the plan file.",
         "noPlan": "No plan loaded.",
         "noPoints": "No reference points yet: locate a pillar with drones, or type one in.",
         "noProfile": "No survey profile is loaded: load one, or fit from reference points.",
@@ -1736,13 +1709,12 @@
       },
       "setOrigin": "Set show origin here"
     },
-    "new": "New",
-    "newName": "New venue",
     "noPlan": "No plan loaded",
     "pairs": {
       "anchor": "anchor",
       "drones": "drones",
       "name": "Name",
+      "remove": "Delete",
       "residual": "Gap (cm)",
       "source": "From",
       "typed": "typed"
@@ -1752,12 +1724,7 @@
       "registration": "Lay over the cell",
       "typed": "Typed reference"
     },
-    "shape": {
-      "box": "Box",
-      "diamond": "Diamond",
-      "round": "Round"
-    },
-    "start": "Import the venue's plan file, or start a new plan and draw it.",
+    "start": "Import the venue's plan file.",
     "typed": {
       "add": "Add",
       "east": "Cell E",

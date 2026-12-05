@@ -66,12 +66,13 @@ const render = (store: ReturnType<typeof createVenueTestStore>) =>
   );
 
 describe('venue plan panel', () => {
-  test('offers New and Import until there is a plan', () => {
+  test('offers Import until there is a plan, and no way to edit it', () => {
     mockProfile.anchors = undefined;
     const html = render(createVenueTestStore());
 
-    expect(html).toContain('data-testid="venue-plan-new"');
     expect(html).toContain('data-testid="venue-plan-import"');
+    expect(html).not.toContain('data-testid="venue-plan-new"');
+    expect(html).not.toContain('data-testid="venue-plan-export"');
     expect(html).not.toContain('data-testid="venue-plan-drawing"');
   });
 
@@ -94,6 +95,8 @@ describe('venue plan panel', () => {
     const html = render(store);
 
     expect(html).toContain('data-testid="venue-plan-drawing"');
+    expect(html).toContain('data-testid="venue-plan-import"');
+    expect(html).not.toContain('data-testid="venue-plan-edit-toggle"');
     // the panel scrolls: the drawing keeps its height above the long tables
     expect(html).toMatch(/data-testid="venue-plan-drawing"[^>]*flex-shrink:0/);
     expect(html).toContain('data-testid="venue-plan-fit-from"');
