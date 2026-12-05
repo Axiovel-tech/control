@@ -16,6 +16,7 @@ jest.mock('~/features/rtls/survey-profile-selectors', () => ({
   getLoadedSurveyProfile: () => mockProfile.loaded,
 }));
 
+import { setBeaconState } from '~/features/beacons/slice';
 import { setRtlsAnchors } from '~/features/rtls/slice';
 import { getCellFrameOnMap } from '~/features/venue-plan/cell-frame';
 import { createEmptyVenuePlan } from '~/features/venue-plan/plan-file';
@@ -31,8 +32,10 @@ import {
   setVenuePlanFitSource,
 } from '~/features/venue-plan/slice';
 import type { VenuePlan } from '~/features/venue-plan/types';
+import type { GPSPosition } from '~/model/geography';
 
 import {
+  anchorId,
   BOX_A,
   boxAAnchors,
   CELL_ORIGIN,
@@ -86,6 +89,28 @@ describe('cell frame on the map', () => {
     const store = createVenueTestStore({ anchors });
 
     expect(getCellFrameOnMap(rootStateOf(store))).toBeDefined();
+  });
+
+  test('skips an anchor whose beacon has no valid position', () => {
+    const store = createVenueTestStore();
+    store.dispatch(
+      setBeaconState({
+        id: anchorId(0),
+        active: true,
+        position: null as unknown as GPSPosition,
+      })
+    );
+    store.dispatch(
+      setBeaconState({
+        id: anchorId(1),
+        active: true,
+        position: { lon: 0, lat: 0 },
+      })
+    );
+    const [lon, lat] = getCellFrameOnMap(rootStateOf(store))!.toLonLat([0, 0]);
+
+    expect(lon).toBeCloseTo(CELL_ORIGIN[0], 9);
+    expect(lat).toBeCloseTo(CELL_ORIGIN[1], 9);
   });
 
   test('is unknown while no surveyed anchor is on the map', () => {

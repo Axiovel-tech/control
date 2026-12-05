@@ -9,6 +9,7 @@
 
 import { createSelector } from '@reduxjs/toolkit';
 
+import { isGPSPositionValid } from '~/model/geography';
 import type { RootState } from '~/store/reducers';
 import { FlatEarthCoordinateSystem } from '~/utils/geography';
 
@@ -26,7 +27,7 @@ export const getCellFrameOnMap = createSelector(
         const position = beacons[id]?.position;
         return ned?.north === undefined ||
           ned.east === undefined ||
-          position === undefined
+          !isGPSPositionValid(position)
           ? []
           : [
               {
