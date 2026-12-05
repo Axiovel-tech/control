@@ -75,26 +75,20 @@ const PlanDrawing = ({
 }: PlanDrawingProps) => {
   const theme = useTheme();
   const svgRef = useRef<SVGSVGElement>(null);
-  const toPlan = (point: CellPoint) =>
-    registration === undefined ? undefined : cellToPlan(registration, point);
-
-  const gaps: Gap[] = pairs.flatMap(
-    ({ key, source, plan: drawn, cell, residual }) => {
-      const found = toPlan(cell);
-      return found === undefined
-        ? []
-        : [
-            {
-              key,
-              anchor: source === 'anchor',
-              from: drawn,
-              to: found,
-              residual,
-            },
-          ];
-    }
-  );
-  const locatedOnPlan = located === undefined ? undefined : toPlan(located);
+  const gaps: Gap[] =
+    registration === undefined
+      ? []
+      : pairs.map(({ key, source, plan: drawn, cell, residual }) => ({
+          key,
+          anchor: source === 'anchor',
+          from: drawn,
+          to: cellToPlan(registration, cell),
+          residual,
+        }));
+  const locatedOnPlan =
+    registration === undefined || located === undefined
+      ? undefined
+      : cellToPlan(registration, located);
   const { minX, maxX, minY, maxY } = boundsOf([
     ...plan.walls,
     ...(planned ?? []).map(({ plan: point }) => point),

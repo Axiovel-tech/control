@@ -41,7 +41,6 @@ import {
   getVenuePlanLocated,
   getVenuePlanPairs,
   getVenuePlanProfileMismatch,
-  getVenuePlanRegistration,
 } from '~/features/venue-plan/selectors';
 import {
   addVenuePlanReference,
@@ -82,8 +81,8 @@ const VenuePlanPanel = () => {
   const plan = useSelector(getVenuePlan);
   const fitFrom = useSelector(getVenuePlanFitSource);
   const fitState = useSelector(getVenuePlanFit);
+  const registration = fitState.fit?.registration;
   const pairs = useSelector(getVenuePlanPairs);
-  const registration = useSelector(getVenuePlanRegistration);
   const located = useSelector(getVenuePlanLocated);
   const mismatch = useSelector(getVenuePlanProfileMismatch);
   const planned = useSelector(getPlannedSurveyAnchors);
