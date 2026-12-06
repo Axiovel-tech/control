@@ -1719,6 +1719,7 @@
       "source": "From",
       "typed": "typed"
     },
+    "remove": "Remove plan",
     "sections": {
       "locate": "Locate with drones",
       "registration": "Lay over the cell",

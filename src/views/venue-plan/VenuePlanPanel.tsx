@@ -37,6 +37,7 @@ import {
 import {
   addVenuePlanReference,
   loadVenuePlan,
+  removeVenuePlan,
   removeVenuePlanReference,
   setVenuePlanFitSource,
 } from '~/features/venue-plan/slice';
@@ -113,6 +114,7 @@ const VenuePlanPanel = () => {
       <PlanFileSection
         plan={plan}
         onLoad={(next) => dispatch(loadVenuePlan(next))}
+        onRemove={() => dispatch(removeVenuePlan())}
       />
       {plan === undefined ? (
         <Typography variant='body2' color='text.secondary'>

@@ -57,6 +57,13 @@ const { actions, reducer } = createSlice({
       state.located = undefined;
     },
 
+    /** Takes the plan away, with the reference points measured on it. */
+    removeVenuePlan(state) {
+      state.plan = undefined;
+      state.references = [];
+      state.located = undefined;
+    },
+
     setVenuePlanFitSource(
       state,
       { payload }: PayloadAction<VenuePlanFitSource>
@@ -89,6 +96,7 @@ const { actions, reducer } = createSlice({
 export const {
   addVenuePlanReference,
   loadVenuePlan,
+  removeVenuePlan,
   removeVenuePlanReference,
   setVenuePlanFitSource,
   setVenuePlanLocated,

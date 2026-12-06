@@ -14,9 +14,10 @@ import type { VenuePlan } from '~/features/venue-plan/types';
 type PlanFileSectionProps = {
   plan?: VenuePlan;
   onLoad: (plan: VenuePlan) => void;
+  onRemove: () => void;
 };
 
-const PlanFileSection = ({ plan, onLoad }: PlanFileSectionProps) => {
+const PlanFileSection = ({ plan, onLoad, onRemove }: PlanFileSectionProps) => {
   const { t } = useTranslation();
   const [error, setError] = useState<string>();
 
@@ -61,6 +62,19 @@ const PlanFileSection = ({ plan, onLoad }: PlanFileSectionProps) => {
             }}
           />
         </Button>
+        {plan !== undefined && (
+          <Button
+            size='small'
+            color='inherit'
+            data-testid='venue-plan-remove'
+            onClick={() => {
+              setError(undefined);
+              onRemove();
+            }}
+          >
+            {t('venuePlan.remove')}
+          </Button>
+        )}
       </Box>
       {error !== undefined && (
         <Alert severity='error' data-testid='venue-plan-import-error'>

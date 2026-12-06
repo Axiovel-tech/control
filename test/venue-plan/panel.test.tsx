@@ -85,6 +85,7 @@ describe('venue plan panel', () => {
     const html = render(createVenueTestStore());
 
     expect(html).toContain('data-testid="venue-plan-import"');
+    expect(html).not.toContain('data-testid="venue-plan-remove"');
     expect(html).not.toContain('data-testid="venue-plan-new"');
     expect(html).not.toContain('data-testid="venue-plan-export"');
     expect(html).not.toContain('data-testid="venue-plan-drawing"');
@@ -110,6 +111,7 @@ describe('venue plan panel', () => {
 
     expect(html).toContain('data-testid="venue-plan-drawing"');
     expect(html).toContain('data-testid="venue-plan-import"');
+    expect(html).toContain('data-testid="venue-plan-remove"');
     expect(html).not.toContain('data-testid="venue-plan-edit-toggle"');
     // the panel scrolls: the drawing keeps its height above the long tables
     expect(html).toMatch(/data-testid="venue-plan-drawing"[^>]*flex-shrink:0/);

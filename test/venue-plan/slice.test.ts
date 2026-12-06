@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import reducer, {
   addVenuePlanReference,
   loadVenuePlan,
+  removeVenuePlan,
   removeVenuePlanReference,
   setVenuePlanFitSource,
   setVenuePlanLocated,
@@ -52,5 +53,22 @@ describe('venue plan slice', () => {
     state = reducer(state, loadVenuePlan(squareHall('Other')));
     expect(state.references).toEqual([]);
     expect(state.located).toBeUndefined();
+  });
+
+  it('removes the plan with its reference points and the located spot', () => {
+    let state = reducer(undefined, loadVenuePlan(squareHall()));
+    state = reducer(state, setVenuePlanFitSource('points'));
+    state = reducer(
+      state,
+      addVenuePlanReference({
+        plan: [1, 1],
+        cell: { north: 0, east: 0 },
+        source: 'typed',
+      })
+    );
+    state = reducer(state, setVenuePlanLocated(located));
+    state = reducer(state, removeVenuePlan());
+
+    expect(state).toEqual({ fitFrom: 'points', references: [] });
   });
 });
