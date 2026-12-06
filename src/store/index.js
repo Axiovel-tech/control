@@ -42,7 +42,7 @@ import { bindSelectors } from './subscriptions';
 const persistConfig = {
   key: 'flockwave-client',
   storage: window.bridge ? window.bridge.createStateStore() : localForage,
-  version: 5,
+  version: 6,
   migrate: migrations,
   stateReconciler: defaultStateReconciler,
 
@@ -125,6 +125,9 @@ const persistConfig = {
     // with the commit that last replaced what was drawn; the survey itself
     // is the server's
     createFilter('rtlsSurvey', ['sketches', 'committedSurveyId']),
+
+    // A spot the drones found is not where they stand after a restart
+    createBlacklistFilter('venuePlan', ['located']),
 
     // We do not wish to save 3D view tooltips, camera pose or the scene ID
     createBlacklistFilter('threeD', ['camera', 'tooltip', 'sceneId']),

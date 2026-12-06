@@ -3,6 +3,7 @@
  * that we use on the map.
  */
 
+import Architecture from '@mui/icons-material/Architecture';
 import Flight from '@mui/icons-material/Flight';
 import Grid from '@mui/icons-material/GridOn';
 import HelpOutline from '@mui/icons-material/HelpOutline';
@@ -32,6 +33,7 @@ export enum LayerType {
   UAV_TRACE = 'uavTrace',
   UNTYPED = 'untyped',
   VENUE_GRID = 'venueGrid',
+  VENUE_PLAN = 'venuePlan',
 }
 
 export type Layer = {
@@ -47,6 +49,7 @@ export type Layer = {
  */
 export const LayerTypes: readonly LayerType[] = [
   LayerType.VENUE_GRID,
+  LayerType.VENUE_PLAN,
   LayerType.IMAGE,
   LayerType.FEATURES,
   LayerType.BEACONS,
@@ -132,6 +135,11 @@ const propertiesForLayerTypes: Record<
       // Distance from the origin to the edge of the grid, in meters
       halfExtent: 30,
     },
+  },
+  [LayerType.VENUE_PLAN]: {
+    label: 'Venue plan',
+    icon: Architecture,
+    parameters: {},
   },
 } as const;
 
