@@ -62,6 +62,7 @@ const PlanDrawing = ({
     at: Point;
     point: Point;
     snapped: boolean;
+    label?: string;
   }>();
   const drag = useRef<
     | { start: Point; view: ReturnType<typeof bounds>; moved: boolean }
@@ -111,6 +112,22 @@ const PlanDrawing = ({
         ]),
         ...plan.lines.flatMap((l) => l.points),
       ].map(draw);
+  // Share the caption when a mast's two measured positions almost coincide.
+  // Keep the original dots and snap targets so zooming resolves both anchors.
+  const captions = new Map<MapMark, string>();
+  for (const mark of marks) {
+    const near = [...captions.keys()].find(
+      (other) =>
+        other.drone === mark.drone &&
+        Math.abs(other.east - mark.east) < 29 * u &&
+        Math.abs(other.north - mark.north) < 15 * u
+    );
+    if (near) {
+      captions.set(near, `${captions.get(near)} · ${mark.label}`);
+    } else {
+      captions.set(mark, mark.label);
+    }
+  }
   const locate = (event: PointerEvent<SVGSVGElement>) => {
     const matrix = event.currentTarget.getScreenCTM();
     if (!matrix) return;
@@ -130,7 +147,12 @@ const PlanDrawing = ({
     const point: Point = map
       ? [-at[1], at[0]]
       : cellToPlan(axes, { north: -at[1], east: at[0] });
-    return { point, at, snapped: at !== raw };
+    return {
+      point,
+      at,
+      snapped: at !== raw,
+      label: map ? marks[targets.indexOf(at)]?.label : undefined,
+    };
   };
   const ink = map ? '#a6c5dc' : '#46627b';
   const shown = map
@@ -172,7 +194,7 @@ const PlanDrawing = ({
           display: 'block',
           width: '100%',
           height: onPick
-            ? 'clamp(245px, 49vh, 590px)'
+            ? 'clamp(220px, min(49vh, 100vh - 425px), 590px)'
             : 'clamp(150px, 38vh, 390px)',
           cursor: onPick ? 'crosshair' : 'default',
           touchAction: onPick ? 'none' : 'auto',
@@ -317,7 +339,7 @@ const PlanDrawing = ({
           const [cx, cy] = xy(m),
             color = m.drone ? '#ffcd72' : '#60e0d1';
           return (
-            <g key={m.label}>
+            <g key={JSON.stringify([m.drone, m.label])}>
               <circle
                 cx={cx}
                 cy={cy}
@@ -326,15 +348,17 @@ const PlanDrawing = ({
                 fill={m.drone ? color : colors.map}
                 strokeWidth={2 * u}
               />
-              <text
-                x={cx}
-                y={cy - 16 * u}
-                fontSize={13 * u}
-                textAnchor='middle'
-                fill={color}
-              >
-                {m.label}
-              </text>
+              {captions.has(m) && (
+                <text
+                  x={cx}
+                  y={cy - 16 * u}
+                  fontSize={13 * u}
+                  textAnchor='middle'
+                  fill={color}
+                >
+                  {captions.get(m)}
+                </text>
+              )}
             </g>
           );
         })}
@@ -410,6 +434,9 @@ const PlanDrawing = ({
               fontVariantNumeric: 'tabular-nums',
             }}
           >
+            {cursor?.label && (
+              <strong style={{ marginRight: 8 }}>{cursor.label}</strong>
+            )}
             {cursor
               ? t(map ? 'venuePlan.ne' : 'venuePlan.xy', {
                   a: toM(cursor.point[0]),

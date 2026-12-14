@@ -179,6 +179,9 @@ const AlignmentDialog = ({ plan, onClose }: Props) => {
       open
       fullWidth
       maxWidth='lg'
+      slotProps={{
+        paper: { sx: { height: 'min(900px, calc(100dvh - 64px))' } },
+      }}
       onClose={onClose}
       aria-labelledby='venue-align-title'
     >
