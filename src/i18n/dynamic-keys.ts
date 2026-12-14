@@ -371,5 +371,17 @@
  * t("rtlsHealth.tags.warning")
  * t("rtlsHealth.tags.error")
  * t("rtlsHealth.tags.unknown")
+ *
+ * Venue plan (keys assembled by views/venue-plan/)
+ * t("venuePlan.fileError.notJson")
+ * t("venuePlan.fileError.format")
+ * t("venuePlan.fileError.version")
+ * t("venuePlan.fileError.missing")
+ * t("venuePlan.fileError.number")
+ * t("venuePlan.fileError.corners")
+ * t("venuePlan.fileError.duplicatePillar")
+ * t("venuePlan.fileError.size")
+ * t("venuePlan.fileError.shape")
+ * t("venuePlan.fileError.north")
  */
 export {};

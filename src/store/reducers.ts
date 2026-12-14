@@ -63,6 +63,7 @@ import uavControlReducer from '~/features/uav-control/slice';
 import logDownloadReducer from '~/features/uavs/log-download';
 import uavReducer from '~/features/uavs/slice';
 import uploadReducer from '~/features/upload/slice';
+import venuePlanReducer from '~/features/venue-plan/slice';
 import workbenchReducer from '~/features/workbench/slice';
 
 /**
@@ -129,6 +130,7 @@ const reducer = combineReducers({
   uavs: uavReducer,
   uavControl: uavControlReducer,
   upload: uploadReducer,
+  venuePlan: venuePlanReducer,
   workbench: workbenchReducer,
 });
 
