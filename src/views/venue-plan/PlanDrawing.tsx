@@ -179,7 +179,9 @@ const PlanDrawing = ({
     (map ? xy({ north: pending[0], east: pending[1] }) : draw(pending));
   return (
     <Box
+      className={onPick ? undefined : 'venue-preview'}
       sx={{
+        ...(!onPick && { flex: '1 1 270px', minHeight: 105, maxHeight: 460 }),
         position: 'relative',
         overflow: 'hidden',
         borderRadius: 1,
@@ -195,7 +197,7 @@ const PlanDrawing = ({
           width: '100%',
           height: onPick
             ? 'clamp(220px, min(49vh, 100vh - 425px), 590px)'
-            : 'clamp(150px, 38vh, 390px)',
+            : '100%',
           cursor: onPick ? 'crosshair' : 'default',
           touchAction: onPick ? 'none' : 'auto',
           userSelect: 'none',

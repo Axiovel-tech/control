@@ -38,12 +38,12 @@ const VenuePlanPanel = () => {
   return (
     <Stack
       data-testid='venue-plan-panel'
-      spacing={1.5}
+      spacing={1}
       sx={{
         p: 1.5,
         height: '100%',
         overflow: 'auto',
-        '& > *': { flexShrink: 0 },
+        '& > :not(.venue-preview)': { flexShrink: 0 },
       }}
     >
       <PlanFileSection
