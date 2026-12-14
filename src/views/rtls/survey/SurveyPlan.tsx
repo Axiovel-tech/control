@@ -18,7 +18,7 @@
 
 import { useTheme } from '@mui/material/styles';
 import type React from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -49,6 +49,8 @@ import {
 import { type AnchorNamer, centimetres, groupColor } from './labels';
 import SurveyProfileOverlay from './SurveyProfileOverlay';
 
+export type SurveyPlanLayer = 'overlay' | 'measured' | 'planned';
+
 type SurveyPlanProps = {
   anchors: RtlsSurveyAnchor[];
   sketch: RtlsSurveySketch;
@@ -58,8 +60,8 @@ type SurveyPlanProps = {
   fitTransformOf: (sketch: RtlsSurveySketch) => FrameTransform;
   /** The profile loaded into the cell. */
   profile?: RtlsSurveyProfilePage;
-  /** The plan is shown small: markers and labels are drawn larger in it. */
-  dense?: boolean;
+  /** Only the overlay edits the sketch. The two isolated views are read-only. */
+  layer?: SurveyPlanLayer;
   onMove: (id: string, point: NePoint) => void;
 };
 
@@ -75,6 +77,27 @@ const plannedOnPlan = (
     ])
   );
 
+// Keep the scale isotropic and leave room for labels and grid ticks even
+// at the smallest panel size. The full canvas remains usable for dragging.
+const canvasBounds = (points: NePoint[], width: number, height: number) => {
+  if (width < 180 || height < 180)
+    return boundsOfPoints(points, { margin: 1.5, minSpan: 6 });
+  const box = boundsOfPoints(points, { margin: 0, minSpan: 3 });
+  if (!box) return undefined;
+  const centreX = (box.maxEast + box.minEast) / 2;
+  const centreY = (box.maxNorth + box.minNorth) / 2;
+  const metresPerPixel = Math.max(
+    (box.maxEast - box.minEast) / (width - 130),
+    (box.maxNorth - box.minNorth) / (height - 100)
+  );
+  return {
+    minEast: centreX - (width * metresPerPixel) / 2,
+    maxEast: centreX + (width * metresPerPixel) / 2,
+    minNorth: centreY - (height * metresPerPixel) / 2,
+    maxNorth: centreY + (height * metresPerPixel) / 2,
+  };
+};
+
 /** A square standing on a corner, `half` from its centre to each corner. */
 const diamond = (cx: number, cy: number, half: number): string =>
   `${cx},${cy - half} ${cx + half},${cy} ${cx},${cy + half} ${cx - half},${cy}`;
@@ -86,12 +109,22 @@ const SurveyPlan = ({
   nameOf,
   fitTransformOf,
   profile,
-  dense = false,
+  layer = 'overlay',
   onMove,
 }: SurveyPlanProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
-  const svgRef = useRef<SVGSVGElement>(null);
+  const [svg, setSvg] = useState<SVGSVGElement | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    if (!svg || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(([entry]) =>
+      setSize(entry.contentRect)
+    );
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [svg]);
+  const editing = layer === 'overlay';
   // the marker being dragged and where; the scene holds still meanwhile
   const [drag, setDrag] = useState<{
     id: string;
@@ -114,20 +147,26 @@ const SurveyPlan = ({
   const swapFound = profile?.comparison?.swapped !== undefined;
   // a committed fit is where the anchors are: the markers show it, and
   // nothing is drawn over them
-  const fitted = survey?.state === 'committed' ? {} : found;
+  const fitted =
+    layer === 'planned' || (editing && survey?.state === 'committed')
+      ? {}
+      : found;
   const markers = planMarkers(drawn, anchors, found);
   const origin =
-    sketch.origin === undefined ? undefined : markers[sketch.origin];
+    !editing || sketch.origin === undefined
+      ? undefined
+      : markers[sketch.origin];
   const xAxis = sketch.xAxis === undefined ? undefined : markers[sketch.xAxis];
   const bounds =
     drag?.bounds ??
-    boundsOfPoints(
+    canvasBounds(
       [
-        ...Object.values(markers).map(({ point }) => point),
+        ...(editing ? Object.values(markers).map(({ point }) => point) : []),
         ...Object.values(fitted),
-        ...Object.values(planned),
+        ...(layer === 'measured' || swapFound ? [] : Object.values(planned)),
       ],
-      { margin: 1.5, minSpan: 6 }
+      size.width,
+      size.height
     );
   if (bounds === undefined) {
     return null;
@@ -136,19 +175,25 @@ const SurveyPlan = ({
   const width = bounds.maxEast - bounds.minEast;
   const height = bounds.maxNorth - bounds.minNorth;
   const unit = Math.max(width, height);
-  const fontSize = unit * (dense ? 0.042 : 0.03);
-  const radius = unit * (dense ? 0.018 : 0.014);
+  // A metre-based font all but disappeared when the workbench got short.
+  // Size the labels in screen pixels and reserve the corners for IDs only.
+  const scale = Math.min(size.width / width, size.height / height);
+  const fontSize = scale > 0 ? 16 / scale : unit * 0.04;
+  const radius = fontSize * 0.43;
   const x = (east: number): number => east - bounds.minEast;
   const y = (north: number): number => bounds.maxNorth - north;
-  const step = getGridStep(unit);
+  const step = getGridStep(
+    unit,
+    Math.max(6, Math.floor(unit / fontSize / 2.5))
+  );
   const gridColor = theme.palette.divider;
   const labelColor = theme.palette.text.secondary;
   const axisColor = theme.palette.text.primary;
   const levelOf = (id: string): number => sketch.groupOf[id] ?? 0;
-  const axes = planAxes(origin?.point, xAxis?.point, unit * 0.07, bounds);
+  const axes = planAxes(origin?.point, xAxis?.point, fontSize * 3, bounds);
 
   const pointAt = (event: React.PointerEvent): NePoint | undefined => {
-    const box = svgRef.current?.getBoundingClientRect();
+    const box = svg?.getBoundingClientRect();
     const point =
       box === undefined
         ? undefined
@@ -188,6 +233,8 @@ const SurveyPlan = ({
   const blocked = new Set(
     (survey?.gate.blocked ?? []).flatMap(({ device, peer }) => [device, peer])
   );
+  const fitColor = (id: string) =>
+    blocked.has(id) ? theme.palette.error.main : theme.palette.success.main;
   const initiator =
     survey?.state === 'measuring' ? survey.initiator : undefined;
 
@@ -200,12 +247,17 @@ const SurveyPlan = ({
     text: string
   ) => {
     const { anchor, dx, dy } = TIER_LABELS[tier];
+    const baseline = cy + dy * radius;
     return (
       <text
         x={cx + dx * radius}
-        y={cy + dy * radius}
+        y={Math.min(height - fontSize * 0.2, Math.max(fontSize, baseline))}
         textAnchor={anchor}
-        fontSize={fontSize * 0.9}
+        fontSize={fontSize}
+        fontWeight={700}
+        paintOrder='stroke'
+        stroke={theme.palette.background.paper}
+        strokeWidth={fontSize * 0.23}
         fill={color}
         style={{ userSelect: 'none', pointerEvents: 'none' }}
       >
@@ -238,7 +290,7 @@ const SurveyPlan = ({
           x2={tipX - ux * head}
           y2={tipY - uy * head}
           stroke={axisColor}
-          strokeWidth={unit * 0.003}
+          strokeWidth={fontSize * 0.12}
         />
         <polygon
           points={`${tipX},${tipY} ${tipX - ux * head - uy * head * 0.5},${
@@ -250,7 +302,7 @@ const SurveyPlan = ({
         />
         <text
           x={tipX + ux * radius * 2}
-          y={tipY + uy * radius * 2 + fontSize * 0.35}
+          y={tipY + uy * radius * 1.3 + fontSize * 0.35}
           textAnchor='middle'
           fontSize={fontSize}
           fontWeight='bold'
@@ -264,33 +316,41 @@ const SurveyPlan = ({
 
   return (
     <svg
-      ref={svgRef}
+      ref={setSvg}
+      data-layer={layer}
+      aria-label={t('rtlsSurvey.plan.map')}
       data-testid='rtls-survey-plan'
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio='xMidYMid meet'
-      style={{ width: '100%', height: '100%', touchAction: 'none' }}
+      style={{ width: '100%', height: '100%', display: 'block' }}
     >
-      {getGridLines(bounds.minEast, bounds.maxEast, step).map((east) => (
-        <g key={`e${east}`}>
-          <line
-            x1={x(east)}
-            y1={0}
-            x2={x(east)}
-            y2={height}
-            stroke={gridColor}
-            strokeWidth={unit * 0.002}
-          />
-          <text
-            x={x(east) + fontSize * 0.2}
-            y={height - fontSize * 0.3}
-            fontSize={fontSize * 0.8}
-            fill={labelColor}
-          >
-            {east}
-          </text>
-        </g>
-      ))}
-      {getGridLines(bounds.minNorth, bounds.maxNorth, step).map((north) => (
+      {getGridLines(bounds.minEast, bounds.maxEast - fontSize * 1.6, step).map(
+        (east) => (
+          <g key={`e${east}`}>
+            <line
+              x1={x(east)}
+              y1={0}
+              x2={x(east)}
+              y2={height}
+              stroke={gridColor}
+              strokeWidth={fontSize / 16}
+            />
+            <text
+              x={x(east) + fontSize * 0.2}
+              y={height - fontSize * 0.3}
+              fontSize={fontSize * 0.8}
+              fill={labelColor}
+            >
+              {east}
+            </text>
+          </g>
+        )
+      )}
+      {getGridLines(
+        bounds.minNorth + fontSize,
+        bounds.maxNorth - fontSize,
+        step
+      ).map((north) => (
         <g key={`n${north}`}>
           <line
             x1={0}
@@ -298,7 +358,7 @@ const SurveyPlan = ({
             x2={width}
             y2={y(north)}
             stroke={gridColor}
-            strokeWidth={unit * 0.002}
+            strokeWidth={fontSize / 16}
           />
           <text
             x={fontSize * 0.3}
@@ -332,11 +392,9 @@ const SurveyPlan = ({
        * anchors that look swapped the frame of the fit hangs on the wrong
        * ones, so how far each stands from its sketched place says nothing */}
       {Object.entries(fitted).map(([id, point]) => {
-        const marker = markers[id];
+        const marker = editing ? markers[id] : undefined;
         const tier = tierOf(levelOf(id));
-        const color = blocked.has(id)
-          ? theme.palette.error.main
-          : theme.palette.success.main;
+        const color = fitColor(id);
         const moved = fit?.anchors[id]?.movedM;
         const cx = x(point.east);
         const cy = y(point.north);
@@ -345,8 +403,15 @@ const SurveyPlan = ({
             key={`fit${id}`}
             data-testid={`rtls-survey-fitted-${id}`}
             data-tier={tier}
-            style={{ pointerEvents: 'none' }}
           >
+            {moved !== undefined && (
+              <title>
+                {t('rtlsSurvey.plan.moved', {
+                  anchor: nameOf(id),
+                  cm: centimetres(moved),
+                })}
+              </title>
+            )}
             {marker !== undefined && !swapFound && (
               <line
                 data-testid={`rtls-survey-fitted-line-${id}`}
@@ -355,7 +420,7 @@ const SurveyPlan = ({
                 x2={cx}
                 y2={cy}
                 stroke={color}
-                strokeWidth={unit * 0.003}
+                strokeWidth={fontSize * 0.12}
               />
             )}
             <polygon
@@ -364,99 +429,125 @@ const SurveyPlan = ({
               stroke={color}
               strokeWidth={radius * 0.35}
             />
-            {label(
-              cx,
-              cy,
-              tier,
-              color,
-              moved === undefined
-                ? nameOf(id)
-                : t('rtlsSurvey.plan.moved', {
-                    anchor: nameOf(id),
-                    cm: centimetres(moved),
-                  })
-            )}
           </g>
         );
       })}
 
-      <SurveyProfileOverlay
-        page={profile}
-        planned={planned}
-        found={found}
-        pointOf={(id) => found[id] ?? markers[id]?.point}
-        tierOf={(id) => tierOf(levelOf(id))}
-        x={x}
-        y={y}
-        radius={radius}
-        unit={unit}
-      />
+      {editing && (
+        <SurveyProfileOverlay
+          page={profile}
+          planned={planned}
+          found={found}
+          pointOf={(id) => found[id] ?? markers[id]?.point}
+          tierOf={(id) => tierOf(levelOf(id))}
+          x={x}
+          y={y}
+          radius={radius}
+          unit={Math.min(unit, fontSize * 36)}
+        />
+      )}
+      {layer === 'planned' &&
+        Object.entries(planned).map(([id, point]) => {
+          const tier = tierOf(levelOf(id));
+          const cx = x(point.east);
+          const cy = y(point.north);
+          const color = groupColor(levelOf(id));
+          return (
+            <g key={id} data-testid={`rtls-survey-target-${id}`}>
+              <circle
+                cx={cx}
+                cy={cy}
+                r={radius * tierRadius(tier)}
+                fill={tier === 0 ? color : 'none'}
+                stroke={color}
+                strokeWidth={radius * 0.3}
+              />
+              {label(cx, cy, tier, axisColor, nameOf(id))}
+            </g>
+          );
+        })}
 
       {/* the sketch: one marker per online anchor, dragged to place it. The
        * lowest tier is drawn last, so that a dot under a ring can be taken */}
-      {[...anchors]
-        .sort((a, b) => levelOf(b.id) - levelOf(a.id))
-        .map(({ id }) => {
-          const { known, point } = markers[id];
-          const out = sketch.excluded.includes(id);
-          const tier = tierOf(levelOf(id));
-          const color = out
-            ? theme.palette.text.disabled
-            : groupColor(levelOf(id));
-          const cx = x(point.east);
-          const cy = y(point.north);
-          const size = radius * tierRadius(tier);
-          // with the fit drawn, the fit names the anchor and the sketch
-          // marker steps back
-          const ghost = id in fitted;
-          return (
-            <g
-              key={id}
-              data-testid={`rtls-survey-anchor-${id}`}
-              data-known={known}
-              data-tier={tier}
-              style={{ cursor: drag?.id === id ? 'grabbing' : 'grab' }}
-              {...dragHandlers(id)}
-            >
-              {id === initiator && (
-                <circle
-                  data-testid='rtls-survey-initiator'
-                  cx={cx}
-                  cy={cy}
-                  r={radius * 4.2}
-                  fill='none'
-                  stroke={theme.palette.warning.main}
-                  strokeWidth={unit * 0.006}
-                  style={{ pointerEvents: 'none' }}
-                />
-              )}
-              {tier > 0 && (
-                // a ring is thin to hit: this one, unseen, is taken with it
+      {editing &&
+        [...anchors]
+          .sort((a, b) => levelOf(b.id) - levelOf(a.id))
+          .map(({ id }) => {
+            const { known, point } = markers[id];
+            const out = sketch.excluded.includes(id);
+            const tier = tierOf(levelOf(id));
+            const color = out
+              ? theme.palette.text.disabled
+              : groupColor(levelOf(id));
+            const cx = x(point.east);
+            const cy = y(point.north);
+            const size = radius * tierRadius(tier);
+            // with the fit drawn, the fit names the anchor and the sketch
+            // marker steps back
+            const ghost = id in fitted;
+            return (
+              <g
+                key={id}
+                data-testid={`rtls-survey-anchor-${id}`}
+                data-known={known}
+                data-tier={tier}
+                style={{
+                  cursor: drag?.id === id ? 'grabbing' : 'grab',
+                  touchAction: 'none',
+                }}
+                {...dragHandlers(id)}
+              >
+                {id === initiator && (
+                  <circle
+                    data-testid='rtls-survey-initiator'
+                    cx={cx}
+                    cy={cy}
+                    r={radius * 4.2}
+                    fill='none'
+                    stroke={theme.palette.warning.main}
+                    strokeWidth={fontSize * 0.22}
+                    style={{ pointerEvents: 'none' }}
+                  />
+                )}
+                {tier > 0 && (
+                  // a ring is thin to hit: this one, unseen, is taken with it
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={size}
+                    fill='none'
+                    stroke='transparent'
+                    strokeWidth={radius * 1.2}
+                    pointerEvents='stroke'
+                  />
+                )}
                 <circle
                   cx={cx}
                   cy={cy}
                   r={size}
-                  fill='none'
-                  stroke='transparent'
-                  strokeWidth={radius * 1.2}
-                  pointerEvents='stroke'
+                  fill={tier === 0 && known ? color : 'none'}
+                  opacity={ghost ? 0.4 : 1}
+                  stroke={color}
+                  strokeWidth={radius * (tier === 0 ? 0.3 : 0.5)}
+                  strokeDasharray={known ? undefined : `${radius * 0.6}`}
+                  pointerEvents={tier === 0 ? 'all' : 'stroke'}
                 />
-              )}
-              <circle
-                cx={cx}
-                cy={cy}
-                r={size}
-                fill={tier === 0 && known ? color : 'none'}
-                opacity={ghost ? 0.4 : 1}
-                stroke={color}
-                strokeWidth={radius * (tier === 0 ? 0.3 : 0.5)}
-                strokeDasharray={known ? undefined : `${radius * 0.6}`}
-                pointerEvents={tier === 0 ? 'all' : 'stroke'}
-              />
-              {!ghost && label(cx, cy, tier, labelColor, nameOf(id))}
-            </g>
-          );
-        })}
+                {!ghost && label(cx, cy, tier, labelColor, nameOf(id))}
+              </g>
+            );
+          })}
+      {/* Draw IDs last so offset lines never cross the text. */}
+      {Object.entries(fitted).map(([id, point]) => (
+        <g key={id} style={{ pointerEvents: 'none' }}>
+          {label(
+            x(point.east),
+            y(point.north),
+            tierOf(levelOf(id)),
+            fitColor(id),
+            nameOf(id)
+          )}
+        </g>
+      ))}
     </svg>
   );
 };

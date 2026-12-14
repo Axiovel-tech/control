@@ -191,7 +191,15 @@ describe('the planned vs measured card', () => {
     expect(markup).toContain(
       'rtlsSurvey.profile.shape(rms=1.03 m,worst=2.67 m,anchor=A5)'
     );
-    expect(alarm(A5_OFF)).toMatch(
+    const notice = alarm(A5_OFF);
+    expect(notice).toContain(
+      '<details data-testid="rtls-survey-profile-deviations">'
+    );
+    expect(notice).toContain(
+      'rtlsSurvey.profile.deviations(count=1,worst=2.67 m,anchor=A5)'
+    );
+    expect(markup).toContain('rtlsSurvey.profile.frameOffsets');
+    expect(notice).toMatch(
       /rtlsSurvey\.profile\.misplaced\(anchor=A5,distance=\d\.\d\d m\)/
     );
   });
@@ -236,10 +244,15 @@ describe('the plan with a profile', () => {
     slot,
   }));
 
-  const render = (page: RtlsSurveyProfilePage, fit?: Record<string, unknown>) =>
+  const render = (
+    page: RtlsSurveyProfilePage,
+    fit?: Record<string, unknown>,
+    layer?: React.ComponentProps<typeof SurveyPlan>['layer']
+  ) =>
     renderToStaticMarkup(
       <SurveyPlan
         anchors={ANCHORS}
+        layer={layer}
         sketch={EMPTY_SKETCH}
         survey={
           fit === undefined
@@ -281,6 +294,24 @@ describe('the plan with a profile', () => {
       slot === 2 ? { ...PLANNED[2], x: PLANNED[2].x + 0.5 } : PLANNED[slot],
     ])
   );
+
+  test('isolated layers show only their own IDs with no draggable sketch or displacement lines', () => {
+    const page = profilePage();
+    const planned = render(page, A2_OFF, 'planned');
+    const measured = render(page, A2_OFF, 'measured');
+    for (const layer of [planned, measured]) {
+      expect(layer).not.toContain('rtls-survey-anchor-');
+      expect(layer).not.toContain('rtls-survey-fitted-line-');
+      expect(layer).not.toContain('rtls-survey-profile-overlay');
+      for (const { id } of ANCHORS) {
+        expect(count(layer, `>${nameOf(id)}</text>`)).toBe(1);
+      }
+    }
+    expect(planned).toContain('rtls-survey-target-103');
+    expect(planned).not.toContain('rtls-survey-fitted-');
+    expect(measured).toContain('rtls-survey-fitted-103');
+    expect(measured).not.toContain('rtls-survey-target-');
+  });
 
   test('a line from each planned spot to the fit, coloured by how far', () => {
     const comparison = compareWithPlan(A2_OFF, PLANNED, SLOT_OF, true);
