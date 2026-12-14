@@ -21,8 +21,12 @@ import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
 import { type FrameTransform } from '~/features/rtls/survey-frame';
-import { type RtlsSurveyProfile } from '~/features/rtls/survey-profile';
 import {
+  type PlannedPoint,
+  type RtlsSurveyProfile,
+} from '~/features/rtls/survey-profile';
+import {
+  changedVerticalPairs,
   PLANNED_ALARM_M,
   type RtlsSurveyComparison,
   type RtlsSurveyPlanLevel,
@@ -128,37 +132,94 @@ const OffsetGlyph = ({
 
 /** The alarm of a comparison: anchors that look swapped or are misplaced. */
 export const SurveyPlanAlarm = ({
-  comparison: { anchors, misplaced, swapped },
+  comparison: { anchors, misplaced, swapped, shape },
+  planned,
+  measured,
   nameOf,
 }: {
   comparison: RtlsSurveyComparison;
+  planned?: Record<string, PlannedPoint>;
+  measured?: Record<string, PlannedPoint>;
   nameOf: AnchorNamer;
 }) => {
   const { t } = useTranslation();
   if (swapped === undefined && misplaced.length === 0) {
     return null;
   }
+  const changed =
+    planned && measured && !swapped
+      ? changedVerticalPairs(planned, measured)
+      : [];
   const shapeOf = (id: string) =>
     anchors.find((anchor) => anchor.id === id)?.shapeM ?? 0;
   return (
     <Alert
       data-testid='rtls-survey-profile-swap'
       severity='error'
-      variant='filled'
+      sx={{
+        flex: '1 1 300px',
+        py: 0,
+        px: 1,
+        '& .MuiAlert-message': { py: 0.75, width: '100%' },
+      }}
     >
-      {swapped === undefined
-        ? misplaced.map((id) => (
-            <div key={id}>
-              {t('rtlsSurvey.profile.misplaced', {
-                anchor: nameOf(id),
-                distance: lengthText(shapeOf(id)),
-              })}
-            </div>
-          ))
-        : t('rtlsSurvey.profile.swapped', {
-            a: nameOf(swapped[0]),
-            b: nameOf(swapped[1]),
-          })}
+      {swapped === undefined ? (
+        <details data-testid='rtls-survey-profile-deviations'>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+            {t('rtlsSurvey.profile.deviations', {
+              count: misplaced.length,
+              worst: lengthText(shape.worstM),
+              anchor: nameOf(shape.worst),
+            })}
+          </summary>
+          <Typography variant='body2' sx={{ mt: 0.5 }}>
+            {t('rtlsSurvey.profile.aligned')}
+          </Typography>
+          <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
+            {misplaced.map((id) => (
+              <li key={id}>
+                {t('rtlsSurvey.profile.misplaced', {
+                  anchor: nameOf(id),
+                  distance: lengthText(shapeOf(id)),
+                })}
+              </li>
+            ))}
+          </Box>
+        </details>
+      ) : (
+        t('rtlsSurvey.profile.swapped', {
+          a: nameOf(swapped[0]),
+          b: nameOf(swapped[1]),
+        })
+      )}
+      {changed.length > 0 && (
+        <Box sx={{ mt: 0.5 }} data-testid='rtls-survey-stack-differences'>
+          <Typography variant='body2'>
+            {t('rtlsSurvey.profile.stackMeasured', {
+              pairs: changed
+                .map(({ base, found }) =>
+                  t('rtlsSurvey.profile.stackPair', {
+                    low: nameOf(base),
+                    high: nameOf(found),
+                  })
+                )
+                .join('  ·  '),
+            })}
+          </Typography>
+          <Typography variant='body2'>
+            {t('rtlsSurvey.profile.stackPlanned', {
+              pairs: changed
+                .map(({ base, expected }) =>
+                  t('rtlsSurvey.profile.stackPair', {
+                    low: nameOf(base),
+                    high: nameOf(expected),
+                  })
+                )
+                .join('  ·  '),
+            })}
+          </Typography>
+        </Box>
+      )}
     </Alert>
   );
 };
@@ -201,6 +262,11 @@ const SurveyPlannedCard = ({
           })}
         </Typography>
       </Box>
+      {offsets && (
+        <Typography variant='caption' color='text.secondary'>
+          {t('rtlsSurvey.profile.frameOffsets')}
+        </Typography>
+      )}
       {!offsets && swapped === undefined && (
         <Typography variant='caption' color='textSecondary'>
           {t('rtlsSurvey.profile.offsetsUnknown')}

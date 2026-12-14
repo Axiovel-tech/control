@@ -92,7 +92,9 @@ const SurveyProfileBar = ({
   );
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+    <Box
+      sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mr: 'auto' }}
+    >
       <Box
         sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
       >
@@ -106,6 +108,7 @@ const SurveyProfileBar = ({
         />
         <Button
           data-testid='rtls-survey-profile-load'
+          title={t('rtlsSurvey.profile.prefill')}
           size='small'
           variant='outlined'
           startIcon={<UploadFileIcon />}
@@ -196,9 +199,6 @@ const SurveyProfileBar = ({
           )}
         </Box>
       )}
-      <Typography variant='caption' color='text.secondary'>
-        {t('rtlsSurvey.profile.prefill')}
-      </Typography>
       {error !== undefined && (
         <Alert
           data-testid='rtls-survey-profile-error'

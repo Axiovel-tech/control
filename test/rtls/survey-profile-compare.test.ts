@@ -7,6 +7,7 @@ import {
   type PlannedPoint,
 } from '~/features/rtls/survey-profile';
 import {
+  changedVerticalPairs,
   compareWithPlan,
   planLevel,
 } from '~/features/rtls/survey-profile-compare';
@@ -251,5 +252,44 @@ describe('skipped pairs from the server', () => {
         pairs: [{ ...survey.pairs[1], skipped: undefined }],
       })
     ).toBe(true);
+  });
+});
+
+describe('changed vertical anchor pairs', () => {
+  const planned = fitted((p) => p);
+  const measured = fitted((p, slot) => {
+    const point = slot < 4 ? p : PLANNED[4 + ((slot - 4 + 2) % 4)];
+    return {
+      ...point,
+      x: point.x * 0.8 + (slot < 4 ? 0 : 0.08),
+      y: point.y * 0.75,
+    };
+  });
+
+  test('finds different upper anchors even when the measured room is smaller', () => {
+    expect(changedVerticalPairs(planned, measured)).toEqual([
+      { base: '101', expected: '105', found: '107' },
+      { base: '102', expected: '106', found: '108' },
+      { base: '103', expected: '107', found: '105' },
+      { base: '104', expected: '108', found: '106' },
+    ]);
+    expect(changedVerticalPairs(planned, planned)).toEqual([]);
+  });
+
+  test('skips missing, ambiguous or same-height neighbours', () => {
+    const missing = { ...measured };
+    delete missing['107'];
+    const extra = { ...measured, extra: measured['107'] };
+    const level = {
+      ...measured,
+      '107': { ...measured['107'], z: measured['101'].z },
+    };
+    for (const points of [missing, extra, level]) {
+      expect(
+        changedVerticalPairs(planned, points).some(
+          (pair) => pair.base === '101'
+        )
+      ).toBe(false);
+    }
   });
 });

@@ -15,6 +15,7 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import MenuItem from '@mui/material/MenuItem';
+import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -160,7 +161,19 @@ const RtlsSurveyPanel = () => {
         p: 1,
         ...(narrow
           ? { flex: 'none' }
-          : { flex: '1 1 50%', minWidth: 0, overflow: 'auto' }),
+          : {
+              flex: '0 0 clamp(360px, 42%, 640px)',
+              minWidth: 0,
+              overflow: 'auto',
+              borderLeft: 1,
+              borderColor: 'divider',
+            }),
+        '& > *': { flexShrink: 0 },
+        '& .MuiTableCell-sizeSmall': {
+          px: 1,
+          py: 0.5,
+          fontVariantNumeric: 'tabular-nums',
+        },
       }}
     >
       {profile?.comparison !== undefined && (
@@ -171,6 +184,7 @@ const RtlsSurveyPanel = () => {
           nameOf={nameOf}
         />
       )}
+      <Typography variant='subtitle2'>{t('rtlsSurvey.list.title')}</Typography>
       <SurveyAnchorList
         anchors={anchors}
         sketch={sketch}
@@ -184,12 +198,17 @@ const RtlsSurveyPanel = () => {
       {survey?.fit === undefined ? (
         <SurveyStored anchors={page.stored} nameOf={nameOf} />
       ) : (
-        <SurveyResult
-          // a new fit decides anew whether its pair table opens
-          key={`${survey.fit.rmsM}-${survey.fit.worstM}`}
-          survey={survey}
-          nameOf={nameOf}
-        />
+        <>
+          <Typography variant='subtitle2'>
+            {t('rtlsSurvey.result.title')}
+          </Typography>
+          <SurveyResult
+            // a new fit decides anew whether its pair table opens
+            key={`${survey.fit.rmsM}-${survey.fit.worstM}`}
+            survey={survey}
+            nameOf={nameOf}
+          />
+        </>
       )}
     </Box>
   );
@@ -200,18 +219,23 @@ const RtlsSurveyPanel = () => {
       data-testid='rtls-survey-panel'
       data-state={survey?.state}
       data-layout={narrow ? 'narrow' : 'wide'}
-      sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        overflow: 'auto',
+      }}
     >
       <Box
         data-testid='rtls-survey-header'
         sx={{
           flex: 'none',
-          maxHeight: '60%',
-          overflow: 'auto',
           p: 1,
           display: 'flex',
-          flexDirection: 'column',
+          alignItems: 'center',
+          flexWrap: 'wrap',
           gap: 1,
+          '& > *': { minWidth: 0 },
           borderBottom: 1,
           borderColor: 'divider',
         }}
@@ -257,25 +281,6 @@ const RtlsSurveyPanel = () => {
         />
         {survey !== undefined && (
           <>
-            <SurveyGate
-              survey={survey}
-              nameOf={nameOf}
-              acknowledged={page.acknowledged}
-              disabled={pending !== undefined}
-              onAcknowledge={(value) =>
-                dispatch(
-                  acknowledgeRtlsSurveyWarnings(
-                    value ? warningsSignature(survey) : undefined
-                  )
-                )
-              }
-            />
-            {profile?.comparison !== undefined && (
-              <SurveyPlanAlarm
-                comparison={profile.comparison}
-                nameOf={nameOf}
-              />
-            )}
             <SurveyCommit
               survey={survey}
               controls={controls}
@@ -285,21 +290,54 @@ const RtlsSurveyPanel = () => {
               onCommit={() => void dispatch(commitRtlsSurvey(cell, survey))}
               onLock={() => dispatch(openRtlsLockDialog())}
             />
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                flexWrap: 'wrap',
+                gap: 1,
+                width: '100%',
+                '&:empty': { display: 'none' },
+              }}
+            >
+              <SurveyGate
+                survey={survey}
+                nameOf={nameOf}
+                acknowledged={page.acknowledged}
+                disabled={pending !== undefined}
+                onAcknowledge={(value) =>
+                  dispatch(
+                    acknowledgeRtlsSurveyWarnings(
+                      value ? warningsSignature(survey) : undefined
+                    )
+                  )
+                }
+              />
+              {profile?.comparison !== undefined && (
+                <SurveyPlanAlarm
+                  comparison={profile.comparison}
+                  planned={profile.planned}
+                  measured={survey.fit?.anchors}
+                  nameOf={nameOf}
+                />
+              )}
+            </Box>
           </>
         )}
       </Box>
       <Box
         data-testid='rtls-survey-body'
         sx={{
-          flex: 1,
+          // Never let a long list of warnings squeeze the map into a strip.
+          // Short panels scroll as a whole; wide layouts scroll the tables independently.
+          flex: narrow ? 'none' : '1 0 430px',
           minHeight: 0,
           display: 'flex',
-          ...(narrow
-            ? { flexDirection: 'column', overflow: 'auto' }
-            : { flexDirection: 'row' }),
+          ...(narrow ? { flexDirection: 'column' } : { flexDirection: 'row' }),
         }}
       >
         <SurveyViews
+          key={cell}
           anchors={anchors}
           sketch={sketch}
           survey={survey}

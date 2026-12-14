@@ -299,3 +299,37 @@ export function compareWithPlan(
     misplaced: misplaced.map((index) => pairs[index].id),
   };
 }
+
+/**
+ * A different upper anchor over the same base is easy to miss in the arrows.
+ * Compare vertical pairs in each layout's own XY coordinates, independent of
+ * where the cell stands. Only describe unambiguous stacks of two. This is a
+ * visual hint, never a change to the fit, slot mapping or commit decision.
+ */
+export function changedVerticalPairs(
+  planned: Readonly<Record<string, PlannedPoint>>,
+  measured: Readonly<Record<string, PlannedPoint>>
+): Array<{ base: string; expected: string; found: string }> {
+  const upper = (
+    points: Readonly<Record<string, PlannedPoint>>,
+    base: string
+  ) => {
+    const low = points[base];
+    if (!low) return undefined;
+    const peers = Object.keys(points).filter(
+      (id) =>
+        id !== base &&
+        Math.hypot(points[id].x - low.x, points[id].y - low.y) <= PLANNED_OK_M
+    );
+    if (peers.length !== 1) return undefined;
+    const [id] = peers;
+    return low.z - points[id].z > PLANNED_OK_M ? id : undefined;
+  };
+  return Object.keys(planned).flatMap((base) => {
+    const expected = upper(planned, base);
+    const found = upper(measured, base);
+    return expected !== undefined && found !== undefined && expected !== found
+      ? [{ base, expected, found }]
+      : [];
+  });
+}
