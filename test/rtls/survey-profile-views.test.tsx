@@ -87,6 +87,8 @@ describe('the profile bar', () => {
     const markup = render();
     expect(markup).toContain('data-testid="rtls-survey-profile-load"');
     expect(markup).toContain('accept=".json,application/json"');
+    expect(markup).toContain('rtlsSurvey.profile.prefill');
+    expect(markup).not.toContain('rtlsSurvey.profile.summary');
     expect(markup).toContain('data-testid="rtls-survey-profile-recent"');
     expect(markup).not.toContain('rtls-survey-profile-loaded');
     expect(markup).not.toContain('rtls-survey-profile-error');
@@ -96,13 +98,31 @@ describe('the profile bar', () => {
     expect(render(undefined, [])).not.toContain('rtls-survey-profile-recent');
   });
 
-  test('names the loaded profile and its venue, with a way to clear it', () => {
+  test('shows the geometry and frame without legacy venue metadata', () => {
     const markup = render(profilePage());
     expect(markup).toContain('data-testid="rtls-survey-profile-loaded"');
-    expect(markup).toContain('Llotja Box A · llotja-salo-contractacions');
+    expect(markup).toContain('>Llotja Box A<');
+    expect(markup).not.toContain('llotja-salo-contractacions');
+    expect(markup).toContain(
+      'rtlsSurvey.profile.summary(count=8,origin=rtlsAnchor.role.slot(slot=0),axis=rtlsAnchor.role.slot(slot=1))'
+    );
     expect(markup).toContain('data-testid="rtls-survey-profile-clear"');
     expect(markup).not.toContain('rtls-survey-profile-missing');
     expect(markup).not.toContain('rtls-survey-profile-unlisted');
+  });
+
+  test('shows planned initiators before any anchors connect', () => {
+    expect(render(profilePage({ initiators: [] }))).toContain(
+      'rtlsSurvey.profile.initiators(anchors=rtlsAnchor.role.slot(slot=0), rtlsAnchor.role.slot(slot=1))'
+    );
+    const profile = boxAProfile({
+      anchors: BOX_A_PROFILE.anchors.map(
+        ({ initiator: _role, ...anchor }) => anchor
+      ),
+    });
+    expect(render(profilePage({ profile }))).not.toContain(
+      'rtlsSurvey.profile.initiators'
+    );
   });
 
   test('a profile without a venue is named alone', () => {

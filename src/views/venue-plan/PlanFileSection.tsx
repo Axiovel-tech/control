@@ -46,8 +46,13 @@ const PlanFileSection = ({ plan, onLoad, onRemove }: PlanFileSectionProps) => {
         >
           {plan?.name ?? t('venuePlan.noPlan')}
         </Typography>
-        <Button size='small' component='label' data-testid='venue-plan-import'>
-          {t('venuePlan.import')}
+        <Button
+          variant={plan ? 'text' : 'contained'}
+          size='small'
+          component='label'
+          data-testid='venue-plan-import'
+        >
+          {plan ? t('venuePlan.replace') : t('venuePlan.import')}
           <input
             hidden
             type='file'

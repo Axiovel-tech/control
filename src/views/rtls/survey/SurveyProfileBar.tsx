@@ -1,8 +1,6 @@
 /**
- * @file The survey profile of the cell: load one from a file or from the
- * recent ones, see which is loaded and clear it, and which planned slots
- * and which online anchors do not match. A file that is no profile says why
- * right here.
+ * @file Load a geometry into the survey sketch and compare its slots with
+ * online anchors. Planned roles are displayed even before devices connect.
  */
 
 import CloseIcon from '@mui/icons-material/Close';
@@ -14,6 +12,7 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import Typography from '@mui/material/Typography';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -54,9 +53,6 @@ async function readProfileFile(
   return parseSurveyProfile(raw);
 }
 
-const titleOf = ({ name, venue }: RtlsSurveyProfile): string =>
-  venue === undefined ? name : `${name} · ${venue}`;
-
 const SurveyProfileBar = ({
   page,
   recent,
@@ -89,8 +85,11 @@ const SurveyProfileBar = ({
     onLoad(profile);
   };
 
-  const slotNames = (slots: number[]) =>
-    slots.map((slot) => t('rtlsAnchor.role.slot', { slot })).join(', ');
+  const slotName = (slot: number) => t('rtlsAnchor.role.slot', { slot });
+  const slotNames = (slots: number[]) => slots.map(slotName).join(', ');
+  const initiators = page?.profile.anchors.flatMap(({ slot, initiator }) =>
+    initiator ? [slot] : []
+  );
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -99,6 +98,7 @@ const SurveyProfileBar = ({
       >
         <input
           ref={input}
+          data-testid='rtls-survey-profile-input'
           hidden
           type='file'
           accept='.json,application/json'
@@ -131,7 +131,7 @@ const SurveyProfileBar = ({
         >
           {recent.map((profile) => (
             <MenuItem key={profile.name} onClick={() => choose(profile)}>
-              {titleOf(profile)}
+              {profile.name}
             </MenuItem>
           ))}
         </Menu>
@@ -140,7 +140,7 @@ const SurveyProfileBar = ({
             data-testid='rtls-survey-profile-loaded'
             size='small'
             color='primary'
-            label={titleOf(page.profile)}
+            label={page.profile.name}
             deleteIcon={
               <CloseIcon
                 data-testid='rtls-survey-profile-clear'
@@ -175,6 +175,30 @@ const SurveyProfileBar = ({
           />
         )}
       </Box>
+      {page !== undefined && (
+        <Box
+          data-testid='rtls-survey-profile-summary'
+          sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2 }}
+        >
+          <Typography variant='caption'>
+            {t('rtlsSurvey.profile.summary', {
+              count: page.profile.anchors.length,
+              origin: slotName(page.profile.frame.origin),
+              axis: slotName(page.profile.frame.xAxis),
+            })}
+          </Typography>
+          {initiators !== undefined && initiators.length > 0 && (
+            <Typography variant='caption'>
+              {t('rtlsSurvey.profile.initiators', {
+                anchors: slotNames(initiators),
+              })}
+            </Typography>
+          )}
+        </Box>
+      )}
+      <Typography variant='caption' color='text.secondary'>
+        {t('rtlsSurvey.profile.prefill')}
+      </Typography>
       {error !== undefined && (
         <Alert
           data-testid='rtls-survey-profile-error'

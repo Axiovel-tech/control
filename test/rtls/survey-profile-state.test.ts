@@ -42,6 +42,7 @@ import {
   writeSurveyProfiles,
 } from '~/features/rtls/survey-profile-storage';
 import { EMPTY_SKETCH } from '~/features/rtls/survey-sketch';
+import messageHub from '~/message-hub';
 
 import { BOX_A_PROFILE, boxAProfile } from './survey-profile-fixture';
 import { CELL, createSurveyTestStore, run, stateOf } from './survey-test-store';
@@ -167,6 +168,20 @@ describe('the loaded profile', () => {
       0, 1, 2, 3, 4, 5, 6, 7,
     ]);
     expect(readSurveyProfiles().profile?.profile).toEqual(BOX_A_PROFILE);
+  });
+
+  test('loading and clearing geometry stay local without a venue', () => {
+    const store = createSurveyTestStore();
+    const { rtls, show } = store.getState();
+    const { venue: _venue, ...geometry } = BOX_A_PROFILE;
+    run(store, loadRtlsSurveyProfile(CELL, geometry));
+    expect(getLoadedSurveyProfile(stateOf(store))).toEqual(geometry);
+    expect(store.getState().rtls).toBe(rtls);
+    expect(store.getState().show).toBe(show);
+    run(store, clearRtlsSurveyProfile());
+    expect(store.getState().rtls).toBe(rtls);
+    expect(store.getState().show).toBe(show);
+    expect(jest.mocked(messageHub).sendMessage.mock.calls).toHaveLength(0);
   });
 
   test('a new store starts from what was stored', () => {

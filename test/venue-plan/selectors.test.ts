@@ -1,72 +1,29 @@
-import { describe, expect, jest, test } from '@jest/globals';
-
-import type {
-  RtlsSurveyProfile,
-  RtlsSurveyProfileAnchor,
-} from '~/features/rtls/survey-profile';
-
-const mockProfile: {
-  anchors?: RtlsSurveyProfileAnchor[];
-  loaded?: Pick<RtlsSurveyProfile, 'name' | 'venue'>;
-} = {};
-
-jest.mock('~/features/rtls/survey-profile-selectors', () => ({
-  __esModule: true,
-  getPlannedSurveyAnchors: () => mockProfile.anchors,
-  getLoadedSurveyProfile: () => mockProfile.loaded,
-}));
-
+import { describe, expect, test } from '@jest/globals';
 import { setBeaconState } from '~/features/beacons/slice';
 import { setRtlsAnchors } from '~/features/rtls/slice';
 import { getCellFrameOnMap } from '~/features/venue-plan/cell-frame';
 import {
-  getVenuePlanAnchorPairs,
+  fitMatches,
+  getNeedsReview,
+  getSurveyKey,
   getVenuePlanFit,
-  getVenuePlanPairs,
-  getVenuePlanProfileMismatch,
+  getVenuePlanReferenceCells,
 } from '~/features/venue-plan/selectors';
-import {
-  addVenuePlanReference,
-  loadVenuePlan,
-  setVenuePlanFitSource,
-} from '~/features/venue-plan/slice';
-import type { VenuePlan } from '~/features/venue-plan/types';
+import { applyAlignment, loadVenuePlan } from '~/features/venue-plan/slice';
+import { residualOf } from '~/features/venue-plan/registration';
 import type { GPSPosition } from '~/model/geography';
 import type { Latitude, Longitude } from '~/utils/geography';
 
 import {
   anchorId,
-  BOX_A,
   boxAAnchors,
   CELL_ORIGIN,
   createVenueTestStore,
-  LLOTJA_NORTH,
   rootStateOf,
   squareHall,
 } from './venue-test-store';
 
 const NULL_ISLAND: GPSPosition = { lon: 0 as Longitude, lat: 0 as Latitude };
-
-const planOf = (cellNorth = LLOTJA_NORTH): VenuePlan => ({
-  ...squareHall('La Llotja'),
-  id: 'llotja-salo-contractacions',
-  cellNorth,
-  pillars: [{ id: 'P2', center: [21.513, 6.98], size: [1.4, 1.4] }],
-});
-
-const boxAProfile = (): RtlsSurveyProfileAnchor[] =>
-  [...BOX_A, ...BOX_A].map((plan, slot) => ({
-    slot,
-    plan,
-    height: slot < 4 ? 0.2 : 6,
-    tier: slot < 4 ? 'floor' : 'top',
-  }));
-
-const setProfile = (anchors?: RtlsSurveyProfileAnchor[], venue?: string) => {
-  mockProfile.anchors = anchors;
-  mockProfile.loaded =
-    venue === undefined ? undefined : { name: 'Box A', venue };
-};
 
 describe('cell frame on the map', () => {
   test('puts the cell origin where the server does, and every anchor on its beacon', () => {
@@ -131,95 +88,79 @@ describe('cell frame on the map', () => {
   });
 });
 
-describe('venue plan fit', () => {
-  test('matches planned anchors to surveyed ones by slot', () => {
-    setProfile(boxAProfile().slice(0, 6), 'llotja-salo-contractacions');
-    const anchors = boxAAnchors().filter(({ index }) => index !== 2);
-    const store = createVenueTestStore({ anchors });
-    const pairs = getVenuePlanAnchorPairs(rootStateOf(store))!;
-
-    expect(pairs.map(({ label }) => label)).toEqual([
-      'A0',
-      'A1',
-      'A3',
-      'A4',
-      'A5',
-    ]);
-    expect(pairs[1].plan).toEqual([13, 4]);
-    expect(pairs[0].cell.north).toBeCloseTo(0, 9);
-  });
-
-  test('lays Box A over the plan from the surveyed anchors', () => {
-    setProfile(boxAProfile(), 'llotja-salo-contractacions');
+const matches = [
+  {
+    plan: [0, 0] as [number, number],
+    cell: { north: 1, east: 2 },
+    check: false,
+  },
+  {
+    plan: [0, 10] as [number, number],
+    cell: { north: 11, east: 2 },
+    check: false,
+  },
+];
+describe('explicit venue alignment', () => {
+  test('surveyed anchors alone never position a drawing', () => {
     const store = createVenueTestStore();
-    store.dispatch(loadVenuePlan(planOf()));
-    const state = getVenuePlanFit(rootStateOf(store));
-
-    expect(state.fit?.registration.origin[0]).toBeCloseTo(29, 6);
-    expect(state.fit?.registration.origin[1]).toBeCloseTo(5, 6);
-    expect(state.fit?.rms).toBeCloseTo(0, 6);
-    expect(state.fit && state.pairCount).toBe(8);
-    // A1 is 1 m below A0 on paper over 16 m: north turns counter-clockwise
-    expect(state.fit && state.turnDegrees).toBeCloseTo(
-      (-Math.atan2(1, 16) * 180) / Math.PI,
-      6
-    );
-    expect(getVenuePlanProfileMismatch(rootStateOf(store))).toBeUndefined();
+    store.dispatch(loadVenuePlan(squareHall()));
+    expect(getVenuePlanFit(rootStateOf(store))).toBeUndefined();
   });
-
-  test('never fits the two sets together, and says why there is no fit', () => {
-    setProfile(undefined);
+  test('an independent check exposes a gap without moving the plan', () => {
     const store = createVenueTestStore();
-    store.dispatch(loadVenuePlan(planOf()));
-
-    expect(getVenuePlanFit(rootStateOf(store)).reason).toBe('noProfile');
-
-    setProfile(boxAProfile(), 'elsewhere');
-    expect(
-      getVenuePlanFit(rootStateOf(createVenueTestStore({ anchors: [] }))).reason
-    ).toBe('noPlan');
-    const unsurveyed = createVenueTestStore({ anchors: [] });
-    unsurveyed.dispatch(loadVenuePlan(planOf()));
-    expect(getVenuePlanFit(rootStateOf(unsurveyed)).reason).toBe('notSurveyed');
-
-    store.dispatch(setVenuePlanFitSource('points'));
-    expect(getVenuePlanFit(rootStateOf(store)).reason).toBe('noPoints');
-
+    const check = {
+      plan: [2, 2] as [number, number],
+      cell: { north: 3, east: 4.08 },
+      check: true,
+    };
+    store.dispatch(loadVenuePlan(squareHall()));
     store.dispatch(
-      addVenuePlanReference({
-        pillarId: 'P2',
-        plan: [21.513, 6.98],
-        cell: { north: 7.5, east: 1.9 },
-        source: 'drones',
+      applyAlignment({
+        survey: getSurveyKey(rootStateOf(store)),
+        matches: [...matches, check],
       })
     );
-    const state = getVenuePlanFit(rootStateOf(store));
-    expect(state.fit && state.pairCount).toBe(1);
-    expect(state.fit && state.worst.label).toBe('P2');
-    // one pair: oriented by the declared north, placed on the drawn pillar
-    expect(state.fit?.registration.north).toEqual([-1, 0]);
-    expect(state.fit && state.turnDegrees).toBeCloseTo(0, 9);
-
-    const pairs = getVenuePlanPairs(rootStateOf(store));
-    expect(pairs).toHaveLength(9);
-    expect(
-      pairs.filter(({ inFit }) => inFit).map(({ label }) => label)
-    ).toEqual(['P2']);
-    expect(pairs.at(-1)?.plan).toEqual([21.513, 6.98]);
-    expect(pairs.at(-1)?.residual).toBeCloseTo(0, 9);
-    expect(pairs[0].residual).toBeGreaterThan(0);
+    const state = rootStateOf(store);
+    const fit = getVenuePlanFit(state);
+    expect(fit).toEqual(fitMatches(squareHall(), matches));
+    expect(fit && residualOf(fit.registration, check)).toBeCloseTo(0.08);
+    expect(getVenuePlanReferenceCells(state)).toEqual(
+      matches.map((m) => m.cell)
+    );
   });
-
-  test('warns when the profile was made for another venue', () => {
-    setProfile(boxAProfile(), 'another-hall');
+  test('a reordered survey stays aligned, a changed ID or position hides the overlay until reviewed', () => {
     const store = createVenueTestStore();
-    store.dispatch(loadVenuePlan(planOf()));
-
-    expect(getVenuePlanProfileMismatch(rootStateOf(store))).toEqual({
-      profile: 'Box A',
-      profileVenue: 'another-hall',
-      plan: 'llotja-salo-contractacions',
-    });
-    expect(getVenuePlanFit(rootStateOf(store)).fit).toBeDefined();
+    store.dispatch(loadVenuePlan(squareHall()));
+    store.dispatch(
+      applyAlignment({ survey: getSurveyKey(rootStateOf(store)), matches })
+    );
+    store.dispatch(setRtlsAnchors(boxAAnchors().reverse()));
+    expect(getNeedsReview(rootStateOf(store))).toBe(false);
+    for (const anchors of [
+      [],
+      boxAAnchors().map((a) => ({ ...a, surveyId: 9 })),
+      boxAAnchors().map((a) => ({
+        ...a,
+        ned: { ...a.ned, east: a.ned.east + 0.1 },
+      })),
+    ]) {
+      store.dispatch(setRtlsAnchors(anchors));
+      expect(getNeedsReview(rootStateOf(store))).toBe(true);
+      expect(getVenuePlanFit(rootStateOf(store))).toBeUndefined();
+    }
+    store.dispatch(setRtlsAnchors(boxAAnchors()));
+    expect(getVenuePlanFit(rootStateOf(store))).toBeDefined();
+  });
+  test('one match can establish position, coincident matches cannot establish an angle', () => {
+    expect(fitMatches(squareHall(), [matches[0]])?.registration.origin).toEqual(
+      [-2, -1]
+    );
+    expect(fitMatches(squareHall(), [matches[0], matches[0]])).toBeUndefined();
+    expect(
+      fitMatches(
+        squareHall(),
+        matches.map((m) => ({ ...m, check: true }))
+      )
+    ).toBeUndefined();
   });
 });

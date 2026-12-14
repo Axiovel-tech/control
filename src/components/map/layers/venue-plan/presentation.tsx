@@ -55,7 +55,6 @@ const createStyleFunction = (
       stroke: new Stroke({ color: tint(0.35), width: 1, lineDash: [6, 4] }),
     }),
     reference: marker(4, true),
-    located: marker(7, false),
   };
   const pillarStroke = new Stroke({ color: tint(0.7), width: 1.5 });
   const pillarFill = new Fill({ color: tint(0.12) });
@@ -70,7 +69,7 @@ const createStyleFunction = (
         text: new Text({
           fill: labelFill,
           font: `600 11px ${labelFont}`,
-          // above the centre, clear of the located and reference markers there
+          // above the centre, clear of the reference markers there
           offsetY: -18,
           text,
         }),
@@ -95,14 +94,12 @@ const createStyleFunction = (
 /**
  * The venue plan laid over the anchor cell: the walls, the openings with the
  * entrance in the accent colour, the pillars with their ids, the other lines
- * dashed, and small markers where the operator's reference points and the
- * last located spot lie in the cell.
+ * dashed, and small markers where the operator's reference points lie in the cell.
  */
 export const VenuePlanLayer = ({
   plan,
   registration,
   references,
-  located,
   cellFrame,
   ink,
   accent,
@@ -114,12 +111,12 @@ export const VenuePlanLayer = ({
     features.clear();
     features.extend(
       createVenuePlanFeatures(
-        { plan, registration, references, located },
+        { plan, registration, references },
         ({ north, east }) =>
           mapViewCoordinateFromLonLat(cellFrame.toLonLat([north, east]))
       )
     );
-  }, [features, plan, registration, references, located, cellFrame]);
+  }, [features, plan, registration, references, cellFrame]);
   const style = useMemo(
     () => createStyleFunction(ink, accent, labelFont),
     [ink, accent, labelFont]

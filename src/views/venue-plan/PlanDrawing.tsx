@@ -1,18 +1,14 @@
-/**
- * @file The venue plan drawn the way the map shows it: the plan's declared
- * cell north up and cell east to the right. Over it goes what is known about
- * the cell: the anchors the survey profile planned (rings) and where the
- * survey found them (dots), the reference points the operator measured
- * (crosses) and the last located spot. A line joins each drawn spot to where
- * the cell says it is, labelled with the gap in centimetres.
- */
-
-import { useTheme } from '@mui/material/styles';
+import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
+import Add from '@mui/icons-material/Add';
+import Remove from '@mui/icons-material/Remove';
+import FitScreen from '@mui/icons-material/FitScreen';
+import { useId, useRef, useState, type PointerEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { pillarOutline } from '~/features/venue-plan/geometry';
-import type { RtlsSurveyProfileAnchor } from '~/features/rtls/survey-profile';
 import { cellToPlan, planToCell } from '~/features/venue-plan/registration';
-import type { VenuePlanPairWithResidual } from '~/features/venue-plan/selectors';
+import type { VenueMatch } from '~/features/venue-plan/slice';
 import type {
   CellPoint,
   PlanPoint,
@@ -20,313 +16,412 @@ import type {
   VenuePlan,
 } from '~/features/venue-plan/types';
 
-import { toCm } from './format';
+import { toM } from './format';
 
-type PlanDrawingProps = {
+export type MapMark = CellPoint & { label: string; drone?: boolean };
+type Point = PlanPoint;
+type Props = {
   plan: VenuePlan;
-  planned?: RtlsSurveyProfileAnchor[];
-  pairs: VenuePlanPairWithResidual[];
-  registration?: Registration;
-  located?: CellPoint;
+  map?: boolean;
+  overlay?: Registration;
+  marks?: MapMark[];
+  matches?: VenueMatch[];
+  pending?: Point;
+  onPick?: (point: Point) => void;
 };
 
-/** A point on the drawing, SVG coordinates: x right, y down. */
-type DrawnPoint = [number, number];
+const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const xy = ({ east, north }: CellPoint): Point => [east, -north];
+const bounds = (points: Point[]) => {
+  const xs = points.map((p) => p[0]),
+    ys = points.map((p) => p[1]);
+  const left = Math.min(...xs),
+    right = Math.max(...xs),
+    top = Math.min(...ys),
+    bottom = Math.max(...ys);
+  return {
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+    size: Math.max(right - left, bottom - top, 1),
+  };
+};
 
-/** Gaps smaller than this are not labelled, metres. */
-const LABELLED_GAP = 0.02;
-
-const MARGIN = 1;
-
-/**
- * Turns plan points so that the plan's declared cell north points up and
- * cell east to the right, without moving the plan origin.
- */
-const northUp = ([nx, ny]: PlanPoint) => {
+const PlanDrawing = ({
+  plan,
+  map = false,
+  overlay,
+  marks = [],
+  matches = [],
+  pending,
+  onPick,
+}: Props) => {
+  const { t } = useTranslation();
+  const grid = useId().replaceAll(':', '');
+  const [camera, setCamera] = useState<ReturnType<typeof bounds>>();
+  const [cursor, setCursor] = useState<{
+    at: Point;
+    point: Point;
+    snapped: boolean;
+  }>();
+  const drag = useRef<
+    | { start: Point; view: ReturnType<typeof bounds>; moved: boolean }
+    | undefined
+  >(undefined);
+  const [nx, ny] = plan.cellNorth;
   const length = Math.hypot(nx, ny);
   const axes: Registration = {
     origin: [0, 0],
     north: [nx / length, ny / length],
   };
-  return (point: PlanPoint): DrawnPoint => {
-    const { north, east } = planToCell(axes, point);
-    return [east, -north];
+  const draw = (p: Point) => xy(planToCell(map && overlay ? overlay : axes, p));
+  const paper = bounds(plan.walls.map((p) => xy(planToCell(axes, p))));
+  const surveyed = marks.filter((m) => !m.drone).map(xy);
+  const area = map
+    ? bounds(
+        [
+          ...surveyed,
+          ...matches.map((m) => xy(m.cell)),
+          ...(overlay ? plan.walls.map(draw) : []),
+        ].concat(surveyed.length || matches.length ? [] : [[0, 0]])
+      )
+    : paper;
+  const view = camera ?? {
+    ...area,
+    size: Math.max(area.size, paper.size) * 1.24,
   };
-};
-
-const pointsOf = (points: DrawnPoint[]): string =>
-  points.map(([x, y]) => `${x},${y}`).join(' ');
-
-const boundsOf = (points: DrawnPoint[]) => {
-  const xs = points.map(([x]) => x);
-  const ys = points.map(([, y]) => y);
-  return {
-    minX: Math.min(...xs) - MARGIN,
-    maxX: Math.max(...xs) + MARGIN,
-    minY: Math.min(...ys) - MARGIN,
-    maxY: Math.max(...ys) + MARGIN,
-  };
-};
-
-/**
- * The planned anchors by spot, a floor anchor and the one above it sharing
- * one, each spot labelled with its slots as the survey panel names them.
- */
-const anchorSpots = (planned: RtlsSurveyProfileAnchor[]) => {
-  const spots = new Map<string, { plan: PlanPoint; label: string }>();
-  for (const { slot, plan } of planned) {
-    const key = plan.join(',');
-    const spot = spots.get(key);
-    spots.set(key, {
-      plan,
-      label: spot === undefined ? `A${slot}` : `${spot.label} · A${slot}`,
+  const { x, y, size } = view;
+  const u = size / 440;
+  const zoom = (factor: number, centre: Point = [x, y]) => {
+    const next = Math.max(0.5, Math.min(paper.size * 40, size * factor));
+    setCamera({
+      x: centre[0] + ((x - centre[0]) * next) / size,
+      y: centre[1] + ((y - centre[1]) * next) / size,
+      size: next,
     });
-  }
-
-  return [...spots.values()];
-};
-
-/**
- * Which way cell north points on the drawing: the fitted direction, given
- * as a drawn unit vector; straight up while the fit agrees with the plan.
- */
-const NorthArrow = ({
-  at,
-  direction: [dx, dy],
-  length,
-  color,
-}: {
-  at: DrawnPoint;
-  direction: DrawnPoint;
-  length: number;
-  color: string;
-}) => {
-  const tip: DrawnPoint = [
-    at[0] + (dx * length) / 2,
-    at[1] + (dy * length) / 2,
-  ];
-  const head = length / 4;
-  const barb = (side: number): DrawnPoint => [
-    tip[0] - dx * head - dy * side * (head / 2),
-    tip[1] - dy * head + dx * side * (head / 2),
-  ];
-
-  return (
-    <g data-testid='venue-plan-drawing-north'>
-      <line
-        x1={at[0] - (dx * length) / 2}
-        y1={at[1] - (dy * length) / 2}
-        x2={tip[0]}
-        y2={tip[1]}
-        stroke={color}
-        strokeWidth={length / 20}
-      />
-      <polygon points={pointsOf([tip, barb(1), barb(-1)])} fill={color} />
+  };
+  const targets = map
+    ? marks.map(xy)
+    : [
+        ...plan.walls,
+        ...plan.pillars.map((p) => p.center),
+        ...plan.openings.flatMap(({ from, to }): Point[] => [
+          from,
+          to,
+          [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2],
+        ]),
+        ...plan.lines.flatMap((l) => l.points),
+      ].map(draw);
+  const locate = (event: PointerEvent<SVGSVGElement>) => {
+    const matrix = event.currentTarget.getScreenCTM();
+    if (!matrix) return;
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+      matrix.inverse()
+    );
+    const raw: Point = [p.x, p.y];
+    let at = raw,
+      nearest = event.altKey ? 0 : 10 / matrix.a;
+    for (const target of targets) {
+      const d = distance(raw, target);
+      if (d < nearest) {
+        nearest = d;
+        at = target;
+      }
+    }
+    const point: Point = map
+      ? [-at[1], at[0]]
+      : cellToPlan(axes, { north: -at[1], east: at[0] });
+    return { point, at, snapped: at !== raw };
+  };
+  const ink = map ? '#a6c5dc' : '#46627b';
+  const shown = map
+    ? matches.map((m) => xy(m.cell))
+    : matches.map((m) => draw(m.plan));
+  const dot = (at: Point, label: string, fill: string) => (
+    <g transform={`translate(${at.join(' ')})`}>
+      <circle r={12 * u} fill={fill} stroke='white' strokeWidth={1.6 * u} />
       <text
-        x={tip[0] + dx * head * 1.6}
-        y={tip[1] + dy * head * 1.6}
-        fontSize={head * 1.6}
+        fontSize={13 * u}
+        fontWeight={700}
+        fill='white'
         textAnchor='middle'
         dominantBaseline='central'
-        fill={color}
       >
-        N
+        {label}
       </text>
     </g>
   );
-};
-
-type Gap = {
-  key: string;
-  /** A surveyed anchor (a dot) rather than a reference point (a cross). */
-  anchor: boolean;
-  from: DrawnPoint;
-  to: DrawnPoint;
-  residual?: number;
-};
-
-const PlanDrawing = ({
-  plan,
-  planned,
-  pairs,
-  registration,
-  located,
-}: PlanDrawingProps) => {
-  const theme = useTheme();
-  const draw = northUp(plan.cellNorth);
-  const gaps: Gap[] =
-    registration === undefined
-      ? []
-      : pairs.map(({ key, source, plan: drawn, cell, residual }) => ({
-          key,
-          anchor: source === 'anchor',
-          from: draw(drawn),
-          to: draw(cellToPlan(registration, cell)),
-          residual,
-        }));
-  const locatedAt =
-    registration === undefined || located === undefined
-      ? undefined
-      : draw(cellToPlan(registration, located));
-  const spots = anchorSpots(planned ?? []).map(({ label, plan: point }) => ({
-    label,
-    at: draw(point),
-  }));
-  const walls = plan.walls.map(draw);
-  const { minX, maxX, minY, maxY } = boundsOf([
-    ...walls,
-    ...spots.map(({ at }) => at),
-    ...gaps.map(({ to }) => to),
-    ...(locatedAt === undefined ? [] : [locatedAt]),
-  ]);
-  const unit = Math.max(maxX - minX, maxY - minY);
-  const north = draw(registration?.north ?? plan.cellNorth);
-  const northLength = Math.hypot(north[0], north[1]);
-  const line = unit * 0.003;
-  const font = unit * 0.03;
-  const dot = unit * 0.008;
-  const ink = theme.palette.text.primary;
-  const muted = theme.palette.text.secondary;
-  const accent = theme.palette.primary.main;
-  const warning = theme.palette.warning.main;
-
+  const step = 10 ** Math.floor(Math.log10(size / 10));
+  const colors = { plan: '#edf3f7', map: '#11273b' };
+  const pendingAt =
+    pending &&
+    (map ? xy({ north: pending[0], east: pending[1] }) : draw(pending));
   return (
-    <svg
-      data-testid='venue-plan-drawing'
-      viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`}
-      style={{
-        width: '100%',
-        maxHeight: 420,
-        flexShrink: 0,
-        display: 'block',
+    <Box
+      sx={{
+        position: 'relative',
+        overflow: 'hidden',
+        borderRadius: 1,
+        bgcolor: map ? colors.map : colors.plan,
       }}
     >
-      <polygon
-        points={pointsOf(walls)}
-        fill={theme.palette.action.hover}
-        stroke={ink}
-        strokeWidth={line * 2}
-      />
-      {plan.lines.map(({ points }, index) => (
-        <polyline
-          key={index}
-          points={pointsOf(points.map(draw))}
-          fill='none'
-          stroke={muted}
-          strokeWidth={line}
-          strokeDasharray={`${unit * 0.01} ${unit * 0.008}`}
-        />
-      ))}
-      {plan.openings.map(({ kind, from, to }, index) => {
-        const [x1, y1] = draw(from);
-        const [x2, y2] = draw(to);
-        return (
-          <line
-            key={index}
-            data-testid={`venue-plan-drawing-opening-${kind}`}
-            x1={x1}
-            y1={y1}
-            x2={x2}
-            y2={y2}
-            stroke={kind === 'entrance' ? accent : theme.palette.text.disabled}
-            strokeWidth={line * (kind === 'entrance' ? 5 : 3)}
-          />
-        );
-      })}
-      <NorthArrow
-        at={[(minX + maxX) / 2, (minY + maxY) / 2]}
-        direction={[north[0] / northLength, north[1] / northLength]}
-        length={unit * 0.08}
-        color={muted}
-      />
-      {plan.pillars.map((pillar) => {
-        const outline = pillarOutline(pillar).map(draw);
-        const [x] = draw(pillar.center);
-        const top = Math.min(...outline.map(([, y]) => y));
-        return (
-          <g key={pillar.id}>
-            <polygon
-              points={pointsOf(outline)}
-              fill={theme.palette.action.selected}
-              stroke={ink}
-              strokeWidth={line}
+      <svg
+        data-testid={map ? 'venue-map-drawing' : 'venue-plan-drawing'}
+        aria-label={map ? t('venuePlan.map') : t('venuePlan.plan')}
+        viewBox={`${x - size / 2} ${y - size / 2} ${size} ${size}`}
+        style={{
+          display: 'block',
+          width: '100%',
+          height: onPick
+            ? 'clamp(245px, 49vh, 590px)'
+            : 'clamp(150px, 38vh, 390px)',
+          cursor: onPick ? 'crosshair' : 'default',
+          touchAction: onPick ? 'none' : 'auto',
+          userSelect: 'none',
+        }}
+        onWheel={(e) => {
+          if (!onPick) return;
+          const matrix = e.currentTarget.getScreenCTM();
+          if (matrix) {
+            const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+              matrix.inverse()
+            );
+            zoom(e.deltaY > 0 ? 1.25 : 0.8, [p.x, p.y]);
+          }
+        }}
+        onPointerDown={(e) => {
+          if (onPick && e.button === 0) {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = {
+              start: [e.clientX, e.clientY],
+              view,
+              moved: false,
+            };
+          }
+        }}
+        onPointerMove={(e) => {
+          if (!onPick) return;
+          const d = drag.current;
+          if (d && (d.moved || distance(d.start, [e.clientX, e.clientY]) > 4)) {
+            d.moved = true;
+            const scale = e.currentTarget.getScreenCTM()?.a ?? 1;
+            setCamera({
+              ...d.view,
+              x: d.view.x + (d.start[0] - e.clientX) / scale,
+              y: d.view.y + (d.start[1] - e.clientY) / scale,
+            });
+            setCursor(undefined);
+          } else setCursor(locate(e));
+        }}
+        onPointerLeave={() => setCursor(undefined)}
+        onPointerCancel={() => {
+          drag.current = undefined;
+        }}
+        onPointerUp={(e) => {
+          if (drag.current && !drag.current.moved) {
+            const hit = locate(e);
+            if (hit) onPick?.(hit.point);
+          }
+          drag.current = undefined;
+          setCursor(undefined);
+        }}
+      >
+        {map && (
+          <>
+            <defs>
+              <pattern
+                id={grid}
+                width={step}
+                height={step}
+                patternUnits='userSpaceOnUse'
+              >
+                <path
+                  d={`M${step} 0H0V${step}`}
+                  stroke='#294258'
+                  strokeWidth={u}
+                  fill='none'
+                />
+              </pattern>
+            </defs>
+            <rect
+              x={x - size * 2}
+              y={y - size * 2}
+              width={size * 4}
+              height={size * 4}
+              fill={`url(#${grid})`}
             />
-            <text
-              x={x}
-              y={top - font * 0.4}
-              fontSize={font}
-              textAnchor='middle'
-              fill={ink}
-            >
-              {pillar.id}
-            </text>
-          </g>
-        );
-      })}
-      {spots.map(({ label, at: [x, y] }) => (
-        <g key={label}>
-          <circle
-            cx={x}
-            cy={y}
-            r={dot * 1.6}
-            fill='none'
-            stroke={muted}
-            strokeWidth={line}
-          />
-          <text
-            x={x + dot * 2}
-            y={y - dot * 2}
-            fontSize={font * 0.8}
-            fill={muted}
-          >
-            {label}
-          </text>
-        </g>
-      ))}
-      {gaps.map(({ key, anchor, from, to, residual }) => (
-        <g key={key} data-testid={`venue-plan-gap-${key}`}>
-          <line
-            x1={from[0]}
-            y1={from[1]}
-            x2={to[0]}
-            y2={to[1]}
-            stroke={warning}
-            strokeWidth={line}
-          />
-          {anchor ? (
-            <circle cx={to[0]} cy={to[1]} r={dot} fill={accent} />
-          ) : (
             <path
-              d={`M ${to[0] - dot * 1.5} ${to[1]} h ${dot * 3} M ${to[0]} ${to[1] - dot * 1.5} v ${dot * 3}`}
-              stroke={accent}
-              strokeWidth={line * 2}
+              d={`M${x - size * 2} 0h${size * 4} M0 ${y - size * 2}v${size * 4}`}
+              stroke='#597793'
+              strokeWidth={u}
             />
-          )}
-          {residual !== undefined && residual >= LABELLED_GAP && (
-            <text
-              x={(from[0] + to[0]) / 2 + dot}
-              y={(from[1] + to[1]) / 2 + font}
-              fontSize={font * 0.8}
-              fill={warning}
+          </>
+        )}
+        {(!map || overlay) && (
+          <g stroke={ink} strokeWidth={u * 2}>
+            <polygon
+              points={plan.walls.map(draw).join(' ')}
+              fill={map ? 'none' : 'white'}
+            />
+            {plan.lines.map(({ points }, i) => (
+              <polyline
+                key={i}
+                points={points.map(draw).join(' ')}
+                strokeWidth={u}
+                strokeDasharray={`${4 * u} ${5 * u}`}
+                fill='none'
+                opacity={0.55}
+              />
+            ))}
+            {plan.openings.map(({ kind, from, to }, i) => (
+              <polyline
+                key={i}
+                points={[from, to].map(draw).join(' ')}
+                stroke={
+                  kind === 'entrance'
+                    ? '#19baa5'
+                    : kind === 'door'
+                      ? '#d89b52'
+                      : '#87b6d2'
+                }
+                strokeWidth={5 * u}
+              />
+            ))}
+            {plan.pillars.map((p) => {
+              const [cx, cy] = draw(p.center);
+              return (
+                <g key={p.id}>
+                  <polygon
+                    points={pillarOutline(p).map(draw).join(' ')}
+                    fill={ink}
+                    strokeWidth={u}
+                  />
+                  {!map && (
+                    <text
+                      x={cx}
+                      y={cy - 17 * u}
+                      fill={ink}
+                      fontWeight={600}
+                      stroke='none'
+                      textAnchor='middle'
+                      fontSize={13 * u}
+                    >
+                      {p.id}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        )}
+        {marks.map((m) => {
+          const [cx, cy] = xy(m),
+            color = m.drone ? '#ffcd72' : '#60e0d1';
+          return (
+            <g key={m.label}>
+              <circle
+                cx={cx}
+                cy={cy}
+                r={5 * u}
+                stroke={color}
+                fill={m.drone ? color : colors.map}
+                strokeWidth={2 * u}
+              />
+              <text
+                x={cx}
+                y={cy - 16 * u}
+                fontSize={13 * u}
+                textAnchor='middle'
+                fill={color}
+              >
+                {m.label}
+              </text>
+            </g>
+          );
+        })}
+        {shown.map((at, i) => (
+          <g key={i}>
+            {map && overlay && (
+              <polyline
+                points={[at, draw(matches[i].plan)].join(' ')}
+                fill='none'
+                stroke='#ffb55b'
+                strokeWidth={2 * u}
+              />
+            )}
+            {dot(at, String(i + 1), matches[i].check ? '#aa5c06' : '#2267d4')}
+          </g>
+        ))}
+        {pendingAt && dot(pendingAt, '…', '#566c87')}
+        {cursor && (
+          <circle
+            cx={cursor.at[0]}
+            cy={cursor.at[1]}
+            r={8 * u}
+            fill='none'
+            stroke={cursor.snapped ? '#15bd92' : '#5299fa'}
+            strokeWidth={2 * u}
+          />
+        )}
+      </svg>
+      {onPick && (
+        <>
+          <Box
+            sx={{
+              position: 'absolute',
+              top: 8,
+              right: 8,
+              display: 'flex',
+              bgcolor: 'background.paper',
+              borderRadius: 1,
+            }}
+          >
+            <IconButton
+              size='small'
+              aria-label={t('venuePlan.zoomIn')}
+              onClick={() => zoom(0.65)}
             >
-              {`${toCm(residual)} cm`}
-            </text>
-          )}
-        </g>
-      ))}
-      {locatedAt !== undefined && (
-        <circle
-          data-testid='venue-plan-drawing-located'
-          cx={locatedAt[0]}
-          cy={locatedAt[1]}
-          r={dot * 2.5}
-          fill='none'
-          stroke={accent}
-          strokeWidth={line * 2}
-        />
+              <Add fontSize='small' />
+            </IconButton>
+            <IconButton
+              size='small'
+              aria-label={t('venuePlan.zoomOut')}
+              onClick={() => zoom(1.5)}
+            >
+              <Remove fontSize='small' />
+            </IconButton>
+            <IconButton
+              size='small'
+              aria-label={t('venuePlan.fitView')}
+              onClick={() => setCamera(undefined)}
+            >
+              <FitScreen fontSize='small' />
+            </IconButton>
+          </Box>
+          <Box
+            sx={{
+              position: 'absolute',
+              bottom: 6,
+              left: 8,
+              fontSize: 12,
+              bgcolor: map ? colors.map : colors.plan,
+              color: ink,
+              px: 0.6,
+              pointerEvents: 'none',
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            {cursor
+              ? t(map ? 'venuePlan.ne' : 'venuePlan.xy', {
+                  a: toM(cursor.point[0]),
+                  b: toM(cursor.point[1]),
+                })
+              : map
+                ? t('venuePlan.grid', { step })
+                : t('venuePlan.pan')}
+          </Box>
+        </>
       )}
-    </svg>
+    </Box>
   );
 };
-
 export default PlanDrawing;

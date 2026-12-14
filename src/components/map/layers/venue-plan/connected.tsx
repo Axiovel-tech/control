@@ -5,7 +5,6 @@ import { schemes } from '~/design/tokens';
 import { getCellFrameOnMap } from '~/features/venue-plan/cell-frame';
 import {
   getVenuePlan,
-  getVenuePlanLocated,
   getVenuePlanReferenceCells,
   getVenuePlanRegistration,
 } from '~/features/venue-plan/selectors';
@@ -25,7 +24,6 @@ export const VenuePlanLayer = ({ zIndex }: VenuePlanLayerProps) => {
   const registration = useSelector(getVenuePlanRegistration);
   const cellFrame = useSelector(getCellFrameOnMap);
   const references = useSelector(getVenuePlanReferenceCells);
-  const located = useSelector(getVenuePlanLocated);
   const theme = useTheme();
   const tokens = schemes[theme.palette.mode];
 
@@ -38,7 +36,6 @@ export const VenuePlanLayer = ({ zIndex }: VenuePlanLayerProps) => {
       plan={plan}
       registration={registration}
       references={references}
-      located={located?.centre}
       cellFrame={cellFrame}
       ink={tokens.ink}
       accent={tokens.primary}

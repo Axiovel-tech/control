@@ -383,18 +383,5 @@
  * t("venuePlan.fileError.size")
  * t("venuePlan.fileError.shape")
  * t("venuePlan.fileError.north")
- * t("venuePlan.fit.reason.noPlan")
- * t("venuePlan.fit.reason.noProfile")
- * t("venuePlan.fit.reason.notSurveyed")
- * t("venuePlan.fit.reason.noPoints")
- * t("venuePlan.fit.reason.noNorth")
- * t("venuePlan.pairs.anchor")
- * t("venuePlan.pairs.drones")
- * t("venuePlan.pairs.typed")
- * t("venuePlan.locate.refusal.count")
- * t("venuePlan.locate.refusal.noFrame")
- * t("venuePlan.locate.refusal.noPosition")
- * t("venuePlan.locate.orientation")
- * t("venuePlan.locate.orientationNotZero")
  */
 export {};

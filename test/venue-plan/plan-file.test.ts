@@ -135,3 +135,10 @@ describe('venue plan file', () => {
     ).toEqual({ reason: 'missing', where: 'openings[0].to' });
   });
 });
+
+it('accepts a drawing without a predefined cell heading', () => {
+  expect(
+    parseVenuePlan(JSON.stringify({ ...minimal, cellNorth: undefined }))
+      .cellNorth
+  ).toEqual([0, 1]);
+});

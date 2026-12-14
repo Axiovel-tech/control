@@ -213,7 +213,10 @@ export const parseVenuePlan = (text: string): VenuePlan => {
     throw new VenuePlanFileError('corners', 'walls');
   }
 
-  const cellNorth = pointAt(data.cellNorth, 'cellNorth');
+  const cellNorth: PlanPoint =
+    data.cellNorth === undefined
+      ? [0, 1]
+      : pointAt(data.cellNorth, 'cellNorth');
   if (cellNorth[0] === 0 && cellNorth[1] === 0) {
     throw new VenuePlanFileError('north', 'cellNorth');
   }

@@ -3,9 +3,9 @@
  * planned to stand, read and checked here, and what the survey page takes
  * from it. Slots are the anchors' slots in their cell (A0..A7).
  *
- * A profile is drawn in plan coordinates: top-down metres, x right and y up
- * on paper, with each anchor's height above the floor. It is laid onto the
- * declared frame of the cell by a turn and a shift only, never a mirror.
+ * Each geometry has its own metric coordinates, independent of any venue
+ * drawing. Only the relative positions and the declared anchor frame
+ * determine the survey sketch.
  */
 
 import { type NePoint } from './pos-view-utils';
@@ -33,6 +33,7 @@ export type RtlsSurveyProfile = {
   format: 'axio-survey-profile';
   version: 1;
   name: string;
+  /** Optional metadata from earlier files. Never used to place the venue. */
   venue?: string;
   frame: { origin: number; xAxis: number; yPositive?: number };
   /** Height tiers, lowest first. */

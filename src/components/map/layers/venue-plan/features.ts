@@ -16,15 +16,13 @@ export type VenuePlanFeatureKind =
   | 'opening'
   | 'pillar'
   | 'line'
-  | 'reference'
-  | 'located';
+  | 'reference';
 
 export type VenuePlanLayerContent = {
   plan: VenuePlan;
   registration: Registration;
   /** The cell points the operator's reference points were measured at. */
   references: CellPoint[];
-  located?: CellPoint;
 };
 
 /**
@@ -36,7 +34,7 @@ export type VenuePlanLayerContent = {
  * the E2E map probe treat as things the operator can act on.
  */
 export const createVenuePlanFeatures = (
-  { plan, registration, references, located }: VenuePlanLayerContent,
+  { plan, registration, references }: VenuePlanLayerContent,
   cellToMap: (point: CellPoint) => number[]
 ): OLFeature[] => {
   const toMap = (point: PlanPoint) =>
@@ -69,8 +67,5 @@ export const createVenuePlanFeatures = (
     ...references.map((point) =>
       feature('reference', new Point(cellToMap(point)))
     ),
-    ...(located === undefined
-      ? []
-      : [feature('located', new Point(cellToMap(located)))]),
   ];
 };

@@ -27,7 +27,6 @@ describe('venue plan map features', () => {
       plan: LLOTJA,
       registration: BOX_A_REGISTRATION,
       references: [{ north: 7.5, east: 2 }],
-      located: { north: 7.6, east: 1.9 },
     },
     cellToMap
   );
@@ -44,7 +43,6 @@ describe('venue plan map features', () => {
       ofKind('pillar').map((feature) => String(feature.get('text')))
     ).toEqual(['P1', 'P2', 'P3', 'P4']);
     expect(ofKind('reference')).toHaveLength(1);
-    expect(ofKind('located')).toHaveLength(1);
     expect(features.every((feature) => feature.getId() === undefined)).toBe(
       true
     );
@@ -59,25 +57,10 @@ describe('venue plan map features', () => {
     expect(wall.getCoordinates()[1][1]).toBeCloseTo(corner.north, 9);
     expect(wall.getCoordinates()[4]).toEqual(wall.getCoordinates()[0]);
 
-    const located = ofKind('located')[0].getGeometry() as Point;
-    expect(located.getCoordinates()).toEqual([1.9, 7.6]);
+    const reference = ofKind('reference')[0].getGeometry() as Point;
+    expect(reference.getCoordinates()).toEqual([2, 7.5]);
 
     const pillar = ofKind('pillar')[1].getGeometry() as Polygon;
     expect(pillar.getCoordinates()[0]).toHaveLength(5);
-  });
-
-  it('leaves out the located spot until there is one', () => {
-    const plain = createVenuePlanFeatures(
-      {
-        plan: LLOTJA,
-        registration: BOX_A_REGISTRATION,
-        references: [],
-      },
-      cellToMap
-    );
-
-    expect(plain.some((feature) => feature.get('kind') === 'located')).toBe(
-      false
-    );
   });
 });

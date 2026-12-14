@@ -46,12 +46,11 @@ export type VenuePlanLine = {
 export type VenuePlan = {
   format: 'axio-venue-plan';
   version: 1;
-  /** Name of the venue as survey profiles refer to it. */
+  /** Stable identifier of the drawing. */
   id: string;
   name: string;
   /**
-   * Direction of cell north (cell +x) in plan coordinates. It orients the
-   * plan while fewer than two reference pairs are known.
+   * Display orientation hint in plan coordinates, defaulting to page up.
    */
   cellNorth: PlanPoint;
   /** Corners of the hall outline; the last one joins the first. */
