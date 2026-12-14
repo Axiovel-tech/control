@@ -15,6 +15,7 @@ import {
   type RtlsSurveyRememberedFit,
 } from '~/features/rtls/survey-frame';
 import { type RtlsSurvey } from '~/features/rtls/survey-messages';
+import { type RtlsSurveyProfilePage } from '~/features/rtls/survey-profile-page';
 import {
   planMarkers,
   type RtlsSurveyAnchor,
@@ -35,6 +36,8 @@ type SurveyViewsProps = {
   /** The request this client last had accepted, for where its fit is drawn. */
   fittedRequest?: RtlsSurveyRememberedFit;
   nameOf: AnchorNamer;
+  /** The profile loaded into the cell. */
+  profile?: RtlsSurveyProfilePage;
   /** The panel is narrow: the views take a fixed share of it and are drawn larger. */
   narrow: boolean;
   onMove: (id: string, point: NePoint) => void;
@@ -47,6 +50,7 @@ const SurveyViews = ({
   measured,
   fittedRequest,
   nameOf,
+  profile,
   narrow,
   onMove,
 }: SurveyViewsProps) => {
@@ -112,6 +116,7 @@ const SurveyViews = ({
           survey={survey}
           nameOf={nameOf}
           fitTransformOf={fitTransformOf}
+          profile={profile}
           dense={narrow}
           onMove={onMove}
         />

@@ -46,6 +46,11 @@ export type RtlsSurveyPair = {
   fittedM?: number;
   /** The fitted distance minus the range. */
   residualM?: number;
+  /**
+   * The pair is skipped: measured, but not part of the fit, whose distance
+   * and residual are then for information.
+   */
+  skipped?: boolean;
 };
 
 /** An anchor's fitted position in the declared frame (z down), metres. */
@@ -196,6 +201,7 @@ const mapPairs = (value: unknown): RtlsSurveyPair[] =>
             ba: mapDirection(raw.ba),
             fittedM: toNumber(raw.fittedM),
             residualM: toNumber(raw.residualM),
+            ...(raw.skipped === true ? { skipped: true } : {}),
           },
         ];
       })
@@ -326,15 +332,32 @@ const mapPlacement = (
   return placement;
 };
 
-/** The state object's `frame` and `placement`: what the held fit used. */
+/** System ID pairs, each ascending; none when absent. */
+const mapSkipPairs = (value: unknown): Array<[number, number]> =>
+  (Array.isArray(value) ? value : [])
+    .flatMap((raw): Array<[number, number]> => {
+      const [a, b] = toNumbers(raw);
+      return toNumbers(raw).length === 2 && a !== b
+        ? [a < b ? [a, b] : [b, a]]
+        : [];
+    })
+    .sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+
+/**
+ * The state object's `frame`, `placement` and `skipPairs`: what the held fit
+ * used. A server that does not echo the skipped pairs skips none.
+ */
 const mapBasis = (
-  frame: unknown,
-  placement: unknown
+  value: Record<string, unknown>
 ): RtlsSurveyFitBasis | undefined => {
-  const mapped = mapFrame(frame);
-  return mapped === undefined
+  const frame = mapFrame(value.frame);
+  return frame === undefined
     ? undefined
-    : { frame: mapped, placement: mapPlacement(placement) };
+    : {
+        frame,
+        placement: mapPlacement(value.placement),
+        skipPairs: mapSkipPairs(value.skipPairs),
+      };
 };
 
 /**
@@ -365,7 +388,7 @@ export function mapRtlsSurvey(value: unknown): RtlsSurvey | undefined {
       warnings: mapGateEntries(gate.warnings),
     },
     commit: mapCommit(value.commit),
-    basis: mapBasis(value.frame, value.placement),
+    basis: mapBasis(value),
   };
 }
 

@@ -174,6 +174,7 @@ describe('the requests', () => {
         action: 'start',
         anchors: [101, 102, 103, 104],
         frame: { preset: 'two-tiers' },
+        skipPairs: [],
       },
       { timeout: 15 }
     );
@@ -208,6 +209,7 @@ describe('the requests', () => {
         '103': { x: 0, y: 5 },
         '104': { x: 4.2, y: 2.8 },
       },
+      skipPairs: [],
     });
   });
 
@@ -223,6 +225,7 @@ describe('the requests', () => {
     expect(started).toEqual({
       frame: { preset: 'two-tiers' },
       placement: undefined,
+      skipPairs: [],
       // A0 at the plan's origin and A1 north of it: the plan is the frame
       transform: PLAN_AS_FRAME,
     });
@@ -257,6 +260,7 @@ describe('the requests', () => {
         type: 'X-RTLS-SURVEY',
         action: 'fit',
         frame: { preset: 'two-tiers' },
+        skipPairs: [],
       },
       { timeout: 15 }
     );

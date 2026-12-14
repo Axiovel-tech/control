@@ -339,6 +339,25 @@
  * t("rtlsSurvey.commit.written.changed")
  * t("rtlsSurvey.commit.written.failed")
  *
+ * Why a file is not a survey profile
+ * t("rtlsSurvey.profile.invalid.anchor")
+ * t("rtlsSurvey.profile.invalid.anchorCount")
+ * t("rtlsSurvey.profile.invalid.format")
+ * t("rtlsSurvey.profile.invalid.frameApart")
+ * t("rtlsSurvey.profile.invalid.frameSlot")
+ * t("rtlsSurvey.profile.invalid.json")
+ * t("rtlsSurvey.profile.invalid.links")
+ * t("rtlsSurvey.profile.invalid.name")
+ * t("rtlsSurvey.profile.invalid.number")
+ * t("rtlsSurvey.profile.invalid.skipPair")
+ * t("rtlsSurvey.profile.invalid.slot")
+ * t("rtlsSurvey.profile.invalid.slotTwice")
+ * t("rtlsSurvey.profile.invalid.tier")
+ * t("rtlsSurvey.profile.invalid.tierOrder")
+ * t("rtlsSurvey.profile.invalid.tiers")
+ * t("rtlsSurvey.profile.invalid.version")
+ * t("rtlsSurvey.profile.invalid.yPositive")
+ *
  * RTLS health lights
  * t("rtlsHealth.all.ok")
  * t("rtlsHealth.all.warning")

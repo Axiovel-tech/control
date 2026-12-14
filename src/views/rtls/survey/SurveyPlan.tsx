@@ -12,6 +12,8 @@
  * Anchors that stand right above other anchors share a spot in a top view.
  * Each height group therefore has a marker of its own (a dot for the lowest,
  * a wider ring for each group above) and its own corner for the label.
+ *
+ * A loaded profile is drawn with the same turn and shift as the fit.
  */
 
 import { useTheme } from '@mui/material/styles';
@@ -29,6 +31,7 @@ import {
 } from '~/features/rtls/pos-view-utils';
 import { type FrameTransform, fromFrame } from '~/features/rtls/survey-frame';
 import { type RtlsSurvey } from '~/features/rtls/survey-messages';
+import { type RtlsSurveyProfilePage } from '~/features/rtls/survey-profile-page';
 import {
   planAxes,
   TIER_LABELS,
@@ -44,6 +47,7 @@ import {
 } from '~/features/rtls/survey-sketch';
 
 import { type AnchorNamer, centimetres, groupColor } from './labels';
+import SurveyProfileOverlay from './SurveyProfileOverlay';
 
 type SurveyPlanProps = {
   anchors: RtlsSurveyAnchor[];
@@ -52,10 +56,24 @@ type SurveyPlanProps = {
   nameOf: AnchorNamer;
   /** How the held fit is drawn on the given sketch (`heldFitTransform`). */
   fitTransformOf: (sketch: RtlsSurveySketch) => FrameTransform;
+  /** The profile loaded into the cell. */
+  profile?: RtlsSurveyProfilePage;
   /** The plan is shown small: markers and labels are drawn larger in it. */
   dense?: boolean;
   onMove: (id: string, point: NePoint) => void;
 };
+
+/** Where the profile plans each anchor, on the plan. */
+const plannedOnPlan = (
+  profile: RtlsSurveyProfilePage | undefined,
+  transform: FrameTransform
+): Record<string, NePoint> =>
+  Object.fromEntries(
+    Object.entries(profile?.planned ?? {}).map(([id, point]) => [
+      id,
+      fromFrame(transform, point),
+    ])
+  );
 
 /** A square standing on a corner, `half` from its centre to each corner. */
 const diamond = (cx: number, cy: number, half: number): string =>
@@ -67,6 +85,7 @@ const SurveyPlan = ({
   survey,
   nameOf,
   fitTransformOf,
+  profile,
   dense = false,
   onMove,
 }: SurveyPlanProps) => {
@@ -91,6 +110,8 @@ const SurveyPlan = ({
       fromFrame(transform, anchor),
     ])
   );
+  const planned = plannedOnPlan(profile, transform);
+  const swapFound = profile?.comparison?.swapped !== undefined;
   // a committed fit is where the anchors are: the markers show it, and
   // nothing is drawn over them
   const fitted = survey?.state === 'committed' ? {} : found;
@@ -104,6 +125,7 @@ const SurveyPlan = ({
       [
         ...Object.values(markers).map(({ point }) => point),
         ...Object.values(fitted),
+        ...Object.values(planned),
       ],
       { margin: 1.5, minSpan: 6 }
     );
@@ -306,7 +328,9 @@ const SurveyPlan = ({
         </g>
       )}
 
-      {/* the fit over the sketch: where each anchor was found */}
+      {/* the fit over the sketch: where each anchor was found. With two
+       * anchors that look swapped the frame of the fit hangs on the wrong
+       * ones, so how far each stands from its sketched place says nothing */}
       {Object.entries(fitted).map(([id, point]) => {
         const marker = markers[id];
         const tier = tierOf(levelOf(id));
@@ -323,8 +347,9 @@ const SurveyPlan = ({
             data-tier={tier}
             style={{ pointerEvents: 'none' }}
           >
-            {marker !== undefined && (
+            {marker !== undefined && !swapFound && (
               <line
+                data-testid={`rtls-survey-fitted-line-${id}`}
                 x1={x(marker.point.east)}
                 y1={y(marker.point.north)}
                 x2={cx}
@@ -354,6 +379,18 @@ const SurveyPlan = ({
           </g>
         );
       })}
+
+      <SurveyProfileOverlay
+        page={profile}
+        planned={planned}
+        found={found}
+        pointOf={(id) => found[id] ?? markers[id]?.point}
+        tierOf={(id) => tierOf(levelOf(id))}
+        x={x}
+        y={y}
+        radius={radius}
+        unit={unit}
+      />
 
       {/* the sketch: one marker per online anchor, dragged to place it. The
        * lowest tier is drawn last, so that a dot under a ring can be taken */}

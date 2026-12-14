@@ -21,6 +21,12 @@ import {
   surveyOfBody,
 } from './survey-messages';
 import { type RtlsSurveyRememberedFit } from './survey-frame';
+import {
+  keptAcrossServers,
+  readSurveyProfiles,
+  type RtlsSurveyProfiles,
+  surveyProfileReducers,
+} from './survey-profile-state';
 import { type RtlsSurveySketch, withPositionsCommitted } from './survey-sketch';
 
 /** How a residual reads against the server's commit warnings. */
@@ -62,8 +68,8 @@ export const gateVerdict = ({
  * warning bound. Otherwise it stays folded under the fit, the gate and the
  * commit, which must not be pushed out of sight by one row per pair.
  */
-export const pairsNeedALook = (survey: RtlsSurvey): boolean =>
-  survey.pairs.some(({ residualM }) => residualLevel(residualM) !== 'ok');
+export const pairsNeedALook = ({ pairs }: RtlsSurvey): boolean =>
+  pairs.some((p) => !p.skipped && residualLevel(p.residualM) !== 'ok');
 
 /**
  * A fit and its warnings as one string: an acknowledgement holds for exactly
@@ -238,7 +244,7 @@ export function surveyControls({
   };
 }
 
-export type RtlsSurveySliceState = {
+export type RtlsSurveySliceState = RtlsSurveyProfiles & {
   /** The server's state object; `undefined` until it reported one. */
   survey?: RtlsSurvey;
   /** The request of this client that waits for its answer. */
@@ -273,7 +279,10 @@ export type RtlsSurveySliceState = {
   committedSurveyId?: number;
 };
 
-const initialState: RtlsSurveySliceState = { sketches: {} };
+const initialState = (): RtlsSurveySliceState => ({
+  sketches: {},
+  ...readSurveyProfiles(),
+});
 
 /** How long the page waits before it asks again after an unanswered status. */
 const STATUS_RETRY_MS = 5000;
@@ -456,19 +465,19 @@ const { actions, reducer } = createSlice({
     ) {
       state.sketches[cell] = sketch;
     },
+
+    ...surveyProfileReducers,
   },
   extraReducers(builder) {
-    // the next server reports its own survey; the sketches are the venue's
-    builder.addCase(clearRtlsDevices, (state) => ({
-      sketches: state.sketches,
-      committedSurveyId: state.committedSurveyId,
-    }));
+    builder.addCase(clearRtlsDevices, keptAcrossServers);
   },
 });
 
 export const {
   acknowledgeRtlsSurveyWarnings,
   rtlsSurveyAnswered,
+  rtlsSurveyProfileCleared,
+  rtlsSurveyProfileLoaded,
   rtlsSurveyPushed,
   rtlsSurveyRequested,
   rtlsSurveyRequestFailed,

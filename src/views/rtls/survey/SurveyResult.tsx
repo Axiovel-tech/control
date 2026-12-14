@@ -8,6 +8,7 @@ import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -126,9 +127,12 @@ const PairTable = ({
   nameOf: AnchorNamer;
 }) => {
   const { t } = useTranslation();
-  // the worst pairs first: they are what the operator looks for
+  // the worst pairs first: they are what the operator looks for. A skipped
+  // pair is not part of the fit and comes last
   const sorted = [...pairs].sort(
-    (a, b) => Math.abs(b.residualM ?? 0) - Math.abs(a.residualM ?? 0)
+    (a, b) =>
+      Number(a.skipped ?? false) - Number(b.skipped ?? false) ||
+      Math.abs(b.residualM ?? 0) - Math.abs(a.residualM ?? 0)
   );
   return (
     <Table size='small' data-testid='rtls-survey-pairs'>
@@ -143,17 +147,35 @@ const PairTable = ({
       </TableHead>
       <TableBody>
         {sorted.map((pair) => {
-          const level = residualLevel(pair.residualM);
+          const level = pair.skipped
+            ? 'skipped'
+            : residualLevel(pair.residualM);
           return (
-            <TableRow key={`${pair.a}-${pair.b}`} data-level={level}>
+            <TableRow
+              key={`${pair.a}-${pair.b}`}
+              data-level={level}
+              sx={pair.skipped ? { opacity: 0.5 } : undefined}
+            >
               <TableCell>
                 {t('rtlsSurvey.pair', { a: nameOf(pair.a), b: nameOf(pair.b) })}
+                {pair.skipped && (
+                  <Chip
+                    size='small'
+                    variant='outlined'
+                    label={t('rtlsSurvey.profile.skipped')}
+                    sx={{ ml: 1 }}
+                  />
+                )}
               </TableCell>
               <TableCell align='right'>{metres(pair.rangeM)}</TableCell>
               <TableCell align='right'>{metres(pair.fittedM)}</TableCell>
               <TableCell
                 align='right'
-                sx={{ color: LEVEL_COLORS[level], fontWeight: 'bold' }}
+                sx={
+                  level === 'skipped'
+                    ? undefined
+                    : { color: LEVEL_COLORS[level], fontWeight: 'bold' }
+                }
               >
                 {centimetres(pair.residualM)}
               </TableCell>
