@@ -330,6 +330,7 @@ export function mapRtlsDeviceStats(
       : undefined,
     surveyDriftM: toNumber(raw.surveyDriftM),
     rangeDeviationM: toNumber(raw.rangeDeviationM),
+    rangeDeviation2M: toNumber(raw.rangeDeviation2M),
     uwbRssiDbm: toNumber(raw.uwbRssiDbm),
     nlosMask: toNumber(raw.nlosMask),
     outvotedMask: toNumber(raw.outvotedMask),

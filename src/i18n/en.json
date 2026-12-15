@@ -508,7 +508,6 @@
       "ethernetDrops_one": "{{count}} Ethernet drop",
       "ethernetDrops_other": "{{count}} Ethernet drops",
       "lowBattery": "battery critical",
-      "moved": "moved",
       "radioRestarts_one": "{{count}} radio restart",
       "radioRestarts_other": "{{count}} radio restarts",
       "rangeCloser": "{{cm}} cm closer",
@@ -518,7 +517,7 @@
     },
     "badgeTooltip": {
       "radioRestarts": "Since boot, after a fault or silence",
-      "rangeDeviation": "Its live range to the initiator differs from the one its survey measured: it may stand elsewhere. Survey the cell again."
+      "rangeDeviation": "The range to an initiator differs from the surveyed distance. The badge shows the largest difference. Survey the cell again."
     },
     "chargeBlock": {
       "charger": "charger not ready",
@@ -548,7 +547,6 @@
       "charging": "Charging",
       "ethernet": "Ethernet",
       "input": "Power input",
-      "motion": "Motion",
       "peer": "TWR peer {{mac}}",
       "survey": "Survey",
       "uwb": "UWB",
@@ -617,8 +615,8 @@
       "boots": "{{boots}} · reset cause: {{- cause}}",
       "ethernetDown": "link down · {{drops}} drops",
       "ethernetUp": "link up · {{drops}} drops",
-      "motion": "tilt {{tilt}} · {{knocks}} knocks",
       "rangeDeviation": "range {{cm}} cm from surveyed",
+      "rangeDeviation2": "range to B {{cm}} cm from surveyed",
       "restarts": "{{- status}} · {{restarts}} radio restarts",
       "samples_one": "{{count}} sample",
       "samples_other": "{{count}} samples",

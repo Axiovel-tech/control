@@ -470,6 +470,17 @@ describe("11. an anchor's range check on the value as the anchor reported it", (
     );
   });
 
+  test('the second range is visible without a primary reading', () => {
+    const lines = describeAnchorDetailLines(
+      t,
+      { id: '201', rangeDeviation2M: -0.251 },
+      undefined
+    );
+    expect(lines.find(({ key }) => key === 'survey')?.value).toBe(
+      'rtlsAnchor.value.rangeDeviation2(cm=-25.1)'
+    );
+  });
+
   test('the badge shows whole centimetres', () => {
     expect(describeAnchorBadges(reading(0.08004))[0].text).toEqual({
       key: 'rtlsAnchor.badge.rangeFarther',

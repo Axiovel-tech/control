@@ -199,17 +199,53 @@ export function isAnchorResting(
 }
 
 /**
- * An anchor warns while its live range to its initiator is farther than this
+ * An anchor warns while its live range to either initiator is farther than this
  * from the one its survey measured, metres, either sign. The firmware's own
  * bound (rtls-link-zephyr `docs/reference/anchor-health.md`, "Range check"),
  * which its ring shows and the server's Verify rule `anchors` applies.
  */
 export const RANGE_DEVIATION_WARNING_M = 0.08;
 
+/**
+ * Beyond this the range check reads danger: the anchor stands elsewhere. The
+ * firmware's second bound; still a warning the operator may lock through.
+ */
+export const RANGE_DEVIATION_DANGER_M = 0.2;
+
+/** Keep the sign of the largest available deviation for the anchor badge. */
+export function worstRangeDeviation(
+  stats: RtlsDeviceStats | undefined
+): number | undefined {
+  const first = stats?.rangeDeviationM;
+  const second = stats?.rangeDeviation2M;
+  if (first === undefined) {
+    return second;
+  }
+  return second !== undefined && Math.abs(second) > Math.abs(first)
+    ? second
+    : first;
+}
+
+/**
+ * Whether a reading is beyond a bound as the firmware compares them, in
+ * float32: its 0.2F arrives as 0.2000000030, beyond 0.2 in doubles while its
+ * ring shows a warning.
+ */
+const beyond = (stats: RtlsDeviceStats | undefined, bound: number): boolean => {
+  const deviation = worstRangeDeviation(stats);
+  return (
+    deviation !== undefined &&
+    Math.fround(Math.abs(deviation)) > Math.fround(bound)
+  );
+};
+
 /** Whether an anchor's range check warns: it may stand elsewhere than surveyed. */
 export const isRangeDeviating = (stats: RtlsDeviceStats | undefined): boolean =>
-  stats?.rangeDeviationM !== undefined &&
-  Math.abs(stats.rangeDeviationM) > RANGE_DEVIATION_WARNING_M;
+  beyond(stats, RANGE_DEVIATION_WARNING_M);
+
+/** Whether an anchor's range check reads danger. */
+export const isRangeDanger = (stats: RtlsDeviceStats | undefined): boolean =>
+  beyond(stats, RANGE_DEVIATION_DANGER_M);
 
 /**
  * Whether the survey the cell is on (`cellSurveyId`) is `planar`: every
@@ -327,9 +363,10 @@ function gradeAnchorLiveness(
 }
 
 /**
- * Grades a live anchor's telemetry: errors first (fault, low battery, a
- * refused UWB start), a pack below its warning level, then rest (idle), then
- * warnings (moved, a range check that warns, radio restarts, operating
+ * Grades a live anchor's telemetry: errors first (fault, low battery, a range
+ * check that reads danger), a pack below its warning level, then rest (idle),
+ * a refused UWB start (error), then warnings (a range check that warns,
+ * radio restarts, operating
  * without a measured ranging rate, an initiator its responders do not hear).
  */
 function gradeAnchorTelemetry(
@@ -337,7 +374,11 @@ function gradeAnchorTelemetry(
   sleeping: boolean | undefined,
   evidence: InitiatorEvidence | undefined
 ): RtlsHealth {
-  if (stats?.powerState === 'fault' || stats?.lowBattery) {
+  if (
+    stats?.powerState === 'fault' ||
+    stats?.lowBattery ||
+    isRangeDanger(stats)
+  ) {
     return RtlsHealth.ERROR;
   }
   if (stats?.batteryWarning) {
@@ -355,8 +396,7 @@ function gradeAnchorTelemetry(
     operating &&
     (!isRangingByTelemetry(stats) ||
       (evidence !== undefined && evidence !== 'hearing'));
-  return stats?.moved ||
-    isRangeDeviating(stats) ||
+  return isRangeDeviating(stats) ||
     (stats?.radioRestarts ?? 0) > 0 ||
     notRanging
     ? RtlsHealth.WARNING
