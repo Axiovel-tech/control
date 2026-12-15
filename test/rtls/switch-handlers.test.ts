@@ -162,6 +162,28 @@ describe('the range check on an anchor row', () => {
     expect(badge(0.35).status).toBe(Status.ERROR);
   });
 
+  test.each([
+    [undefined, -0.25, 'rangeCloser'],
+    [0.1, -0.25, 'rangeCloser'],
+    [0.25, -0.1, 'rangeFarther'],
+  ] as const)(
+    'grades both ranges (%s, %s) once',
+    (rangeDeviationM, rangeDeviation2M, direction) => {
+      const reading = buildRtlsStatsMap({
+        '202': { rangeDeviationM, rangeDeviation2M, batteryWarning: true },
+      })['202'];
+      const badges = describeAnchorBadges(reading).filter(
+        ({ id }) => id === 'rangeDeviation'
+      );
+      expect(badges).toHaveLength(1);
+      expect(badges[0]).toMatchObject({
+        status: Status.ERROR,
+        text: { key: `rtlsAnchor.badge.${direction}`, values: { cm: 25 } },
+      });
+      expect(getAnchorHealth({ online: true }, reading)).toBe(RtlsHealth.ERROR);
+    }
+  );
+
   test('the anchor warns, and errs past the danger bound', () => {
     const live = { online: true, age: 1 };
     expect(getAnchorHealth(live, stats['202'])).toBe(RtlsHealth.WARNING);

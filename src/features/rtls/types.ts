@@ -209,6 +209,8 @@ export type RtlsDeviceStats = {
    * measured, metres, signed (`rdev`); absent while it has no reading.
    */
   rangeDeviationM?: number;
+  /** Signed range deviation to the second initiator, metres (`rdev2`). */
+  rangeDeviation2M?: number;
   /** The weakest anchor's mean UWB RSSI over the tag's last report, dBm. */
   uwbRssiDbm?: number;
   /** Rows the chip flagged NLOS on most measurements of the tag's last report. */

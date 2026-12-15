@@ -375,7 +375,7 @@ const wifiLine: DetailGroup = (t, stats) =>
 
 /** The survey the anchor advertises and its live range against the surveyed one. */
 const surveyLine: DetailGroup = (t, stats) =>
-  anyKnown(stats.surveyId, stats.rangeDeviationM)
+  anyKnown(stats.surveyId, stats.rangeDeviationM, stats.rangeDeviation2M)
     ? joinKnown([
         stats.surveyId === undefined
           ? undefined
@@ -384,6 +384,11 @@ const surveyLine: DetailGroup = (t, stats) =>
           ? undefined
           : t('rtlsAnchor.value.rangeDeviation', {
               cm: (stats.rangeDeviationM * 100).toFixed(1),
+            }),
+        stats.rangeDeviation2M === undefined
+          ? undefined
+          : t('rtlsAnchor.value.rangeDeviation2', {
+              cm: (stats.rangeDeviation2M * 100).toFixed(1),
             }),
       ])
     : undefined;
