@@ -33,16 +33,13 @@ import { HMSDurationField } from '~/components/forms/fields';
 import { callAndHandleErrors } from '~/error-handling';
 import { CommonClockId } from '~/features/clocks/types';
 import { authorizeIfAndOnlyIfHasStartTime } from '~/features/show/actions';
-import { confirmShowAuthorization } from '~/features/show/confirm';
 import { StartMethod } from '~/features/show/enums';
-import { isShowAuthorizedToStartLocally } from '~/features/show/selectors';
 import {
   closeStartTimeDialog,
   setStartMethod,
   setStartTime,
   synchronizeShowSettings,
 } from '~/features/show/slice';
-import i18n from '~/i18n';
 import type { AppDispatch, AppThunk, RootState } from '~/store/reducers';
 import { formatDurationHMS } from '~/utils/formatting';
 import { parseDurationHMS } from '~/utils/parsing';
@@ -369,8 +366,7 @@ const StartTimeDialog = ({
 };
 
 /**
- * Applies the start time dialog's settings, after a confirmation when they
- * make an authorized show start.
+ * Applies the start time dialog's settings.
  */
 const updateStartTimeSettings =
   ({
@@ -380,19 +376,8 @@ const updateStartTimeSettings =
     timeOnClock,
     utcDate,
     utcTime,
-  }: StartTimeFormValues): AppThunk<Promise<void>> =>
-  async (dispatch, getState) => {
-    // A start time set on an authorized show is when the drones take off
-    if (
-      (authorizeWhenSettingStartTime ||
-        isShowAuthorizedToStartLocally(getState())) &&
-      !(await dispatch(
-        confirmShowAuthorization(i18n.t('droneCommand.scheduleStart'))
-      ))
-    ) {
-      return;
-    }
-
+  }: StartTimeFormValues): AppThunk =>
+  (dispatch) => {
     dispatch(setStartMethod(method));
 
     if (clock === LocalClockId.ABSOLUTE) {
@@ -449,8 +434,8 @@ export default connect(
       dispatch(closeStartTimeDialog());
     },
 
-    onUpdateSettings(values: StartTimeFormValues): Promise<void> {
-      return dispatch(updateStartTimeSettings(values));
+    onUpdateSettings(values: StartTimeFormValues): void {
+      dispatch(updateStartTimeSettings(values));
     },
   })
 )(StartTimeDialog);

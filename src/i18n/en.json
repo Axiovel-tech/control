@@ -76,7 +76,6 @@
     "dms": "Degrees, minutes and seconds"
   },
   "droneCommand": {
-    "authorizeStart": "Authorize the show start",
     "confirm": {
       "message": "Sends “{{command}}” to {{targets}}.",
       "title": "{{command}}?"
@@ -90,7 +89,6 @@
       "andMore_other": "{{ids}} and {{count}} more",
       "failedFor": "{{command}} failed for {{failed}} of {{total}} drones: {{details}}"
     },
-    "scheduleStart": "Set the start of the authorized show",
     "targets": {
       "broadcast_one": "every drone on the network, by broadcast (Control lists {{count}} drone)",
       "broadcast_other": "every drone on the network, by broadcast (Control lists {{count}} drones)",
@@ -100,7 +98,6 @@
     "uploadParametersAndReboot": "Upload parameters and reboot",
     "warning": {
       "arm": "The propellers start spinning: keep clear of the drones.",
-      "authorizeStart": "Drones set to start automatically take off at the start time.",
       "disarm": "A flying drone refuses it.",
       "returnToHome": "Each drone flies straight to its home position at its current height, all at the same time; nothing keeps their paths apart.",
       "stopMotors": "The motors stop at once, in the air too: a flying drone falls.",

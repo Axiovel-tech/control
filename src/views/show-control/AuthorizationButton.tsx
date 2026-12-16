@@ -14,7 +14,6 @@ import { isRtlsShowGateRefused } from '~/features/rtls/selectors';
 import { showNotification } from '~/features/snackbar/actions';
 import { MessageSemantics } from '~/features/snackbar/types';
 import i18n from '~/i18n';
-import { confirmShowAuthorization } from '~/features/show/confirm';
 import {
   countUAVsTakingOffAutomatically,
   isShowAuthorizedToStartLocally,
@@ -102,7 +101,7 @@ export default connect(
   }),
   // mapDispatchToProps
   {
-    onClick: () => async (dispatch: AppDispatch, getState: () => RootState) => {
+    onClick: () => (dispatch: AppDispatch, getState: () => RootState) => {
       const state = getState();
       const newAuthorizationState = !isShowAuthorizedToStartLocally(state);
       if (newAuthorizationState && isRtlsShowGateRefused(state)) {
@@ -111,16 +110,6 @@ export default connect(
           message: i18n.t('rtlsAnchorLock.step.lockFirst'),
           semantics: MessageSemantics.WARNING,
         });
-        return;
-      }
-      // Revoking needs no confirmation: drones that have not taken off yet
-      // stop, and a show that has started ignores it
-      if (
-        newAuthorizationState &&
-        !(await dispatch(
-          confirmShowAuthorization(i18n.t('droneCommand.authorizeStart'))
-        ))
-      ) {
         return;
       }
       dispatch(setShowAuthorization(newAuthorizationState));
