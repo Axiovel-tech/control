@@ -146,7 +146,9 @@ const sendCommandKeyMap: KeyMap = {
 
   SEND_LANDING_COMMAND: {
     name: 'Send landing command to selection',
-    sequence: 'mod+alt+l',
+    // Linux desktops often take Ctrl+Alt+L to lock the screen before the app
+    // sees it, so Ctrl+Shift+L lands too
+    sequences: ['mod+alt+l', 'mod+shift+l'],
     scopes: [HotkeyScope.GLOBAL],
   },
 

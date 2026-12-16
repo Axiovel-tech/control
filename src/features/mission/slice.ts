@@ -144,7 +144,9 @@ const initialState: MissionSliceState = {
   preferredChannelIndex: 0,
   commandsAreBroadcast: false,
   geofencePolygonId: undefined,
-  geofenceAction: GeofenceAction.RETURN,
+  // Land in place: a show upload writes this to FENCE_ACTION, and a breach
+  // that returns flies straight through the other drones
+  geofenceAction: GeofenceAction.LAND,
   items: {
     byId: {},
     order: [],

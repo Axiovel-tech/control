@@ -1,6 +1,8 @@
 import { describe, expect, test } from '@jest/globals';
 
 import { chooseShowPanelTargets } from '~/features/uav-control/targets';
+import { GeofenceAction } from '~/features/safety/model';
+import reducer from '~/features/mission/slice';
 
 const fleet = {
   allUAVIds: ['04', '07', '12'],
@@ -31,3 +33,10 @@ describe('show panel targets', () => {
   });
 });
 
+describe('mission defaults', () => {
+  test('a geofence breach lands in place by default', () => {
+    expect(reducer(undefined, { type: '@@INIT' }).geofenceAction).toBe(
+      GeofenceAction.LAND
+    );
+  });
+});

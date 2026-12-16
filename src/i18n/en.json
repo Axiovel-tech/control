@@ -1610,7 +1610,7 @@
     "130": "Autopilot communication protocol error",
     "131": "Prearm check failure",
     "132": "RC signal lost",
-    "133": "GPS signal lost or GPS error",
+    "133": "Position lost (no position estimate)",
     "134": "Battery low",
     "135": "Target not found",
     "136": "Target is too far",
