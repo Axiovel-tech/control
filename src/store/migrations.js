@@ -142,7 +142,7 @@ const migrations = {
     }
   }),
   7: createNextState((state) => {
-    // Commands to drones always ask now; the setting that skipped it is gone
+    // No setting skips the confirmation of drone commands any more
     delete state.settings?.uavs?.uavOperationConfirmationStyle;
   }),
 };

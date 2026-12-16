@@ -21,7 +21,6 @@ export const confirmShowAuthorization =
         command,
         uavIds: getUAVIdsParticipatingInMission(getState()),
         broadcast: true,
-        urgency: 'deliberate',
         warning: i18n.t('droneCommand.warning.authorizeStart'),
       })
     );

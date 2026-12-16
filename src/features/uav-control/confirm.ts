@@ -1,19 +1,14 @@
 /**
- * @file The one confirmation step that every operator command to drones goes
- * through before it is sent: buttons, menus, keyboard shortcuts, the console
- * and the show authorization. No setting turns it off.
+ * @file The confirmation dialog that operator commands to drones go through
+ * before they are sent: buttons, menus, keyboard shortcuts, the console and
+ * the show authorization. No setting turns it off. Hold and Land skip it (one
+ * click aborts), and fleet-wide stop buttons confirm with a second click in
+ * place instead (`two-click.ts`).
  */
 
 import { showConfirmationDialog } from '~/features/prompt/actions';
 import i18n from '~/i18n';
 import type { AppThunk } from '~/store/reducers';
-
-/**
- * How a command is confirmed. `urgent` is for the abort commands (hold,
- * land): the confirm button has the focus, so a second click or Enter sends
- * it. `deliberate` focuses Cancel, so Enter does not send it.
- */
-export type DroneCommandUrgency = 'urgent' | 'deliberate';
 
 export type DroneCommandConfirmation = {
   /** The command as the operator knows it, e.g. "Land" (already translated) */
@@ -24,8 +19,6 @@ export type DroneCommandConfirmation = {
 
   /** Whether the command goes by broadcast to every drone on the network */
   broadcast?: boolean;
-
-  urgency: DroneCommandUrgency;
 
   /** What the command does that its name does not say (already translated) */
   warning?: string;
@@ -48,14 +41,14 @@ export const describeDroneCommandTargets = (
 
 /**
  * Asks the operator to confirm a command to drones; resolves to whether to
- * send it. Escape, Cancel or another dialog replacing this one all mean no.
+ * send it. Cancel has the focus, so Enter does not send it. Escape, Cancel or
+ * another dialog replacing this one all mean no.
  */
 export const confirmDroneCommand =
   ({
     command,
     uavIds,
     broadcast = false,
-    urgency,
     warning,
   }: DroneCommandConfirmation): AppThunk<Promise<boolean>> =>
   async (dispatch) => {
@@ -68,7 +61,7 @@ export const confirmDroneCommand =
       showConfirmationDialog(warning ? `${message} ${warning}` : message, {
         title: i18n.t('droneCommand.confirm.title', { command }),
         submitButtonLabel: command,
-        autoFocusButton: urgency === 'urgent' ? 'submit' : 'cancel',
+        autoFocusButton: 'cancel',
       })
     );
     return Boolean(response?.confirmed);

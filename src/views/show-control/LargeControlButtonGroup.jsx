@@ -23,10 +23,13 @@ import {
   getUAVIdsParticipatingInMission,
 } from '~/features/mission/selectors';
 import { setCommandsAreBroadcast } from '~/features/mission/slice';
-import { getSelectedUAVIds } from '~/features/uavs/selectors';
+import { chooseShowPanelTargets } from '~/features/uav-control/targets';
+import { TWO_CLICK_MIN_GAP_STOP_MOTORS_MS } from '~/features/uav-control/two-click';
+import { getSelectedUAVIds, getUAVIdList } from '~/features/uavs/selectors';
 import { createUAVOperationThunks } from '~/utils/messaging';
 
 import StartMethodExplanation from './StartMethodExplanation';
+import TwoClickColoredButton from './TwoClickColoredButton';
 
 const useStyles = makeStyles((theme) => ({
   root: {
@@ -104,49 +107,70 @@ const LargeControlButtonGroup = ({
             : t('largeControlButtonGroup.disarm')}
         </ColoredButton>
       </Box>
+      {/* The stop commands for every drone take a second click on the same
+          button; for the selection, Hold and Land take one click and the
+          others ask in a dialog */}
       <Box display='flex' flexDirection='row' flex={1}>
-        <ColoredButton
+        <TwoClickColoredButton
           className={classes.button}
           color={Colors.positionHold}
           icon={<PositionHold fontSize='inherit' />}
-          onClick={uavActions.holdPosition}
-        >
-          {broadcast
-            ? t('largeControlButtonGroup.holdAll')
-            : t('largeControlButtonGroup.hold')}
-        </ColoredButton>
-        <ColoredButton
+          label={
+            broadcast
+              ? t('largeControlButtonGroup.holdAll')
+              : t('largeControlButtonGroup.hold')
+          }
+          twoClick={broadcast}
+          onConfirm={(confirmedInPlace) =>
+            uavActions.holdPosition({ confirmedInPlace })
+          }
+        />
+        <TwoClickColoredButton
           className={classes.button}
           color={Colors.warning}
           icon={<Home fontSize='inherit' />}
-          onClick={uavActions.returnToHome}
-        >
-          {broadcast
-            ? t('largeControlButtonGroup.RTHAll')
-            : t('largeControlButtonGroup.RTH')}
-        </ColoredButton>
+          label={
+            broadcast
+              ? t('largeControlButtonGroup.RTHAll')
+              : t('largeControlButtonGroup.RTH')
+          }
+          twoClick={broadcast}
+          onConfirm={(confirmedInPlace) =>
+            uavActions.returnToHome({ confirmedInPlace })
+          }
+        />
       </Box>
       <Box display='flex' flexDirection='row' flex={1} mb={0.5}>
-        <ColoredButton
+        <TwoClickColoredButton
           className={classes.button}
           color={Colors.seriousWarning}
           icon={<FlightLand fontSize='inherit' />}
-          onClick={uavActions.land}
-        >
-          {broadcast
-            ? t('largeControlButtonGroup.landAll')
-            : t('largeControlButtonGroup.land')}
-        </ColoredButton>
-        <ColoredButton
+          label={
+            broadcast
+              ? t('largeControlButtonGroup.landAll')
+              : t('largeControlButtonGroup.land')
+          }
+          twoClick={broadcast}
+          onConfirm={(confirmedInPlace) =>
+            uavActions.land({ confirmedInPlace })
+          }
+        />
+        <TwoClickColoredButton
           className={classes.button}
           color={Colors.error}
           icon={<PowerSettingsNew fontSize='inherit' />}
-          onClick={uavActions.shutdown}
-        >
-          {broadcast
-            ? t('largeControlButtonGroup.stopMotorsAll')
-            : t('largeControlButtonGroup.stopMotors')}
-        </ColoredButton>
+          label={
+            broadcast
+              ? t('largeControlButtonGroup.stopMotorsAll')
+              : t('largeControlButtonGroup.stopMotors')
+          }
+          armedWarning={t('droneCommand.warning.stopMotors')}
+          minGapMs={TWO_CLICK_MIN_GAP_STOP_MOTORS_MS}
+          twoClick={broadcast}
+          onConfirm={(confirmedInPlace) =>
+            uavActions.shutdown({ confirmedInPlace })
+          }
+        />
       </Box>
     </>
   );
@@ -174,16 +198,16 @@ export default connect(
 
     uavActions: bindActionCreators(
       createUAVOperationThunks({
-        /* In this panel, the targeted UAV IDs depend on whether the panel is
-         * in broadcast mode. In broadcast mode, we send a message targeted at
-         * all UAVs that are in the mission, allowing the server to broadcast
-         * if that's easier. In selection mode, we target the current UAV
-         * selection. */
+        /* In broadcast mode the message lists the show's drones (or every
+         * known drone when none is mapped) and the server broadcasts it; in
+         * selection mode it goes to the selected drones. */
         getTargetedUAVIds(state) {
-          const broadcast = areFlightCommandsBroadcast(state);
-          return broadcast
-            ? getUAVIdsParticipatingInMission(state)
-            : getSelectedUAVIds(state);
+          return chooseShowPanelTargets({
+            broadcast: areFlightCommandsBroadcast(state),
+            missionUAVIds: getUAVIdsParticipatingInMission(state),
+            allUAVIds: getUAVIdList(state),
+            selectedUAVIds: getSelectedUAVIds(state),
+          });
         },
 
         /* Transport options depend on whether we are preferring the secondary

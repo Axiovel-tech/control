@@ -346,7 +346,6 @@ export default connect(
           confirmDroneCommand({
             command: message.trim(),
             uavIds: [uavId],
-            urgency: 'deliberate',
           })
         ))
       ) {

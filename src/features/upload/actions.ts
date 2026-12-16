@@ -187,7 +187,6 @@ export function startUploadJobFromUploadDialog(): AppThunk<Promise<void>> {
             ? i18n.t('droneCommand.uploadParametersAndReboot')
             : i18n.t('parameterUploadSetupDialog.uploadParameters'),
           uavIds: targets,
-          urgency: 'deliberate',
         })
       ))
     ) {

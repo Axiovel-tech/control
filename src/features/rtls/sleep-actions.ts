@@ -184,7 +184,6 @@ export const setRtlsSleeping =
             ? i18n.t('general.commands.sleep')
             : i18n.t('general.commands.wake'),
           uavIds: droneIds,
-          urgency: 'deliberate',
         })
       ))
     ) {

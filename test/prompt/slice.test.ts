@@ -31,16 +31,16 @@ describe('prompt dialog', () => {
     });
   });
 
-  test('a confirmation that focuses Confirm does not make the next one do so', () => {
+  test('a confirmation that focuses Cancel does not make the next one do so', () => {
     let state = reducer(
       undefined,
       _showPromptDialog({
         type: PromptDialogType.CONFIRMATION,
-        message: 'Land?',
-        autoFocusButton: 'submit',
+        message: 'Return to home?',
+        autoFocusButton: 'cancel',
       })
     );
-    expect(state.autoFocusButton).toBe('submit');
+    expect(state.autoFocusButton).toBe('cancel');
 
     state = reducer(
       state,

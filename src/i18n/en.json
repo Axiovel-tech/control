@@ -81,6 +81,15 @@
       "message": "Sends “{{command}}” to {{targets}}.",
       "title": "{{command}}?"
     },
+    "noTargets": {
+      "broadcast": "{{command}} not sent: Control knows no drones to send it to.",
+      "selection": "{{command}} not sent: no drone is selected. Select drones, or switch to broadcast."
+    },
+    "result": {
+      "andMore_one": "{{ids}} and {{count}} more",
+      "andMore_other": "{{ids}} and {{count}} more",
+      "failedFor": "{{command}} failed for {{failed}} of {{total}} drones: {{details}}"
+    },
     "scheduleStart": "Set the start of the authorized show",
     "targets": {
       "broadcast_one": "every drone on the network, by broadcast (Control lists {{count}} drone)",
@@ -1586,6 +1595,10 @@
     "paramUpload": "Parameter upload",
     "tooltip": "Toolbox",
     "uploadInProgress": "Upload in progress"
+  },
+  "twoClickConfirm": {
+    "clickAgain": "Click again: {{command}}",
+    "clickAgainWithWarning": "Click again: {{command}}. {{warning}}"
   },
   "uavErrorCode": {
     "0": "No error",

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import type React from 'react';
 
 // The global store, the message hub and the snackbar sit on heavy import
 // chains; the prompt is answered by the test.
@@ -46,6 +47,7 @@ jest.mock('~/features/prompt/actions', () => ({
 }));
 
 import { showConfirmationDialog } from '~/features/prompt/actions';
+import { showNotification } from '~/features/snackbar/actions';
 import { type PromptResponse } from '~/features/prompt/types';
 import { isConsoleQuery } from '~/features/uav-control/confirm';
 import messageHub from '~/message-hub';
@@ -54,11 +56,13 @@ import type { AppThunk, RootState } from '~/store/reducers';
 import { type Latitude, type Longitude } from '~/utils/geography';
 import {
   createUAVOperationThunks,
+  describeCommandFailures,
   flashLightOnUAVs,
   landUAVs,
   moveUAVs,
   moveUAVsToOwnTargets,
   positionHoldUAVs,
+  returnToHomeUAVs,
   shutdownUAVs,
   turnMotorsOnForUAVs,
 } from '~/utils/messaging';
@@ -66,6 +70,7 @@ import {
 // eslint-disable-next-line @typescript-eslint/unbound-method -- a jest mock, never called through `this`
 const startAsyncOperation = jest.mocked(messageHub.startAsyncOperation);
 const confirm = jest.mocked(showConfirmationDialog);
+const notify = jest.mocked(showNotification);
 
 /** The operator's answer, given when the test calls `answer()`. */
 const deferAnswer = () => {
@@ -102,7 +107,7 @@ describe('drone command confirmation', () => {
   test('a command is not sent before the operator confirms, and is after', async () => {
     const answer = deferAnswer();
 
-    const sent = landUAVs(['07', '12'], {});
+    const sent = returnToHomeUAVs(['07', '12'], {});
     await settle();
 
     expect(confirm).toHaveBeenCalledTimes(1);
@@ -113,7 +118,7 @@ describe('drone command confirmation', () => {
 
     expect(startAsyncOperation).toHaveBeenCalledTimes(1);
     expect(startAsyncOperation.mock.calls[0]?.[0]).toEqual({
-      type: 'UAV-LAND',
+      type: 'UAV-RTH',
       ids: ['07', '12'],
     });
   });
@@ -133,27 +138,86 @@ describe('drone command confirmation', () => {
   test('the dialog names the command and the drones it reaches', async () => {
     answerAlways(false);
 
-    await landUAVs(['07', '12'], {});
+    await returnToHomeUAVs(['07', '12'], {});
 
     const message = confirm.mock.calls[0]?.[0];
     expect(message).toContain('droneCommand.confirm.message');
-    expect(message).toContain('general.commands.land');
+    expect(message).toContain('general.commands.returnToHome');
     expect(message).toContain('droneCommand.targets.ids');
     expect(message).toContain('07, 12');
     expect(dialogOptions()).toMatchObject({
       title: expect.stringContaining('droneCommand.confirm.title'),
-      submitButtonLabel: 'general.commands.land',
+      submitButtonLabel: 'general.commands.returnToHome',
+      autoFocusButton: 'cancel',
     });
   });
 
-  test('hold and land open with the confirm button focused', async () => {
-    answerAlways(false);
-
+  test('hold and land are sent at once, without a dialog', async () => {
     await landUAVs(['07'], {});
-    await positionHoldUAVs(['07'], {});
+    await positionHoldUAVs(['07', '12'], {});
 
-    expect(dialogOptions(0)?.autoFocusButton).toBe('submit');
-    expect(dialogOptions(1)?.autoFocusButton).toBe('submit');
+    expect(confirm).not.toHaveBeenCalled();
+    expect(startAsyncOperation.mock.calls.map((call) => call[0])).toEqual([
+      { type: 'UAV-LAND', ids: ['07'] },
+      { type: 'UAV-HOVER', ids: ['07', '12'] },
+    ]);
+  });
+
+  test('a fleet-wide land from a shortcut is sent at once, by broadcast', async () => {
+    const thunks = createUAVOperationThunks({
+      getTargetedUAVIds: () => ['07', '12', '17'],
+      getTransportOptions: () => ({ broadcast: true, channel: 1 }),
+    });
+
+    thunks.land()(jest.fn(), () => ({}) as RootState, undefined);
+    await settle();
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(startAsyncOperation.mock.calls[0]?.[0]).toMatchObject({
+      type: 'UAV-LAND',
+      ids: ['07', '12', '17'],
+      transport: { broadcast: true },
+    });
+  });
+
+  test.each([
+    ['returnToHome', 'UAV-RTH'],
+    ['shutdown', 'UAV-HALT'],
+  ] as const)(
+    '%s confirmed in place (second click) is sent without a dialog',
+    async (operation, type) => {
+      const thunks = createUAVOperationThunks({
+        getTargetedUAVIds: () => ['07', '12'],
+        getTransportOptions: () => ({ broadcast: true, channel: 0 }),
+      });
+
+      thunks[operation]({ confirmedInPlace: true })(
+        jest.fn(),
+        () => ({}) as RootState,
+        undefined
+      );
+      await settle();
+
+      expect(confirm).not.toHaveBeenCalled();
+      expect(startAsyncOperation.mock.calls[0]?.[0]).toMatchObject({ type });
+    }
+  );
+
+  test('a click event passed to a bound thunk does not count as confirmed', async () => {
+    answerAlways(false);
+    const thunks = createUAVOperationThunks({
+      getTargetedUAVIds: () => ['07'],
+    });
+
+    const clickEvent = {
+      type: 'click',
+      preventDefault: jest.fn(),
+    } as unknown as React.MouseEvent;
+    thunks.shutdown(clickEvent)(jest.fn(), () => ({}) as RootState, undefined);
+    await settle();
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(startAsyncOperation).not.toHaveBeenCalled();
   });
 
   test('Stop motors always asks, Cancel focused, and the stored "never" setting does not skip it', async () => {
@@ -194,7 +258,7 @@ describe('drone command confirmation', () => {
     });
 
     // the shortcut's thunk reads only the two selectors above
-    thunks.land()(jest.fn(), () => ({}) as RootState, undefined);
+    thunks.returnToHome()(jest.fn(), () => ({}) as RootState, undefined);
     await settle();
 
     expect(confirm).toHaveBeenCalledTimes(1);
@@ -204,11 +268,72 @@ describe('drone command confirmation', () => {
     expect(startAsyncOperation).not.toHaveBeenCalled();
   });
 
-  test('a command addressed to no drone asks nothing and sends nothing', async () => {
+  test('a command addressed to no drone sends nothing and says so', async () => {
     await landUAVs([], {});
 
     expect(confirm).not.toHaveBeenCalled();
     expect(startAsyncOperation).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0]?.[0]).toMatchObject({
+      message: expect.stringContaining('droneCommand.noTargets.selection'),
+    });
+  });
+
+  test('a broadcast with no drone listed says that Control knows none', async () => {
+    await positionHoldUAVs([], { transport: { broadcast: true } });
+
+    expect(startAsyncOperation).not.toHaveBeenCalled();
+    expect(notify.mock.calls[0]?.[0]).toMatchObject({
+      message: expect.stringContaining('droneCommand.noTargets.broadcast'),
+    });
+  });
+
+  test('a broadcast that ignores the IDs is sent even with no drone listed', async () => {
+    await landUAVs([], { transport: { broadcast: true, ignoreIds: true } });
+
+    expect(startAsyncOperation).toHaveBeenCalledTimes(1);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  test('a light signal to nobody stays silent', async () => {
+    await flashLightOnUAVs([], {});
+
+    expect(startAsyncOperation).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  test('a failure names the drones and the reasons the server gave', async () => {
+    startAsyncOperation.mockResolvedValue({
+      '04': true,
+      '07': new Error('Hold sent, but the drone is in LOITER, not BRAKE'),
+      '12': new Error('Hold sent, but the drone is in LOITER, not BRAKE'),
+      '17': new Error('No response from the drone'),
+    });
+
+    await positionHoldUAVs(['04', '07', '12', '17'], {});
+
+    expect(notify).toHaveBeenCalledTimes(1);
+    const notification = notify.mock.calls[0]?.[0] as { message: string };
+    expect(notification).toMatchObject({ semantics: 'error' });
+    expect(notification.message).toContain('droneCommand.result.failedFor');
+    expect(notification.message).toContain('"failed":3');
+    expect(notification.message).toContain('"total":4');
+    expect(notification.message).toContain(
+      '07, 12 (Hold sent, but the drone is in LOITER, not BRAKE); 17 (No response from the drone)'
+    );
+  });
+
+  test('a long list of failed drones is cut short', () => {
+    const responses = Object.fromEntries(
+      Array.from({ length: 10 }, (_, index) => [
+        String(index + 1).padStart(2, '0'),
+        new Error('timeout'),
+      ])
+    );
+
+    expect(describeCommandFailures(responses)).toBe(
+      'droneCommand.result.andMore {"ids":"01, 02, 03, 04, 05, 06, 07, 08","count":2} (timeout)'
+    );
   });
 
   test('a light signal is sent without asking', async () => {

@@ -36,10 +36,14 @@ here.
 - The ground only monitors devices and sends the operator's explicit commands;
   nothing in Control acts on a device by itself. Sleeping anchors always asks
   first, and `SLEEP` is never written from the parameter dialog.
-- Every command that changes a drone's state asks first, through
+- Every command that changes a drone's state is confirmed; no setting turns
+  it off. A command to every drone (show panel in broadcast, toolbar with the
+  header broadcast on) takes a second click on the same button within 3 s
+  (`src/features/uav-control/two-click.ts`); other commands ask through
   `confirmDroneCommand` (`src/features/uav-control/confirm.ts`), naming the
-  drones or the broadcast it reaches; no setting turns it off. Only light
-  signals and read-only console queries are sent without asking.
+  drones they reach. Hold and Land for the selection take one click: they are
+  the abort, and a mistaken one is safe. Light signals and read-only console
+  queries are sent without asking.
 - Control disables anchor changes while locked; the show gate is the server's
   verdict.
 - Nothing in application code imports `src/e2e/`; the bridge is compiled in
