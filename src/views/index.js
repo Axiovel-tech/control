@@ -18,6 +18,7 @@ import ShowControlPanel from './show-control';
 import ThreeDTopLevelView from './three-d';
 import UAVDetailsPanel from './uav-details';
 import UAVList from './uavs';
+import VenuePlanPanel from './venue-plan';
 
 /* MapView not included as it is loaded lazily */
 
@@ -35,6 +36,7 @@ const views = {
   UAVDetailsPanel,
   UAVList,
   ThreeDTopLevelView,
+  VenuePlanPanel,
 };
 
 export default views;

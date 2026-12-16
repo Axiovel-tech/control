@@ -1,0 +1,68 @@
+{
+  "format": "axio-survey-profile",
+  "version": 1,
+  "name": "Llotja Box A",
+  "venue": "llotja-salo-contractacions",
+  "frame": { "origin": 0, "xAxis": 1, "yPositive": 2 },
+  "tiers": ["low", "top"],
+  "anchors": [
+    {
+      "slot": 0,
+      "name": "back-street low",
+      "plan": [29.0, 5.0],
+      "height": 0.65,
+      "tier": "low",
+      "initiator": true
+    },
+    {
+      "slot": 1,
+      "name": "front-street low",
+      "plan": [13.0, 4.0],
+      "height": 0.65,
+      "tier": "low",
+      "initiator": true
+    },
+    {
+      "slot": 2,
+      "name": "back-garden low",
+      "plan": [29.0, 16.12],
+      "height": 0.65,
+      "tier": "low"
+    },
+    {
+      "slot": 3,
+      "name": "front-garden low",
+      "plan": [13.0, 17.12],
+      "height": 0.65,
+      "tier": "low"
+    },
+    {
+      "slot": 4,
+      "name": "back-street top",
+      "plan": [29.0, 5.0],
+      "height": 7.3,
+      "tier": "top"
+    },
+    {
+      "slot": 5,
+      "name": "front-street top",
+      "plan": [13.0, 4.0],
+      "height": 7.3,
+      "tier": "top"
+    },
+    {
+      "slot": 6,
+      "name": "back-garden top",
+      "plan": [29.0, 16.12],
+      "height": 7.3,
+      "tier": "top"
+    },
+    {
+      "slot": 7,
+      "name": "front-garden top",
+      "plan": [13.0, 17.12],
+      "height": 7.3,
+      "tier": "top"
+    }
+  ]
+}

@@ -175,6 +175,12 @@ export const componentRegistry = {
     label: 'UAVs',
     detachable: true,
   },
+  'venue-plan': {
+    component: views.VenuePlanPanel,
+    label: 'Venue plan',
+    detachable: true,
+    feature: 'rtls',
+  },
 };
 
 /**

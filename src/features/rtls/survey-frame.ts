@@ -33,10 +33,12 @@ export type RtlsSurveyExplicitFrame = {
 /** The `frame` member of a start or a refit. */
 export type RtlsSurveyFrame = { preset: 'two-tiers' } | RtlsSurveyExplicitFrame;
 
-/** The frame and placement a fit is made with. */
+/** The frame and placement a fit is made with, and the pairs it skips. */
 export type RtlsSurveyFitBasis = {
   frame: RtlsSurveyFrame;
   placement?: Record<string, FramePoint>;
+  /** System ID pairs that are not ranged; absent reads as none. */
+  skipPairs?: Array<[number, number]>;
 };
 
 /** The members of a start (and, without `anchors`, of a refit). */
@@ -294,14 +296,15 @@ const presetFrame = (order: readonly number[]): RtlsSurveyExplicitFrame => ({
 const ascending = (a: number, b: number): number => a - b;
 
 /**
- * A frame and placement as one string, the same for the preset and for the
- * frame it stands for, whatever the order inside a group: two fits were made
- * with the same sketch exactly when these agree. A height group of one is no
+ * A frame, placement and skipped pairs as one string, the same for the
+ * preset and for the frame it stands for, whatever the order inside a group
+ * or a pair: two fits were made with the same sketch exactly when these
+ * agree. A height group of one is no
  * group: the server drops it when it reads a frame. `order` is the group in
  * slot order, which is what a preset means.
  */
 export function fitSignature(
-  { frame, placement }: RtlsSurveyFitBasis,
+  { frame, placement, skipPairs }: RtlsSurveyFitBasis,
   order: readonly number[]
 ): string {
   const { origin, xAxis, heightGroups, upper, yPositive } =
@@ -318,6 +321,9 @@ export function fitSignature(
     placement: Object.entries(placement ?? {})
       .map(([id, { x, y }]) => [Number(id), roundCm(x), roundCm(y)])
       .sort((a, b) => a[0] - b[0]),
+    skipPairs: (skipPairs ?? [])
+      .map((pair) => [...pair].sort(ascending))
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]),
   });
 }
 
@@ -383,7 +389,7 @@ export function sketchFromBasis(
 }
 
 /** The anchors the frame of a fit hangs on. */
-const frameAnchorsOf = (
+export const frameAnchorsOf = (
   frame: RtlsSurveyFrame,
   group: readonly RtlsSurveyAnchor[]
 ): FrameAnchors => {

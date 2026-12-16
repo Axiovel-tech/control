@@ -138,6 +138,7 @@ export const startRtlsSurvey =
       request('start', startTarget, {
         frame: startTarget.frame,
         placement: startTarget.placement,
+        skipPairs: startTarget.skipPairs,
         transform: frameTransform(sketch, anchors) ?? PLAN_AS_FRAME,
       })
     );
@@ -166,14 +167,15 @@ export const refitRtlsSurvey =
     if (!controls.canRefit || refitTarget === undefined) {
       return;
     }
-    const { frame, placement } = refitTarget;
+    const { frame, placement, skipPairs = [] } = refitTarget;
     await dispatch(
       request(
         'fit',
-        { frame, ...(placement === undefined ? {} : { placement }) },
+        { frame, ...(placement === undefined ? {} : { placement }), skipPairs },
         {
           frame,
           placement,
+          skipPairs,
           transform: frameTransform(sketch, measured) ?? PLAN_AS_FRAME,
         }
       )

@@ -126,6 +126,22 @@ const migrations = {
     }
   }),
   6: createNextState((state) => {
+    // The venue plan is drawn right above the venue grid
+    const layers = state.map?.layers;
+    if (
+      layers?.byId &&
+      Array.isArray(layers.order) &&
+      !layers.order.some((id) => layers.byId[id]?.type === 'venuePlan')
+    ) {
+      const id = layers.byId.venuePlan ? 'venuePlan_migrated' : 'venuePlan';
+      const gridIndex = layers.order.findIndex(
+        (layerId) => layers.byId[layerId]?.type === 'venueGrid'
+      );
+      layers.byId[id] = createNewLayer(id, 'venuePlan', 'Venue plan');
+      layers.order.splice(gridIndex + 1, 0, id);
+    }
+  }),
+  7: createNextState((state) => {
     // Commands to drones always ask now; the setting that skipped it is gone
     delete state.settings?.uavs?.uavOperationConfirmationStyle;
   }),
