@@ -163,7 +163,7 @@ describe('drone command confirmation', () => {
     ]);
   });
 
-  test('a fleet-wide land from a shortcut is sent at once, by broadcast', async () => {
+  test('a fleet-wide land that was not confirmed in place is sent at once, by broadcast', async () => {
     const thunks = createUAVOperationThunks({
       getTargetedUAVIds: () => ['07', '12', '17'],
       getTransportOptions: () => ({ broadcast: true, channel: 1 }),
@@ -250,14 +250,14 @@ describe('drone command confirmation', () => {
     });
   });
 
-  test('a keyboard shortcut goes through the same confirmation, broadcast shown as such', async () => {
+  test('a bound command thunk goes through the same confirmation, broadcast shown as such', async () => {
     answerAlways(false);
     const thunks = createUAVOperationThunks({
       getTargetedUAVIds: () => ['07', '12', '17'],
       getTransportOptions: () => ({ broadcast: true, channel: 1 }),
     });
 
-    // the shortcut's thunk reads only the two selectors above
+    // the thunk reads only the two selectors above
     thunks.returnToHome()(jest.fn(), () => ({}) as RootState, undefined);
     await settle();
 

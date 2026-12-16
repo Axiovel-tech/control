@@ -1,7 +1,7 @@
 /**
  * @file The confirmation dialog that operator commands to drones go through
- * before they are sent: buttons, menus, keyboard shortcuts, the console and
- * the show authorization. No setting turns it off. Hold and Land skip it (one
+ * before they are sent: buttons, menus, the console and the show
+ * authorization (no keyboard shortcut sends a command). No setting turns it off. Hold and Land skip it (one
  * click aborts), and fleet-wide stop buttons confirm with a second click in
  * place instead (`two-click.ts`).
  */

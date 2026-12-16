@@ -9,21 +9,14 @@ import { connect } from 'react-redux';
 
 import { removeSelectedFeatures } from '~/features/map-features/actions';
 import { removeSelectedMissionItems } from '~/features/mission/actions';
-import { getPreferredCommunicationChannelIndex } from '~/features/mission/selectors';
-import { togglePreferredChannel } from '~/features/mission/slice';
 import { selectAllUAVs } from '~/features/selection/slice';
-import {
-  toggleBroadcast,
-  toggleDeveloperMode,
-} from '~/features/session/actions';
-import { isBroadcast } from '~/features/session/selectors';
+import { toggleDeveloperMode } from '~/features/session/actions';
 import { toggleMissionIds } from '~/features/settings/slice';
 import { handlers as showConfiguratorHandlers } from '~/features/show-configurator/hotkeys';
 import { requestRemovalOfSelectedUAVs } from '~/features/uavs/actions';
 import { openUAVDetailsDialog } from '~/features/uavs/details';
-import { getSelectedUAVIds, getUAVIdList } from '~/features/uavs/selectors';
+import { getSelectedUAVIds } from '~/features/uavs/selectors';
 import { clearStoreAfterConfirmation } from '~/store';
-import { createUAVOperationThunks } from '~/utils/messaging';
 
 import { toggleFullScreen } from '~/utils/full-screen';
 import {
@@ -106,32 +99,6 @@ AppHotkeys.propTypes = {
   handlers: PropTypes.object,
 };
 
-/**
- * Object that maps common UAV operation names (`shutdown`, `takeOff` etc) to
- * action thunks that execute the given UAV operation on the current selection.
- */
-const uavOperationThunks = createUAVOperationThunks({
-  getTargetedUAVIds(state) {
-    return isBroadcast(state) ? getUAVIdList(state) : getSelectedUAVIds(state);
-  },
-  // getTargetedUAVIds: getSelectedUAVIds,
-  getTransportOptions(state) {
-    const broadcast = isBroadcast(state);
-    const channel = getPreferredCommunicationChannelIndex(state);
-    return { broadcast, channel: channel || 0 };
-  },
-});
-
-const callUAVActionOnSelection = (actionName) => () => {
-  const func = uavOperationThunks[actionName];
-  if (func && typeof func === 'function') {
-    return func();
-  } else {
-    console.warn(`Attempted to perform unknown action: ${actionName}`);
-    return () => {};
-  }
-};
-
 export default connect(
   // mapStateToProps
   (state) => ({
@@ -164,17 +131,7 @@ export default connect(
           dispatch(removeSelectedMissionItems());
         }),
         SELECT_ALL_DRONES: selectAllUAVs,
-        SEND_FLASH_LIGHTS_COMMAND: handlePendingUAVIdThenDispatch(
-          callUAVActionOnSelection('flashLight')
-        ),
-        SEND_TAKEOFF_COMMAND: callUAVActionOnSelection('takeOff'),
-        SEND_LANDING_COMMAND: callUAVActionOnSelection('land'),
-        SEND_POSITION_HOLD_COMMAND: callUAVActionOnSelection('holdPosition'),
-        SEND_RTH_COMMAND: callUAVActionOnSelection('returnToHome'),
         SHOW_HOTKEY_DIALOG: showHotkeyDialog,
-        TOGGLE_BROADCAST_MODE: toggleBroadcast,
-        TOGGLE_BROADCAST_MODE_LEGACY: toggleBroadcast,
-        TOGGLE_PREFERRED_CHANNEL: togglePreferredChannel,
         TOGGLE_DEVELOPER_MODE: toggleDeveloperMode,
         TOGGLE_SORT_BY_MISSION_ID: toggleMissionIds,
         TYPE_0: () => appendToPendingUAVId(0),
