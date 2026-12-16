@@ -15,6 +15,7 @@ import { connect } from 'react-redux';
 
 import { DraggableDialog } from '@skybrush/mui-components';
 
+import { OWNS_KEYS_ATTRIBUTE } from '~/features/hotkeys/ignore';
 import { type AppDispatch, type RootState } from '~/store/reducers';
 
 import { cancelPromptDialog, submitPromptDialog } from './actions';
@@ -49,7 +50,7 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <DialogContent>
+    <DialogContent {...{ [OWNS_KEYS_ATTRIBUTE]: true }}>
       {message && (
         <Box sx={{ py: 1 }}>
           <DialogContentText>{message}</DialogContentText>

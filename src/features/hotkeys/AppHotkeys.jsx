@@ -26,6 +26,7 @@ import {
   deleteLastCharacterOfPendingUAVId,
   handlePendingUAVIdThenDispatch,
 } from './actions';
+import { shouldHotkeysIgnoreEvent } from './ignore';
 import keyMap from './keymap';
 import { getActiveHotkeyScope } from './selectors';
 import {
@@ -36,6 +37,9 @@ import { showHotkeyDialog } from './slice';
 import { HotkeyScope } from './types';
 
 configureHotkeys({
+  // Keys pressed in a confirmation dialog belong to the dialog
+  ignoreEventsCondition: shouldHotkeysIgnoreEvent,
+
   // This is necessary to ensure that the appropriate handlers are triggered
   // when digit keys are pressed in rapid succession; otherwise it can happen
   // that the keydown event of the second key is triggered before the keyup
