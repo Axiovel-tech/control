@@ -22,7 +22,7 @@ type Props = {
 
   size?: 'small' | 'medium';
 
-  /** Whether the button needs a second click (it targets every drone) */
+  /** Whether the button needs a second click (it reaches several drones) */
   twoClick: boolean;
 
   minGapMs?: number;
@@ -30,7 +30,7 @@ type Props = {
 };
 
 /**
- * A toolbar icon button that, while it targets every drone, sends its command
+ * A toolbar icon button that, while it reaches several drones, sends its command
  * only after a second click on itself. Armed, it turns red, its tooltip says
  * to click again, and a bar counts down along its bottom edge.
  */

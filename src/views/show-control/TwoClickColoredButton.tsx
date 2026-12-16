@@ -14,10 +14,13 @@ type Props = {
   /** The command as the button names it, e.g. "Land all" */
   label: string;
 
+  /** The command as the armed button names it; `label` when left out */
+  armedLabel?: string;
+
   /** Text added to the armed label, e.g. what Stop motors does */
   armedWarning?: string;
 
-  /** Whether the button needs a second click (it targets every drone) */
+  /** Whether the button needs a second click (it reaches several drones) */
   twoClick: boolean;
 
   minGapMs?: number;
@@ -29,6 +32,7 @@ type Props = {
  * second click on itself; with `twoClick` off it acts on the first click.
  */
 const TwoClickColoredButton = ({
+  armedLabel,
   armedWarning,
   className,
   color,
@@ -60,10 +64,10 @@ const TwoClickColoredButton = ({
       {armed
         ? armedWarning
           ? t('twoClickConfirm.clickAgainWithWarning', {
-              command: label,
+              command: armedLabel ?? label,
               warning: armedWarning,
             })
-          : t('twoClickConfirm.clickAgain', { command: label })
+          : t('twoClickConfirm.clickAgain', { command: armedLabel ?? label })
         : label}
     </ColoredButton>
   );

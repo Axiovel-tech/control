@@ -1598,7 +1598,8 @@
   },
   "twoClickConfirm": {
     "clickAgain": "Click again: {{command}}",
-    "clickAgainWithWarning": "Click again: {{command}}. {{warning}}"
+    "clickAgainWithWarning": "Click again: {{command}}. {{warning}}",
+    "commandForDrones": "{{command}} ({{n}} drones)"
   },
   "uavErrorCode": {
     "0": "No error",

@@ -66,6 +66,17 @@ const UAVOperationsButtonGroup = ({
   const isSelectionEmpty = isEmpty(selectedUAVIds) && !broadcast;
   const isSelectionSingle = selectedUAVIds.length === 1 && !broadcast;
 
+  // A stop command that reaches more than one drone takes a second click on
+  // the same button: by broadcast, or to several selected drones
+  const needsTwoClicks = broadcast || selectedUAVIds.length > 1;
+  const armedLabel = (allLabel: string, label: string) =>
+    broadcast
+      ? allLabel
+      : t('twoClickConfirm.commandForDrones', {
+          command: label,
+          n: selectedUAVIds.length,
+        });
+
   const thunkOptions = {
     getTargetedUAVIds(state: RootState) {
       return broadcast ? getUAVIdList(state) : selectedUAVIds;
@@ -158,35 +169,45 @@ const UAVOperationsButtonGroup = ({
         </IconButton>
       </Tooltip>
 
-      {/* With the header broadcast on these reach every drone, so they
-          take a second click on the same button */}
+      {/* When these reach more than one drone (header broadcast on, or
+          several drones selected) they take a second click on the same
+          button */}
       <TwoClickIconButton
-        armedLabel={t('largeControlButtonGroup.holdAll')}
+        armedLabel={armedLabel(
+          t('largeControlButtonGroup.holdAll'),
+          t('general.commands.positionHold')
+        )}
         disabled={isSelectionEmpty}
         icon={<PositionHold fontSize={fontSize} />}
         label={t('general.commands.positionHold')}
         size={iconSize}
-        twoClick={broadcast}
+        twoClick={needsTwoClicks}
         onConfirm={(confirmedInPlace) => holdPosition({ confirmedInPlace })}
       />
 
       <TwoClickIconButton
-        armedLabel={t('largeControlButtonGroup.RTHAll')}
+        armedLabel={armedLabel(
+          t('largeControlButtonGroup.RTHAll'),
+          t('general.commands.returnToHome')
+        )}
         disabled={isSelectionEmpty}
         icon={<Home fontSize={fontSize} />}
         label={t('general.commands.returnToHome')}
         size={iconSize}
-        twoClick={broadcast}
+        twoClick={needsTwoClicks}
         onConfirm={(confirmedInPlace) => returnToHome({ confirmedInPlace })}
       />
 
       <TwoClickIconButton
-        armedLabel={t('largeControlButtonGroup.landAll')}
+        armedLabel={armedLabel(
+          t('largeControlButtonGroup.landAll'),
+          t('general.commands.land')
+        )}
         disabled={isSelectionEmpty}
         icon={<FlightLand fontSize={fontSize} />}
         label={t('general.commands.land')}
         size={iconSize}
-        twoClick={broadcast}
+        twoClick={needsTwoClicks}
         onConfirm={(confirmedInPlace) => land({ confirmedInPlace })}
       />
 
@@ -249,7 +270,10 @@ const UAVOperationsButtonGroup = ({
       </Tooltip>
 
       <TwoClickIconButton
-        armedLabel={t('largeControlButtonGroup.stopMotorsAll')}
+        armedLabel={armedLabel(
+          t('largeControlButtonGroup.stopMotorsAll'),
+          t('general.commands.stopMotors')
+        )}
         armedWarning={t('droneCommand.warning.stopMotors')}
         disabled={isSelectionEmpty}
         icon={
@@ -261,7 +285,7 @@ const UAVOperationsButtonGroup = ({
         label={t('general.commands.stopMotors')}
         minGapMs={TWO_CLICK_MIN_GAP_STOP_MOTORS_MS}
         size={iconSize}
-        twoClick={broadcast}
+        twoClick={needsTwoClicks}
         onConfirm={(confirmedInPlace) => shutdown({ confirmedInPlace })}
       />
 

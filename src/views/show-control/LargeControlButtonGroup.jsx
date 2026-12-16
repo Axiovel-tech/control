@@ -58,10 +58,22 @@ const useStyles = makeStyles((theme) => ({
 const LargeControlButtonGroup = ({
   broadcast,
   onChangeBroadcastMode,
+  selectedUAVIds,
   t,
   uavActions,
 }) => {
   const classes = useStyles();
+
+  // A stop command that reaches more than one drone takes a second click on
+  // the same button: by broadcast, or to several selected drones
+  const needsTwoClicks = broadcast || selectedUAVIds.length > 1;
+  const armedLabel = (label) =>
+    broadcast
+      ? label
+      : t('twoClickConfirm.commandForDrones', {
+          command: label,
+          n: selectedUAVIds.length,
+        });
   return (
     <>
       <StartMethodExplanation />
@@ -107,9 +119,9 @@ const LargeControlButtonGroup = ({
             : t('largeControlButtonGroup.disarm')}
         </ColoredButton>
       </Box>
-      {/* The stop commands for every drone take a second click on the same
-          button; for the selection, Hold and Land take one click and the
-          others ask in a dialog */}
+      {/* A stop command that reaches more than one drone takes a second
+          click on the same button; for a single selected drone, Hold and
+          Land take one click and the others ask in a dialog */}
       <Box display='flex' flexDirection='row' flex={1}>
         <TwoClickColoredButton
           className={classes.button}
@@ -120,7 +132,12 @@ const LargeControlButtonGroup = ({
               ? t('largeControlButtonGroup.holdAll')
               : t('largeControlButtonGroup.hold')
           }
-          twoClick={broadcast}
+          armedLabel={armedLabel(
+            broadcast
+              ? t('largeControlButtonGroup.holdAll')
+              : t('largeControlButtonGroup.hold')
+          )}
+          twoClick={needsTwoClicks}
           onConfirm={(confirmedInPlace) =>
             uavActions.holdPosition({ confirmedInPlace })
           }
@@ -134,7 +151,12 @@ const LargeControlButtonGroup = ({
               ? t('largeControlButtonGroup.RTHAll')
               : t('largeControlButtonGroup.RTH')
           }
-          twoClick={broadcast}
+          armedLabel={armedLabel(
+            broadcast
+              ? t('largeControlButtonGroup.RTHAll')
+              : t('largeControlButtonGroup.RTH')
+          )}
+          twoClick={needsTwoClicks}
           onConfirm={(confirmedInPlace) =>
             uavActions.returnToHome({ confirmedInPlace })
           }
@@ -150,7 +172,12 @@ const LargeControlButtonGroup = ({
               ? t('largeControlButtonGroup.landAll')
               : t('largeControlButtonGroup.land')
           }
-          twoClick={broadcast}
+          armedLabel={armedLabel(
+            broadcast
+              ? t('largeControlButtonGroup.landAll')
+              : t('largeControlButtonGroup.land')
+          )}
+          twoClick={needsTwoClicks}
           onConfirm={(confirmedInPlace) =>
             uavActions.land({ confirmedInPlace })
           }
@@ -164,9 +191,14 @@ const LargeControlButtonGroup = ({
               ? t('largeControlButtonGroup.stopMotorsAll')
               : t('largeControlButtonGroup.stopMotors')
           }
+          armedLabel={armedLabel(
+            broadcast
+              ? t('largeControlButtonGroup.stopMotorsAll')
+              : t('largeControlButtonGroup.stopMotors')
+          )}
           armedWarning={t('droneCommand.warning.stopMotors')}
           minGapMs={TWO_CLICK_MIN_GAP_STOP_MOTORS_MS}
-          twoClick={broadcast}
+          twoClick={needsTwoClicks}
           onConfirm={(confirmedInPlace) =>
             uavActions.shutdown({ confirmedInPlace })
           }
@@ -179,6 +211,7 @@ const LargeControlButtonGroup = ({
 LargeControlButtonGroup.propTypes = {
   broadcast: PropTypes.bool,
   onChangeBroadcastMode: PropTypes.func,
+  selectedUAVIds: PropTypes.arrayOf(PropTypes.string),
   t: PropTypes.func,
   uavActions: PropTypes.objectOf(PropTypes.func),
 };
