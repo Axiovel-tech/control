@@ -2,7 +2,7 @@ import ButtonBase, { type ButtonBaseProps } from '@mui/material/ButtonBase';
 import clsx from 'clsx';
 import createColor from 'color';
 import type React from 'react';
-import { useMemo } from 'react';
+import { forwardRef, useMemo } from 'react';
 
 import { makeStyles } from '@skybrush/app-theme-mui';
 
@@ -29,40 +29,45 @@ type ColoredButtonProps = ButtonBaseProps & {
   className?: string;
   dense?: boolean;
   icon?: React.ReactNode;
+
+  /** Drawn over the button, e.g. the countdown of a two-click button */
+  overlay?: React.ReactNode;
 };
 
-const ColoredButton = ({
-  children,
-  className,
-  color,
-  dense = false,
-  icon,
-  ...rest
-}: ColoredButtonProps) => {
-  const parsedColor = useMemo(() => createColor(color), [color]);
-  const classes = useStyles();
+const ColoredButton = forwardRef<HTMLButtonElement, ColoredButtonProps>(
+  (
+    { children, className, color, dense = false, icon, overlay, ...rest },
+    ref
+  ) => {
+    const parsedColor = useMemo(() => createColor(color), [color]);
+    const classes = useStyles();
 
-  return (
-    <ButtonBase
-      focusRipple
-      className={clsx(classes.root, className)}
-      sx={(theme) => ({
-        backgroundColor: color,
-        color: parsedColor.isLight()
-          ? 'rgba(0, 0, 0, 0.87)'
-          : 'rgba(255, 255, 255, 0.87)',
-        padding: theme.spacing(1, dense ? 1 : 3),
-        '&:hover': {
-          backgroundColor: parsedColor.darken(0.16).string(),
-          boxShadow: theme.shadows[4],
-        },
-      })}
-      {...rest}
-    >
-      {icon && <div className={classes.icon}>{icon}</div>}
-      <div>{children}</div>
-    </ButtonBase>
-  );
-};
+    return (
+      <ButtonBase
+        ref={ref}
+        focusRipple
+        className={clsx(classes.root, className)}
+        sx={(theme) => ({
+          backgroundColor: color,
+          color: parsedColor.isLight()
+            ? 'rgba(0, 0, 0, 0.87)'
+            : 'rgba(255, 255, 255, 0.87)',
+          padding: theme.spacing(1, dense ? 1 : 3),
+          '&:hover': {
+            backgroundColor: parsedColor.darken(0.16).string(),
+            boxShadow: theme.shadows[4],
+          },
+        })}
+        {...rest}
+      >
+        {icon && <div className={classes.icon}>{icon}</div>}
+        <div>{children}</div>
+        {overlay}
+      </ButtonBase>
+    );
+  }
+);
+
+ColoredButton.displayName = 'ColoredButton';
 
 export default ColoredButton;

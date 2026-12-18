@@ -118,7 +118,6 @@
     "commands": {
       "land": "着陸",
       "positionHold": "ポジションホールド",
-      "powerOff": "電源オフ",
       "powerOn": "電源オン",
       "reboot": "再起動",
       "returnToHome": "ホームへ帰還",
@@ -177,9 +176,7 @@
     "holdAll": "全機ホールド",
     "land": "着陸",
     "landAll": "全機着陸",
-    "selectionOnly": "選択中のみ",
-    "shutdown": "シャットダウン",
-    "shutdownAll": "全機シャットダウン"
+    "selectionOnly": "選択中のみ"
   },
   "lightControl": {
     "connectToAServer": "サーバーに接続してライトを制御",

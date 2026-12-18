@@ -24,6 +24,7 @@ import ToolbarDivider from '~/components/ToolbarDivider';
 import { TooltipWithContainerFromContext as Tooltip } from '~/containerContext';
 import { getPreferredCommunicationChannelIndex } from '~/features/mission/selectors';
 import { UAV_SIGNAL_DURATION } from '~/features/settings/constants';
+import { TWO_CLICK_MIN_GAP_STOP_MOTORS_MS } from '~/features/uav-control/two-click';
 import {
   requestRemovalOfUAVsByIds,
   requestRemovalOfUAVsMarkedAsGone,
@@ -32,6 +33,8 @@ import { openUAVDetailsDialog } from '~/features/uavs/details';
 import { getUAVIdList } from '~/features/uavs/selectors';
 import type { AppDispatch, RootState } from '~/store/reducers';
 import { createUAVOperationThunks } from '~/utils/messaging';
+
+import TwoClickIconButton from './TwoClickIconButton';
 
 type Props = {
   broadcast: boolean;
@@ -62,6 +65,17 @@ const UAVOperationsButtonGroup = ({
   const { t } = useTranslation();
   const isSelectionEmpty = isEmpty(selectedUAVIds) && !broadcast;
   const isSelectionSingle = selectedUAVIds.length === 1 && !broadcast;
+
+  // A stop command that reaches more than one drone takes a second click on
+  // the same button: by broadcast, or to several selected drones
+  const needsTwoClicks = broadcast || selectedUAVIds.length > 1;
+  const armedLabel = (allLabel: string, label: string) =>
+    broadcast
+      ? allLabel
+      : t('twoClickConfirm.commandForDrones', {
+          command: label,
+          n: selectedUAVIds.length,
+        });
 
   const thunkOptions = {
     getTargetedUAVIds(state: RootState) {
@@ -155,31 +169,47 @@ const UAVOperationsButtonGroup = ({
         </IconButton>
       </Tooltip>
 
-      <Tooltip content={t('general.commands.positionHold')}>
-        <IconButton
-          disabled={isSelectionEmpty}
-          size={iconSize}
-          onClick={holdPosition}
-        >
-          <PositionHold fontSize={fontSize} />
-        </IconButton>
-      </Tooltip>
+      {/* When these reach more than one drone (header broadcast on, or
+          several drones selected) they take a second click on the same
+          button */}
+      <TwoClickIconButton
+        armedLabel={armedLabel(
+          t('largeControlButtonGroup.holdAll'),
+          t('general.commands.positionHold')
+        )}
+        disabled={isSelectionEmpty}
+        icon={<PositionHold fontSize={fontSize} />}
+        label={t('general.commands.positionHold')}
+        size={iconSize}
+        twoClick={needsTwoClicks}
+        onConfirm={(confirmedInPlace) => holdPosition({ confirmedInPlace })}
+      />
 
-      <Tooltip content={t('general.commands.returnToHome')}>
-        <IconButton
-          disabled={isSelectionEmpty}
-          size={iconSize}
-          onClick={returnToHome}
-        >
-          <Home fontSize={fontSize} />
-        </IconButton>
-      </Tooltip>
+      <TwoClickIconButton
+        armedLabel={armedLabel(
+          t('largeControlButtonGroup.RTHAll'),
+          t('general.commands.returnToHome')
+        )}
+        disabled={isSelectionEmpty}
+        icon={<Home fontSize={fontSize} />}
+        label={t('general.commands.returnToHome')}
+        size={iconSize}
+        twoClick={needsTwoClicks}
+        onConfirm={(confirmedInPlace) => returnToHome({ confirmedInPlace })}
+      />
 
-      <Tooltip content={t('general.commands.land')}>
-        <IconButton disabled={isSelectionEmpty} size={iconSize} onClick={land}>
-          <FlightLand fontSize={fontSize} />
-        </IconButton>
-      </Tooltip>
+      <TwoClickIconButton
+        armedLabel={armedLabel(
+          t('largeControlButtonGroup.landAll'),
+          t('general.commands.land')
+        )}
+        disabled={isSelectionEmpty}
+        icon={<FlightLand fontSize={fontSize} />}
+        label={t('general.commands.land')}
+        size={iconSize}
+        twoClick={needsTwoClicks}
+        onConfirm={(confirmedInPlace) => land({ confirmedInPlace })}
+      />
 
       {!hideSeparators && <ToolbarDivider orientation='vertical' />}
 
@@ -239,18 +269,25 @@ const UAVOperationsButtonGroup = ({
         </IconButton>
       </Tooltip>
 
-      <Tooltip content={t('general.commands.powerOff')}>
-        <IconButton
-          disabled={isSelectionEmpty}
-          size={iconSize}
-          onClick={shutdown}
-        >
+      <TwoClickIconButton
+        armedLabel={armedLabel(
+          t('largeControlButtonGroup.stopMotorsAll'),
+          t('general.commands.stopMotors')
+        )}
+        armedWarning={t('droneCommand.warning.stopMotors')}
+        disabled={isSelectionEmpty}
+        icon={
           <PowerSettingsNew
             htmlColor={isSelectionEmpty ? undefined : Colors.error}
             fontSize={fontSize}
           />
-        </IconButton>
-      </Tooltip>
+        }
+        label={t('general.commands.stopMotors')}
+        minGapMs={TWO_CLICK_MIN_GAP_STOP_MOTORS_MS}
+        size={iconSize}
+        twoClick={needsTwoClicks}
+        onConfirm={(confirmedInPlace) => shutdown({ confirmedInPlace })}
+      />
 
       {size !== 'small' && (
         <>

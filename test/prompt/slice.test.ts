@@ -30,4 +30,25 @@ describe('prompt dialog', () => {
       submitButtonLabel: undefined,
     });
   });
+
+  test('a confirmation that focuses Cancel does not make the next one do so', () => {
+    let state = reducer(
+      undefined,
+      _showPromptDialog({
+        type: PromptDialogType.CONFIRMATION,
+        message: 'Return to home?',
+        autoFocusButton: 'cancel',
+      })
+    );
+    expect(state.autoFocusButton).toBe('cancel');
+
+    state = reducer(
+      state,
+      _showPromptDialog({
+        type: PromptDialogType.CONFIRMATION,
+        message: 'Unlock the anchors?',
+      })
+    );
+    expect(state.autoFocusButton).toBeUndefined();
+  });
 });

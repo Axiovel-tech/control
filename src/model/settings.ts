@@ -52,31 +52,3 @@ export const describeBatteryDisplayStyle = (
   const description = batteryDisplayStyleDescriptions[style] || 'Unknown style';
   return t ? t(`batteryDisplayStyle.${style}`, description) : description;
 };
-
-/**
- * Enum that describes when we will be asking for user confirmation before
- * performing certain UAV operations.
- */
-export enum UAVOperationConfirmationStyle {
-  NEVER = 'never',
-  ONLY_MULTIPLE = 'onlyMultiple',
-  ALWAYS = 'always',
-}
-
-const uavOperationConfirmationStyleDescriptions = {
-  [UAVOperationConfirmationStyle.NEVER]: 'Never ask for confirmation',
-  [UAVOperationConfirmationStyle.ONLY_MULTIPLE]:
-    'Confirm when the operation may affect multiple UAVs',
-  [UAVOperationConfirmationStyle.ALWAYS]: 'Always ask for confirmation',
-};
-
-export const describeUAVOperationConfirmationStyle = (
-  style: UAVOperationConfirmationStyle,
-  t: TranslateFn | undefined = undefined
-): string => {
-  const description =
-    uavOperationConfirmationStyleDescriptions[style] || 'Unknown style';
-  return t
-    ? t(`uavOperationConfirmationStyle.${style}`, description)
-    : description;
-};

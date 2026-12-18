@@ -15,11 +15,7 @@ import {
   LIPO_FULL_CHARGE_VOLTAGE,
   LIPO_LOW_VOLTAGE_THRESHOLD,
 } from '~/model/constants';
-import {
-  BatteryDisplayStyle,
-  CoordinateFormat,
-  UAVOperationConfirmationStyle,
-} from '~/model/settings';
+import { BatteryDisplayStyle, CoordinateFormat } from '~/model/settings';
 import { UAVSortKey } from '~/model/sorting';
 import { isRunningOnTouch } from '~/utils/platform';
 import { noPayload } from '~/utils/redux';
@@ -82,7 +78,6 @@ const initialState: SettingsSliceState = {
     lowVoltageThreshold: LIPO_LOW_VOLTAGE_THRESHOLD,
     criticalVoltageThreshold: LIPO_CRITICAL_VOLTAGE_THRESHOLD,
     preferredBatteryDisplayStyle: BatteryDisplayStyle.VOLTAGE,
-    uavOperationConfirmationStyle: UAVOperationConfirmationStyle.NEVER,
     maxUploadConcurrency: 8,
     minIndoorTakeoffSpacing: 200,
     minOutdoorTakeoffSpacing: 400,
