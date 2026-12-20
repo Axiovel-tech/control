@@ -1,7 +1,10 @@
 import { describe, expect, test } from '@jest/globals';
 
 import { Status } from '~/components/semantics';
-import { describeAnchorBadges } from '~/features/rtls/anchor-utils';
+import {
+  type AnchorNamer,
+  describeAnchorBadges,
+} from '~/features/rtls/anchor-utils';
 import {
   buildRtlsStatsMap,
   mapRtlsAnchors,
@@ -85,7 +88,6 @@ describe('X-RTLS-STATS once the anchors own the geometry', () => {
       surveyId: 12,
       anchorsUsed: 4,
       anchorsExcluded: 2,
-      surveyDriftM: 0.0312,
       anchorTable: [
         { row: 0, mac: 2, state: 'in-use', systemId: 202 },
         { row: 1, mac: 1, state: 'in-use', systemId: 201 },
@@ -128,11 +130,14 @@ describe('X-RTLS-STATS once the anchors own the geometry', () => {
   });
 });
 
+/** Names an initiator by its MAC as a slot, as the site list would. */
+const nameOf: AnchorNamer = ({ mac }) => `A${mac}`;
+
 describe('the range check on an anchor row', () => {
   const stats = buildRtlsStatsMap(STATS.stats);
 
   test('a badge while the range is past the bound', () => {
-    const badges = describeAnchorBadges(stats['202']);
+    const badges = describeAnchorBadges(stats['202'], nameOf);
     expect(badges.map(({ id }) => id)).toEqual(['rangeDeviation']);
     expect(badges[0]).toEqual({
       id: 'rangeDeviation',
@@ -141,18 +146,18 @@ describe('the range check on an anchor row', () => {
       tooltip: { key: 'rtlsAnchor.badgeTooltip.rangeDeviation' },
     });
     expect(
-      describeAnchorBadges({ id: '1', rangeDeviationM: 0.093 })[0].text
+      describeAnchorBadges({ id: '1', rangeDeviationM: 0.093 }, nameOf)[0].text
     ).toEqual({ key: 'rtlsAnchor.badge.rangeFarther', values: { cm: 9 } });
   });
 
   test('none within the bound, and none without a reading', () => {
-    expect(describeAnchorBadges(stats['204'])).toEqual([]);
-    expect(describeAnchorBadges(stats['201'])).toEqual([]);
+    expect(describeAnchorBadges(stats['204'], nameOf)).toEqual([]);
+    expect(describeAnchorBadges(stats['201'], nameOf)).toEqual([]);
   });
 
   test('a range past the danger bound is a danger badge', () => {
     const badge = (rangeDeviationM: number) =>
-      describeAnchorBadges({ id: '1', rangeDeviationM })[0];
+      describeAnchorBadges({ id: '1', rangeDeviationM }, nameOf)[0];
     expect(badge(0.2).status).toBe(Status.WARNING);
     expect(badge(-0.2001)).toMatchObject({
       id: 'rangeDeviation',
@@ -163,22 +168,28 @@ describe('the range check on an anchor row', () => {
   });
 
   test.each([
-    [undefined, -0.25, 'rangeCloser'],
-    [0.1, -0.25, 'rangeCloser'],
-    [0.25, -0.1, 'rangeFarther'],
+    [-0.25, 'rangeCloserTo'],
+    [0.25, 'rangeFartherTo'],
   ] as const)(
-    'grades both ranges (%s, %s) once',
-    (rangeDeviationM, rangeDeviation2M, direction) => {
+    'one badge (%s) names the initiator of the worst link',
+    (rangeDeviationM, direction) => {
       const reading = buildRtlsStatsMap({
-        '202': { rangeDeviationM, rangeDeviation2M, batteryWarning: true },
+        '202': {
+          rangeDeviationM,
+          rangeDeviationInitiatorMac: 3,
+          batteryWarning: true,
+        },
       })['202'];
-      const badges = describeAnchorBadges(reading).filter(
+      const badges = describeAnchorBadges(reading, nameOf).filter(
         ({ id }) => id === 'rangeDeviation'
       );
       expect(badges).toHaveLength(1);
       expect(badges[0]).toMatchObject({
         status: Status.ERROR,
-        text: { key: `rtlsAnchor.badge.${direction}`, values: { cm: 25 } },
+        text: {
+          key: `rtlsAnchor.badge.${direction}`,
+          values: { cm: 25, anchor: 'A3' },
+        },
       });
       expect(getAnchorHealth({ online: true }, reading)).toBe(RtlsHealth.ERROR);
     }

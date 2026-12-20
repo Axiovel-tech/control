@@ -328,9 +328,8 @@ export function mapRtlsDeviceStats(
     anchorTable: Array.isArray(raw.anchorTable)
       ? mapAnchorTable(raw.anchorTable)
       : undefined,
-    surveyDriftM: toNumber(raw.surveyDriftM),
     rangeDeviationM: toNumber(raw.rangeDeviationM),
-    rangeDeviation2M: toNumber(raw.rangeDeviation2M),
+    rangeDeviationInitiatorMac: toNumber(raw.rangeDeviationInitiatorMac),
     uwbRssiDbm: toNumber(raw.uwbRssiDbm),
     nlosMask: toNumber(raw.nlosMask),
     outvotedMask: toNumber(raw.outvotedMask),

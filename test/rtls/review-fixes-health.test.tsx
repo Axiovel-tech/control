@@ -57,7 +57,10 @@ jest.mock('@mui/material/Dialog', () => ({
 }));
 
 import { Status } from '~/components/semantics';
-import { describeAnchorBadges } from '~/features/rtls/anchor-utils';
+import {
+  type AnchorNamer,
+  describeAnchorBadges,
+} from '~/features/rtls/anchor-utils';
 import {
   describeFleetHealth,
   type FleetHealthMetric,
@@ -249,7 +252,7 @@ describe('3. a tag is positioned on four anchors, or on three planar ones', () =
     ).toMatchObject({ status: Status.SUCCESS });
   });
 
-  test('pre-show health: "Anchor set" is red and the drift is not graded', () => {
+  test('pre-show health: "Anchor set" is red', () => {
     expect(metric(using(3), 'anchorSet')).toEqual({
       id: 'anchorSet',
       status: Status.ERROR,
@@ -258,24 +261,19 @@ describe('3. a tag is positioned on four anchors, or on three planar ones', () =
         values: { count: 3 },
       },
     });
-    expect(metric(using(3), 'surveyDrift').status).toBe(Status.OFF);
     expect(summarizeFleetHealth([using(3)], CELL).status).toBe(Status.ERROR);
 
     expect(metric(using(3), 'anchorSet', PLANAR).status).toBe(Status.SUCCESS);
-    expect(metric(using(3), 'surveyDrift', PLANAR).status).toBe(Status.SUCCESS);
     expect(summarizeFleetHealth([using(3)], PLANAR).status).not.toBe(
       Status.ERROR
     );
   });
 
-  test('the survey line keeps the facts and claims no drift', () => {
-    const line = describeTagSurvey(using(3), nameOf, CELL);
-    expect(line?.following).toEqual({
+  test('the survey line keeps the facts', () => {
+    expect(describeTagSurvey(using(3), nameOf)?.following).toEqual({
       key: 'rtlsSurveyHealth.line.following',
       values: { id: 12, count: 3 },
     });
-    expect(line?.drift).toBeUndefined();
-    expect(describeTagSurvey(using(3), nameOf, PLANAR)?.drift).toBeDefined();
   });
 
   test('on the panel the header, the row and the health line agree', () => {
@@ -447,6 +445,7 @@ describe("11. an anchor's range check on the value as the anchor reported it", (
     buildRtlsStatsMap({
       '202': { powerState: 'operating', rangingRateHz: 83, rangeDeviationM },
     })['202'];
+  const nameOf: AnchorNamer = ({ mac }) => `A${mac}`;
   /** Echoes the key with its values, as the views' mocked `t` does. */
   const t = ((key: string, values?: Record<string, unknown>): string =>
     values === undefined
@@ -470,26 +469,29 @@ describe("11. an anchor's range check on the value as the anchor reported it", (
     );
   });
 
-  test('the second range is visible without a primary reading', () => {
+  test('the survey line names the initiator of the reading', () => {
     const lines = describeAnchorDetailLines(
       t,
-      { id: '201', rangeDeviation2M: -0.251 },
-      undefined
+      { id: '201', rangeDeviationM: -0.251, rangeDeviationInitiatorMac: 2 },
+      undefined,
+      nameOf
     );
     expect(lines.find(({ key }) => key === 'survey')?.value).toBe(
-      'rtlsAnchor.value.rangeDeviation2(cm=-25.1)'
+      'rtlsAnchor.value.rangeDeviationTo(anchor=A2,cm=-25.1)'
     );
   });
 
   test('the badge shows whole centimetres', () => {
-    expect(describeAnchorBadges(reading(0.08004))[0].text).toEqual({
+    expect(describeAnchorBadges(reading(0.08004), nameOf)[0].text).toEqual({
       key: 'rtlsAnchor.badge.rangeFarther',
       values: { cm: 8 },
     });
-    expect(describeAnchorBadges(reading(-0.123456789))[0].text).toEqual({
-      key: 'rtlsAnchor.badge.rangeCloser',
-      values: { cm: 12 },
-    });
+    expect(describeAnchorBadges(reading(-0.123456789), nameOf)[0].text).toEqual(
+      {
+        key: 'rtlsAnchor.badge.rangeCloser',
+        values: { cm: 12 },
+      }
+    );
   });
 
   test('the detail line shows one decimal: no long float reaches the screen', () => {
@@ -497,7 +499,8 @@ describe("11. an anchor's range check on the value as the anchor reported it", (
       const found = describeAnchorDetailLines(
         t,
         reading(rangeDeviationM),
-        undefined
+        undefined,
+        nameOf
       ).find(({ key }) => key === 'survey');
       return typeof found?.value === 'string' ? found.value : undefined;
     };

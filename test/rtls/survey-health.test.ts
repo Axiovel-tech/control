@@ -313,8 +313,8 @@ describe("the anchors of a tag's table", () => {
 });
 
 describe("a tag's survey line", () => {
-  test('the survey, the anchors used, who is out and why, and the drift', () => {
-    expect(describeTagSurvey(stats['42'], nameOf, CELL)).toEqual({
+  test('the survey, the anchors used, and who is out and why', () => {
+    expect(describeTagSurvey(stats['42'], nameOf)).toEqual({
       following: {
         key: 'rtlsSurveyHealth.line.following',
         values: { id: 12, count: 4 },
@@ -324,15 +324,13 @@ describe("a tag's survey line", () => {
         { anchor: 'A3', why: { key: 'rtlsSurveyHealth.why.otherSurvey' } },
       ],
       unnamed: undefined,
-      drift: { key: 'rtlsSurveyHealth.line.drift', values: { drift: '3.1' } },
     });
   });
 
   test('anchors counted out before the table names them are counted', () => {
     const line = describeTagSurvey(
       buildRtlsStatsMap(STATS_TAG_NO_SURVEY.stats)['42'],
-      nameOf,
-      CELL
+      nameOf
     );
     expect(line).toMatchObject({
       following: { key: 'rtlsSurveyHealth.line.none' },
@@ -342,12 +340,10 @@ describe("a tag's survey line", () => {
       ],
       unnamed: { key: 'rtlsSurveyHealth.line.unnamed', values: { count: 2 } },
     });
-    // no drift is claimed for a tag that positions on nothing
-    expect(line?.drift).toBeUndefined();
   });
 
   test('none while the tag reports no table', () => {
-    expect(describeTagSurvey({ id: '1', solveRateHz: 80 }, nameOf, CELL)).toBe(
+    expect(describeTagSurvey({ id: '1', solveRateHz: 80 }, nameOf)).toBe(
       undefined
     );
   });

@@ -31,14 +31,13 @@ const metric = (
   ).find((entry) => entry.id === id)!; // non-null: every metric is listed
 
 describe('the pre-show health metrics', () => {
-  test('eight of them: the two of the survey join the six', () => {
+  test('seven of them: the anchor set joins the six', () => {
     expect(
       describeFleetHealth(tag, undefined, CELL).map(({ id }) => id)
     ).toEqual([
       'imuTemperature',
       'uwbRssi',
       'anchorSet',
-      'surveyDrift',
       'nlosAnchors',
       'outvotedAnchors',
       'residual',
@@ -77,36 +76,6 @@ describe('"Anchor set"', () => {
 
   test('unknown while the firmware reports no table', () => {
     expect(metric({ id: '1', solveRateHz: 80 }, 'anchorSet').status).toBe(
-      Status.OFF
-    );
-  });
-});
-
-describe('"Survey drift"', () => {
-  const drift = (surveyDriftM: number): Status =>
-    metric({ ...tag, surveyDriftM }, 'surveyDrift').status;
-
-  test('green under 5 cm, yellow to 10 cm, red above', () => {
-    expect(drift(0)).toBe(Status.SUCCESS);
-    expect(drift(0.049)).toBe(Status.SUCCESS);
-    expect(drift(0.05)).toBe(Status.WARNING);
-    expect(drift(0.1)).toBe(Status.WARNING);
-    expect(drift(0.101)).toBe(Status.ERROR);
-  });
-
-  test('in centimetres', () => {
-    expect(metric(tag, 'surveyDrift').text).toEqual({
-      key: 'rtlsFleetHealth.value.surveyDrift',
-      values: { drift: '3.1' },
-    });
-  });
-
-  test('unknown for a tag that positions on nothing', () => {
-    expect(
-      metric(buildRtlsStatsMap(STATS_TAG_NO_SURVEY.stats)['42'], 'surveyDrift')
-        .status
-    ).toBe(Status.OFF);
-    expect(metric({ id: '1', solveRateHz: 80 }, 'surveyDrift').status).toBe(
       Status.OFF
     );
   });

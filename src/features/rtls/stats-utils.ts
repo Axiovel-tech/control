@@ -199,7 +199,7 @@ export function isAnchorResting(
 }
 
 /**
- * An anchor warns while its live range to either initiator is farther than this
+ * An anchor warns while its live range to any initiator is farther than this
  * from the one its survey measured, metres, either sign. The firmware's own
  * bound (rtls-link-zephyr `docs/reference/anchor-health.md`, "Range check"),
  * which its ring shows and the server's Verify rule `anchors` applies.
@@ -212,27 +212,13 @@ export const RANGE_DEVIATION_WARNING_M = 0.08;
  */
 export const RANGE_DEVIATION_DANGER_M = 0.2;
 
-/** Keep the sign of the largest available deviation for the anchor badge. */
-export function worstRangeDeviation(
-  stats: RtlsDeviceStats | undefined
-): number | undefined {
-  const first = stats?.rangeDeviationM;
-  const second = stats?.rangeDeviation2M;
-  if (first === undefined) {
-    return second;
-  }
-  return second !== undefined && Math.abs(second) > Math.abs(first)
-    ? second
-    : first;
-}
-
 /**
  * Whether a reading is beyond a bound as the firmware compares them, in
  * float32: its 0.2F arrives as 0.2000000030, beyond 0.2 in doubles while its
  * ring shows a warning.
  */
 const beyond = (stats: RtlsDeviceStats | undefined, bound: number): boolean => {
-  const deviation = worstRangeDeviation(stats);
+  const deviation = stats?.rangeDeviationM;
   return (
     deviation !== undefined &&
     Math.fround(Math.abs(deviation)) > Math.fround(bound)

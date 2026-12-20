@@ -511,13 +511,15 @@
       "radioRestarts_one": "{{count}} radio restart",
       "radioRestarts_other": "{{count}} radio restarts",
       "rangeCloser": "{{cm}} cm closer",
+      "rangeCloserTo": "{{cm}} cm closer to {{anchor}}",
       "rangeFarther": "{{cm}} cm farther",
+      "rangeFartherTo": "{{cm}} cm farther from {{anchor}}",
       "uwbHardware": "UWB hardware failure",
       "uwbRefused": "UWB start refused"
     },
     "badgeTooltip": {
       "radioRestarts": "Since boot, after a fault or silence",
-      "rangeDeviation": "The range to an initiator differs from the surveyed distance. The badge shows the largest difference. Survey the cell again."
+      "rangeDeviation": "The range to an initiator differs from the surveyed distance. The badge shows the largest difference over all initiators. Survey the cell again."
     },
     "chargeBlock": {
       "charger": "charger not ready",
@@ -547,13 +549,13 @@
       "charging": "Charging",
       "ethernet": "Ethernet",
       "input": "Power input",
-      "peer": "TWR peer {{mac}}",
+      "link": "Range to {{anchor}}",
       "survey": "Survey",
       "uwb": "UWB",
       "wifi": "Wi-Fi"
     },
     "header": {
-      "initiator": "A0",
+      "initiators": "Initiators",
       "rate": "Ranging"
     },
     "input": {
@@ -615,8 +617,9 @@
       "boots": "{{boots}} · reset cause: {{- cause}}",
       "ethernetDown": "link down · {{drops}} drops",
       "ethernetUp": "link up · {{drops}} drops",
+      "linkDeviation": "{{cm}} cm from surveyed",
       "rangeDeviation": "range {{cm}} cm from surveyed",
-      "rangeDeviation2": "range to B {{cm}} cm from surveyed",
+      "rangeDeviationTo": "range to {{anchor}} {{cm}} cm from surveyed",
       "restarts": "{{- status}} · {{restarts}} radio restarts",
       "samples_one": "{{count}} sample",
       "samples_other": "{{count}} samples",
@@ -707,7 +710,6 @@
       "nlosAnchors": "NLOS anchors",
       "outvotedAnchors": "Outvoted anchors",
       "residual": "Fit residual",
-      "surveyDrift": "Survey drift",
       "uwbRssi": "UWB signal",
       "wifi": "WiFi"
     },
@@ -722,7 +724,7 @@
       "none": "health: no data"
     },
     "tooltip": {
-      "summary": "Pre-show health of the drones: IMU temperature, UWB signal, the anchors each tag positions on and its drift from their survey, NLOS and outvoted anchors, fit residual and WiFi. Informative only; nothing is blocked. Click to see each drone."
+      "summary": "Pre-show health of the drones: IMU temperature, UWB signal, the anchors each tag positions on, NLOS and outvoted anchors, fit residual and WiFi. Informative only; nothing is blocked. Click to see each drone."
     },
     "value": {
       "anchors": "{{anchors}}",
@@ -733,7 +735,6 @@
       "noSurvey": "no survey in use",
       "otherSurvey": "survey {{id}}, not the cell's",
       "residual": "{{residual}} cm",
-      "surveyDrift": "{{drift}} cm",
       "tooFewAnchors_one": "{{count}} anchor used, too few",
       "tooFewAnchors_other": "{{count}} anchors used, too few",
       "unknown": "—",
@@ -817,19 +818,19 @@
     },
     "elevation": {
       "caption": "Looking from the bottom edge of the map. Heights are relative to the origin group.",
-      "title": "Side view · anchor heights",
       "group": "{{group}} {{height}} m",
-      "height": "{{height}} m"
+      "height": "{{height}} m",
+      "title": "Side view · anchor heights"
     },
     "gate": {
       "acknowledge": "I reviewed the warnings",
-      "lowShare": "{{receiver}} got {{percent}}% valid ranges from {{source}}",
-      "warnings_one": "{{count}} survey warning",
-      "warnings_other": "{{count}} survey warnings",
       "blocked": "Survey again or fix the sketch:",
       "clear": "No blocks, no warnings: the fit can be committed.",
       "entry": "{{anchor}}: {{- detail}}",
-      "pairEntry": "{{a}} – {{b}}: {{- detail}}"
+      "lowShare": "{{receiver}} got {{percent}}% valid ranges from {{source}}",
+      "pairEntry": "{{a}} – {{b}}: {{- detail}}",
+      "warnings_one": "{{count}} survey warning",
+      "warnings_other": "{{count}} survey warnings"
     },
     "group": {
       "add": "Add group",
@@ -852,10 +853,10 @@
       "groupFixed": "The boxes show the anchors that were measured: a refit and a commit are of those. A new survey takes the anchors that are operating then.",
       "groupMeans": "about the same height",
       "include": "Survey this anchor",
-      "title": "Anchor setup",
       "leftOut": "Operating: include it, or put it to sleep",
       "origin": "Origin",
       "originMeans": "the point (0, 0), height 0",
+      "title": "Anchor setup",
       "xAxis": "+x (y = 0)",
       "xAxisMeans": "direction of the X axis"
     },
@@ -878,20 +879,20 @@
     "pair": "{{a}} – {{b}}",
     "plan": {
       "caption": "Drag the sketch markers. Dots mark the lowest group and rings mark higher groups.",
-      "overlay": "Overlay",
-      "measured": "Measured",
-      "planned": "Planned",
       "map": "Top view in metres",
-      "overlayHint": "Drag circles to edit the sketch. Diamonds show measured positions.",
+      "measured": "Measured",
       "measuredHint": "Measured positions in metres. Filled diamonds are low and outlines are higher.",
-      "plannedHint": "Planned positions in metres. Dots are low and rings are higher.",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out",
-      "reset": "Fit all anchors",
       "moved": "{{anchor}} moved {{cm}} cm",
       "origin": "(0, 0)",
+      "overlay": "Overlay",
+      "overlayHint": "Drag circles to edit the sketch. Diamonds show measured positions.",
+      "planned": "Planned",
+      "plannedHint": "Planned positions in metres. Dots are low and rings are higher.",
+      "reset": "Fit all anchors",
       "x": "x",
-      "y": "y"
+      "y": "y",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
     },
     "problem": {
       "drawApart": "Draw the origin and the +x anchor apart",
@@ -904,7 +905,11 @@
       "tooMany": "A survey takes at most eight anchors"
     },
     "profile": {
+      "aligned": "These distances compare the shapes after rotation and translation. Check the dimensions and anchor IDs against the loaded plan.",
       "clear": "Clear geometry",
+      "deviations_one": "Plan mismatch · {{count}} anchor · {{anchor}} off by {{worst}}",
+      "deviations_other": "Plan mismatch · {{count}} anchors · Largest gap {{worst}} at {{anchor}}",
+      "frameOffsets": "The table uses the survey origin and axes. Arrows point from planned to measured positions.",
       "height": "Δ height (m)",
       "horizontal": "Δ horizontal (m)",
       "initiators": "Planned initiators · {{anchors}}",
@@ -928,21 +933,17 @@
         "yPositive": "{{anchor}} is not on the +y side of the frame: is the plan mirrored?"
       },
       "load": "Load geometry",
-      "aligned": "These distances compare the shapes after rotation and translation. Check the dimensions and anchor IDs against the loaded plan.",
-      "deviations_one": "Plan mismatch · {{count}} anchor · {{anchor}} off by {{worst}}",
-      "deviations_other": "Plan mismatch · {{count}} anchors · Largest gap {{worst}} at {{anchor}}",
-      "frameOffsets": "The table uses the survey origin and axes. Arrows point from planned to measured positions.",
       "misplaced": "{{anchor}} · {{distance}} after alignment",
       "missing_one": "{{anchors}} not online",
       "missing_other": "{{anchors}} not online",
       "offsetsUnknown": "The measured frame uses an anchor outside this geometry. Only the shape is compared.",
       "prefill": "Replaces the survey sketch only. No settings are sent to devices.",
       "recent": "Recent",
-      "stackMeasured": "Measured pairs · {{pairs}}",
-      "stackPlanned": "Planned pairs · {{pairs}}",
-      "stackPair": "{{low}} + {{high}}",
       "shape": "Shape error after alignment · RMS {{rms}} · Worst {{worst}} ({{anchor}})",
       "skipped": "skipped",
+      "stackMeasured": "Measured pairs · {{pairs}}",
+      "stackPair": "{{low}} + {{high}}",
+      "stackPlanned": "Planned pairs · {{pairs}}",
       "summary": "{{count}} anchors · Origin {{origin}} · +X {{axis}}",
       "swapped": "{{a}} and {{b}} look swapped",
       "swappedRow": "swapped",
@@ -1020,7 +1021,6 @@
       "out_other": "Survey {{id}} · {{count}} anchors · {{out}} out"
     },
     "line": {
-      "drift": "drift {{drift}} cm",
       "excluded": "leaves out {{- anchors}}",
       "excludedAnchor": "{{anchor}} ({{why}})",
       "following_one": "survey {{id}} · {{count}} anchor used",

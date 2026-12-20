@@ -200,17 +200,13 @@ export type RtlsDeviceStats = {
    */
   anchorTable?: RtlsAnchorTableEntry[];
   /**
-   * Largest gap between a live initiator range and the distance between the
-   * advertised positions, metres (`sdrift`).
-   */
-  surveyDriftM?: number;
-  /**
-   * An anchor's live range to its initiator minus the one its survey
-   * measured, metres, signed (`rdev`); absent while it has no reading.
+   * An anchor's worst link to an initiator: its live range there minus the
+   * one its survey measured, metres, signed (`rdev`); absent while it has no
+   * reading.
    */
   rangeDeviationM?: number;
-  /** Signed range deviation to the second initiator, metres (`rdev2`). */
-  rangeDeviation2M?: number;
+  /** The UWB MAC of the initiator `rangeDeviationM` is against (`rdevmac`). */
+  rangeDeviationInitiatorMac?: number;
   /** The weakest anchor's mean UWB RSSI over the tag's last report, dBm. */
   uwbRssiDbm?: number;
   /** Rows the chip flagged NLOS on most measurements of the tag's last report. */

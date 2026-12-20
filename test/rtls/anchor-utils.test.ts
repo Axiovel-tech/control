@@ -2,12 +2,14 @@ import { describe, expect, test } from '@jest/globals';
 
 import { Status } from '~/components/semantics';
 import {
+  type AnchorNamer,
   describeAnchorBadges,
   describeAnchorState,
+  describeInitiatorLinks,
   describeLastSeen,
   describeResetCause,
   findInitiatorPeer,
-  formatInitiatorDistance,
+  formatPeerDistance,
   getAnchorSlot,
   getInitiatorEvidenceById,
   getInitiatorMacs,
@@ -42,6 +44,9 @@ const siteAnchors: RtlsAnchor[] = [
   },
 ];
 
+const nameOf: AnchorNamer = ({ mac }) =>
+  ({ 0x10: 'A0', 0x11: 'A1', 0x12: 'A2', 0x1a: 'A10' })[mac] ?? `#${mac}`;
+
 describe('getAnchorSlot', () => {
   test('takes the slot from the configured anchor table first', () => {
     expect(getAnchorSlot(device({ name: 'RTLS anchor A5' }), siteAnchors)).toBe(
@@ -61,7 +66,7 @@ describe('getAnchorSlot', () => {
   });
 });
 
-describe('A0 distance of a responder', () => {
+describe('the A0 distance of a responder', () => {
   const macs = getInitiatorMacs(siteAnchors);
 
   test('picks the row towards the initiator', () => {
@@ -72,23 +77,21 @@ describe('A0 distance of a responder', () => {
       ],
       macs
     );
-    expect(formatInitiatorDistance(peer)).toBe('14.10 m ±2 cm');
+    expect(formatPeerDistance(peer)).toBe('14.10 m ±2 cm');
   });
 
   test('uses the only row when the initiator MAC is not configured', () => {
     expect(
-      formatInitiatorDistance(
+      formatPeerDistance(
         findInitiatorPeer([{ peerMac: 0x20, distanceM: 9.5 }], new Set())
       )
     ).toBe('9.50 m');
   });
 
   test('a dash without a usable row', () => {
-    expect(formatInitiatorDistance(findInitiatorPeer(undefined, macs))).toBe(
-      '—'
-    );
+    expect(formatPeerDistance(findInitiatorPeer(undefined, macs))).toBe('—');
     expect(
-      formatInitiatorDistance(
+      formatPeerDistance(
         findInitiatorPeer(
           [
             { peerMac: 0x21, distanceM: 1 },
@@ -98,6 +101,44 @@ describe('A0 distance of a responder', () => {
         )
       )
     ).toBe('—');
+  });
+});
+
+describe("an anchor's links to the initiators", () => {
+  test('one per peer, in slot order', () => {
+    const links = describeInitiatorLinks(
+      [
+        { peerMac: 0x1a, distanceM: 4 },
+        { peerMac: 0x12, distanceM: 3 },
+        { peerMac: 0x10, distanceM: 1 },
+        { distanceM: 9 },
+      ],
+      undefined,
+      nameOf
+    );
+    expect(links.map(({ name }) => name)).toEqual(['A0', 'A2', 'A10']);
+    expect(links.every(({ deviationM }) => deviationM === undefined)).toBe(
+      true
+    );
+  });
+
+  test('the range check reading sits on the link it is against', () => {
+    const links = describeInitiatorLinks(
+      [
+        { peerMac: 0x10, distanceM: 1 },
+        { peerMac: 0x11, distanceM: 2 },
+      ],
+      stats({ rangeDeviationM: -0.12, rangeDeviationInitiatorMac: 0x11 }),
+      nameOf
+    );
+    expect(links.map(({ deviationM }) => deviationM)).toEqual([
+      undefined,
+      -0.12,
+    ]);
+  });
+
+  test('none without a TWR summary', () => {
+    expect(describeInitiatorLinks(undefined, stats(), nameOf)).toEqual([]);
   });
 });
 
@@ -195,7 +236,10 @@ describe('describeAnchorState', () => {
 describe('describeAnchorBadges', () => {
   test('none for a clean anchor', () => {
     expect(
-      describeAnchorBadges(stats({ powerState: 'operating', uwbStatus: 1 }))
+      describeAnchorBadges(
+        stats({ powerState: 'operating', uwbStatus: 1 }),
+        nameOf
+      )
     ).toEqual([]);
   });
 
@@ -207,7 +251,8 @@ describe('describeAnchorBadges', () => {
         uwbStatus: 3,
         radioRestarts: 2,
         ethernetDrops: 1,
-      })
+      }),
+      nameOf
     );
     expect(badges.map(({ id, status }) => [id, status])).toEqual([
       ['lowBattery', Status.ERROR],
@@ -221,14 +266,14 @@ describe('describeAnchorBadges', () => {
 
   test('radio restarts say what they count', () => {
     expect(
-      describeAnchorBadges(stats({ radioRestarts: 1 }))[0].tooltip?.key
+      describeAnchorBadges(stats({ radioRestarts: 1 }), nameOf)[0].tooltip?.key
     ).toBe('rtlsAnchor.badgeTooltip.radioRestarts');
   });
 
   test('names a UWB hardware failure apart from a refused configuration', () => {
-    expect(describeAnchorBadges(stats({ uwbStatus: 4 }))[0].text.key).toBe(
-      'rtlsAnchor.badge.uwbHardware'
-    );
+    expect(
+      describeAnchorBadges(stats({ uwbStatus: 4 }), nameOf)[0].text.key
+    ).toBe('rtlsAnchor.badge.uwbHardware');
   });
 });
 
@@ -358,7 +403,7 @@ describe('stale telemetry', () => {
 describe('battery warning', () => {
   test('a pack below its warning level is a warning badge', () => {
     expect(
-      describeAnchorBadges(stats({ batteryWarning: true })).map(
+      describeAnchorBadges(stats({ batteryWarning: true }), nameOf).map(
         ({ id, status }) => [id, status]
       )
     ).toEqual([['batteryWarning', Status.WARNING]]);
@@ -367,7 +412,8 @@ describe('battery warning', () => {
   test('the low-battery latch stays the one error badge', () => {
     expect(
       describeAnchorBadges(
-        stats({ batteryWarning: true, lowBattery: true })
+        stats({ batteryWarning: true, lowBattery: true }),
+        nameOf
       ).map(({ id }) => id)
     ).toEqual(['lowBattery']);
   });
