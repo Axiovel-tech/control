@@ -146,7 +146,6 @@ describe('C8. a tag is positioned only on the survey ID of the cell', () => {
     surveyId,
     anchorsUsed: 4,
     anchorsExcluded: 0,
-    surveyDriftM: 0.01,
   });
 
   test('four anchors of the cell survey: green in all three places', () => {
@@ -164,7 +163,7 @@ describe('C8. a tag is positioned only on the survey ID of the cell', () => {
     expect(health).toContain('StatusPill-status-error');
   });
 
-  test('"Anchor set" is red with the survey it follows; no drift is graded', () => {
+  test('"Anchor set" is red with the survey it follows', () => {
     const cell = { surveyId: 12, planar: false };
     const metrics = describeFleetHealth(
       { id: '42', ...onSurvey(11) },
@@ -179,9 +178,6 @@ describe('C8. a tag is positioned only on the survey ID of the cell', () => {
         values: { id: 11 },
       },
     });
-    expect(metrics.find(({ id }) => id === 'surveyDrift')?.status).toBe(
-      Status.OFF
-    );
   });
 
   test('nor is it while no anchor is on a survey', () => {
@@ -196,7 +192,6 @@ describe('C9. a tag that does not say how many anchors it leaves out is unknown'
     surveyId: 12,
     anchorsUsed: 4,
     anchorsExcluded: undefined,
-    surveyDriftM: 0.01,
   };
 
   test('neither the header nor the row chip is green', () => {
@@ -210,23 +205,19 @@ describe('C9. a tag that does not say how many anchors it leaves out is unknown'
     const stats = { id: '42', ...unsaid };
     expect(isTagPositioned(stats, cell)).toBeUndefined();
     const metrics = describeFleetHealth(stats, undefined, cell);
-    for (const id of ['anchorSet', 'surveyDrift']) {
-      expect(metrics.find((metric) => metric.id === id)?.status).toBe(
-        Status.OFF
-      );
-    }
+    expect(metrics.find((metric) => metric.id === 'anchorSet')?.status).toBe(
+      Status.OFF
+    );
   });
 
-  test('the survey line keeps the facts and claims no drift', () => {
+  test('the survey line keeps the facts', () => {
     const line = describeTagSurvey(
       { id: '42', ...unsaid },
-      tableAnchorNamer([]),
-      { surveyId: 12, planar: false }
+      tableAnchorNamer([])
     );
     expect(line?.following).toEqual({
       key: 'rtlsSurveyHealth.line.following',
       values: { id: 12, count: 4 },
     });
-    expect(line?.drift).toBeUndefined();
   });
 });

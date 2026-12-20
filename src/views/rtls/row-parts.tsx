@@ -11,17 +11,26 @@ import Typography from '@mui/material/Typography';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Tooltip } from '@skybrush/mui-components';
+import { StatusLight, Tooltip } from '@skybrush/mui-components';
+
+import { Status } from '~/components/semantics';
 
 import { describeLastSeen } from '~/features/rtls/anchor-utils';
 import { type RtlsDevice } from '~/features/rtls/types';
 
-/** A figure on a row's header line: its name, with the value below it. */
+/**
+ * A figure on a row's header line: its name, with the value below it. A
+ * figure out of bounds gets a dot in its status color beside its name.
+ */
 export const HeaderStat = ({
   label,
+  status,
+  testId,
   value,
 }: {
   label: string;
+  status?: Status;
+  testId?: string;
   value: string;
 }) => (
   <Box
@@ -36,9 +45,13 @@ export const HeaderStat = ({
     <Typography
       variant='caption'
       color='textSecondary'
-      sx={{ lineHeight: 1.2 }}
+      data-testid={testId}
+      sx={{ lineHeight: 1.2, display: 'flex', alignItems: 'center', gap: 0.5 }}
     >
       {label}
+      {(status === Status.WARNING || status === Status.ERROR) && (
+        <StatusLight inline size='small' status={status} />
+      )}
     </Typography>
     <Typography variant='body2' sx={{ lineHeight: 1.2 }}>
       {value}

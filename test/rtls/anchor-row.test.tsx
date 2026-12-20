@@ -16,6 +16,7 @@ jest.mock('react-i18next', () => ({
 }));
 
 import { Status } from '~/components/semantics';
+import { tableAnchorNamer } from '~/features/rtls/survey-health';
 import { type RtlsDevice, type RtlsDeviceStats } from '~/features/rtls/types';
 import DeviceStatsRow, { getRowStatus } from '~/views/rtls/DeviceStatsRow';
 
@@ -33,7 +34,10 @@ const responder: RtlsDevice = {
   online: true,
   role: 'anchor-responder',
   firmwareVersion: '1.4.0',
-  twr: [{ peerMac: 0x10, distanceM: 14.1, ageMs: 200, madM: 0.02 }],
+  twr: [
+    { peerMac: 0x12, distanceM: 9.3, ageMs: 150 },
+    { peerMac: 0x10, distanceM: 14.1, ageMs: 200, madM: 0.02 },
+  ],
 };
 
 const ranging: RtlsDeviceStats = {
@@ -46,6 +50,7 @@ const ranging: RtlsDeviceStats = {
   powerInput: 'poe',
   charging: 'cc',
   rangeDeviationM: 0.1,
+  rangeDeviationInitiatorMac: 0x12,
   radioRestarts: 2,
   bootCount: 4,
   resetCause: 0x10,
@@ -59,7 +64,10 @@ const render = (
       anchorSlot={3}
       device={responder}
       handlers={handlers}
-      initiatorMacs={new Set([0x10])}
+      nameTableAnchor={tableAnchorNamer([
+        { id: 'rtls::default::anchor_0', cell: 'default', index: 0, mac: 0x10 },
+        { id: 'rtls::default::anchor_2', cell: 'default', index: 2, mac: 0x12 },
+      ])}
       stats={ranging}
       onToggleExpanded={jest.fn()}
       {...props}
@@ -74,9 +82,21 @@ describe('anchor row header', () => {
     expect(markup).toContain('rtlsAnchor.state.ranging');
   });
 
-  test('shows the ranging rate and the A0 distance with its spread', () => {
+  test('shows the ranging rate and the distance to every initiator', () => {
     expect(markup).toContain('9.8 Hz');
+    expect(markup).toContain('data-testid="rtls-anchor-link-A0"');
     expect(markup).toContain('14.10 m ±2 cm');
+    expect(markup).toContain('data-testid="rtls-anchor-link-A2"');
+    expect(markup).toContain('9.30 m');
+    expect(markup.indexOf('rtls-anchor-link-A0')).toBeLessThan(
+      markup.indexOf('rtls-anchor-link-A2')
+    );
+  });
+
+  test('the range badge names the initiator it is against', () => {
+    expect(markup).toContain(
+      'rtlsAnchor.badge.rangeFartherTo(cm=10,anchor=A2)'
+    );
   });
 
   test('shows the battery percent, the input source and the warnings', () => {
@@ -95,7 +115,7 @@ describe('anchor row header', () => {
   test('keeps the details behind "show more"', () => {
     expect(markup).toContain('rtlsTagDetails.showMore');
     expect(markup).not.toContain('rtlsAnchor.detail.boots');
-    expect(markup).not.toContain('rtlsAnchor.detail.peer(mac=0x0010)');
+    expect(markup).not.toContain('rtlsAnchor.detail.link(anchor=A0)');
   });
 
   test('a voltage-only battery shows volts', () => {
@@ -110,13 +130,15 @@ describe('anchor row header', () => {
 describe('anchor row details', () => {
   const markup = render({ expanded: true });
 
-  test('hold the boots, reset cause, charging and peers', () => {
+  test('hold the boots, reset cause, charging and initiator links', () => {
     expect(markup).toContain('rtlsAnchor.detail.boots');
     expect(markup).toContain('boots=4');
     expect(markup).toContain('watchdog');
     expect(markup).toContain('rtlsAnchor.charging.cc');
-    expect(markup).toContain('rtlsAnchor.detail.peer(mac=0x0010)');
+    expect(markup).toContain('rtlsAnchor.detail.link(anchor=A0)');
     expect(markup).toContain('14.10 m ±2 cm · 200 ms');
+    expect(markup).toContain('rtlsAnchor.detail.link(anchor=A2)');
+    expect(markup).toContain('rtlsAnchor.value.linkDeviation(cm=10.0)');
     expect(markup).toContain('fw 1.4.0');
   });
 });
@@ -262,11 +284,12 @@ describe('a lost tag', () => {
 });
 
 describe('a responder that measures nothing', () => {
-  test('shows no A0 distance', () => {
+  test('shows no initiator distance', () => {
     const markup = render({
       stats: { ...ranging, rangingRateHz: 0 },
     });
     expect(markup).not.toContain('14.10 m');
+    expect(markup).toContain('data-testid="rtls-anchor-link-A0"');
   });
 });
 
