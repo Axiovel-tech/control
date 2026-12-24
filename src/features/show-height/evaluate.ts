@@ -46,7 +46,10 @@ export type HeightNotice =
   | { kind: 'noFloor'; level: 'warning'; reason: NoFloorReason }
   | { kind: 'commonOffset'; level: HeightNoticeLevel; offset: number }
   | { kind: 'lowClearance'; level: 'strong'; clearance: number }
+  | { kind: 'fewRead'; level: 'strong'; read: number; total: number }
+  | { kind: 'singleDrone'; level: 'warning' }
   | { kind: 'groupsDiffer'; level: 'warning'; difference: number }
+  | { kind: 'groupSpread'; level: 'warning'; pad: number; difference: number }
   | { kind: 'tiersDiffer'; level: 'warning' };
 
 /** A show height that is set and stays: drones are only checked against it. */
@@ -120,7 +123,56 @@ const commonOffsetNotice = (offset: number): HeightNotice => ({
   offset,
 });
 
-/** What the operator should know, the most serious first. */
+/**
+ * What the readings are worth as the height of the whole fleet; it does not
+ * matter once a height is set.
+ */
+const readingNotices = (
+  drones: readonly DroneHeight[],
+  total: number,
+  floor: number | undefined
+): HeightNotice[] => [
+  ...(drones.length * 2 < total
+    ? [
+        {
+          kind: 'fewRead',
+          level: 'strong',
+          read: drones.length,
+          total,
+        } as const,
+      ]
+    : []),
+  ...(drones.length === 1 && floor === undefined
+    ? [{ kind: 'singleDrone', level: 'warning' } as const]
+    : []),
+];
+
+/**
+ * The height group whose drones stand farthest apart. Those outside their
+ * margin do not count: they are named already.
+ */
+function groupSpreadNotices(
+  groups: readonly HeightGroup[],
+  drones: readonly DroneHeight[]
+): HeightNotice[] {
+  const [widest] = groups
+    .map(({ pad, uavIds }) => ({
+      pad,
+      difference: roundMm(
+        spread(
+          drones.flatMap(({ uavId, outside, offset }) =>
+            !outside && uavIds.includes(uavId) ? offset : []
+          )
+        )
+      ),
+    }))
+    .sort((a, b) => b.difference - a.difference);
+  return widest !== undefined && widest.difference > PAD_MARGIN_M
+    ? [{ kind: 'groupSpread', level: 'warning', ...widest }]
+    : [];
+}
+
+/** What the stage and the anchors are worth a word for. */
 function noticesOf(
   { floor, noFloor, tiersDiffer }: SurveyHeights,
   commonOffset: number,
@@ -151,11 +203,13 @@ function noticesOf(
   if (tiersDiffer) {
     notices.push({ kind: 'tiersDiffer', level: 'warning' });
   }
-  const levels: HeightNoticeLevel[] = ['strong', 'warning', 'info'];
-  return notices.sort(
-    (a, b) => levels.indexOf(a.level) - levels.indexOf(b.level)
-  );
+  return notices;
 }
+
+const LEVELS: HeightNoticeLevel[] = ['strong', 'warning', 'info'];
+
+const mostSeriousFirst = (notices: HeightNotice[]): HeightNotice[] =>
+  notices.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
 
 /** Whether the show height may only be set with an extra confirmation. */
 export const needsConfirmation = (notices: readonly HeightNotice[]): boolean =>
@@ -237,10 +291,16 @@ export function evaluateShowHeight({
     ...(floor === undefined ? {} : { floor: roundMm(floor) }),
     drones,
     unread: pads.flatMap((planned) => {
-      const missing = readings[planned.uavId]?.missing;
+      const reading = readings[planned.uavId];
+      // assigned since the heights were read
+      const missing = reading === undefined ? 'noHeight' : reading.missing;
       return missing === undefined ? [] : [{ ...planned, missing }];
     }),
     groups,
-    notices: noticesOf(survey, commonOffset, groups, lowest),
+    notices: mostSeriousFirst([
+      ...(held === undefined ? readingNotices(drones, pads.length, floor) : []),
+      ...noticesOf(survey, commonOffset, groups, lowest),
+      ...groupSpreadNotices(groups, drones),
+    ]),
   };
 }

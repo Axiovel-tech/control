@@ -1497,7 +1497,9 @@
       "tooHigh": "{{cm}} cm too high",
       "tooLow": "{{cm}} cm too low"
     },
+    "fewRead": "Only {{read}} of {{total}} drones were read. They set the height for the whole fleet.",
     "groupsDiffer": "The height groups differ by {{cm}} cm. Check the boxes.",
+    "groupSpread": "Drones on pads at {{pad}} m differ by {{cm}} cm in height. Check where they stand.",
     "lowClearance": "The show comes down to {{cm}} cm above the stage.",
     "missing": {
       "armed": "{{drone}} (armed)",
@@ -1526,6 +1528,7 @@
       "stage": "Planned stage",
       "zero": "Show height 0"
     },
+    "singleDrone": "One drone: its height cannot be checked.",
     "stage": {
       "asPlanned": "The stage is at its planned height.",
       "higher": "The stage is {{cm}} cm higher than planned, or the anchors stand lower than planned.",

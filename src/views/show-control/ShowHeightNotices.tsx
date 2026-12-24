@@ -69,6 +69,18 @@ const describeNotice = (notice: HeightNotice, t: TFunction): string => {
       return t('showHeight.groupsDiffer', {
         cm: centimetres(notice.difference),
       });
+    case 'groupSpread':
+      return t('showHeight.groupSpread', {
+        pad: metres(notice.pad),
+        cm: centimetres(notice.difference),
+      });
+    case 'fewRead':
+      return t('showHeight.fewRead', {
+        read: notice.read,
+        total: notice.total,
+      });
+    case 'singleDrone':
+      return t('showHeight.singleDrone');
     case 'tiersDiffer':
       return t('showHeight.tiersDiffer');
   }

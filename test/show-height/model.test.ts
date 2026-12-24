@@ -3,6 +3,7 @@ import { describe, expect, test } from '@jest/globals';
 import type { StoredUAV } from '~/features/uavs/types';
 import {
   evaluateShowHeight,
+  type HeldShowHeight,
   type HeightNotice,
   heightGroups,
   needsConfirmation,
@@ -264,15 +265,65 @@ describe('show height', () => {
     expect(result.drones.map(({ error }) => error)).toEqual([0.2, 0.2]);
   });
 
-  test('names the drones without a reading', () => {
+  test('fewer than half of the drones read is a strong warning', () => {
+    const of = (total: number, held?: HeldShowHeight) =>
+      levelsOf(
+        evaluateShowHeight({
+          pads: plannedPads(...Array.from({ length: total }, () => 0)),
+          readings: readingsAbove(TAG),
+          survey: surveyHeights(surveyedAnchors(), LOADED),
+          stageHeight: 0,
+          held,
+        })!.notices
+      );
+    expect(of(3)).toMatchObject({ fewRead: 'strong' });
+    expect(of(2)).not.toHaveProperty('fewRead');
+    // the reading of one drone does not change a height that is set
+    const held = { amslReference: ORIGIN_AMSL - 1.46, commonOffset: 0 };
+    expect(of(3, held)).not.toHaveProperty('fewRead');
+  });
+
+  test('drones on one height that lie far apart get a warning', () => {
+    const apart = (by: number, ...others: number[]) =>
+      evaluate([0, 0, ...others.map(() => 0)], [TAG, TAG + by, ...others]);
+    const result = apart(0.29);
+    expect(result.drones.some(({ outside }) => outside)).toBe(false);
+    expect(result.notices).toContainEqual({
+      kind: 'groupSpread',
+      level: 'warning',
+      pad: 0,
+      difference: 0.29,
+    });
+    expect(levelsOf(apart(0.15).notices)).not.toHaveProperty('groupSpread');
+    // the drone that is off is named as outside already
+    const named = apart(0.29, TAG, TAG);
+    expect(named.drones[0]).toMatchObject({ uavId: '2', outside: true });
+    expect(levelsOf(named.notices)).not.toHaveProperty('groupSpread');
+  });
+
+  test('one drone without a floor cannot be checked, and it says so', () => {
+    const noFloor = surveyHeights(surveyedAnchors(), undefined);
+    expect(
+      levelsOf(evaluate([0], [TAG], { survey: noFloor }).notices)
+    ).toMatchObject({ singleDrone: 'warning' });
+    expect(
+      levelsOf(evaluate([0, 0], [TAG, TAG], { survey: noFloor }).notices)
+    ).not.toHaveProperty('singleDrone');
+    expect(levelsOf(evaluate([0], [TAG]).notices)).not.toHaveProperty(
+      'singleDrone'
+    );
+  });
+
+  test('names the drones without a reading, assigned since or not', () => {
     const result = evaluateShowHeight({
-      pads: plannedPads(0, 0),
+      pads: plannedPads(0, 0, 0),
       readings: { ...readingsAbove(TAG), 2: { missing: 'asleep' } },
       survey: surveyHeights(surveyedAnchors(), LOADED),
       stageHeight: 0,
     })!;
     expect(result.unread).toEqual([
       { uavId: '2', slot: 1, pad: 0, missing: 'asleep' },
+      { uavId: '3', slot: 2, pad: 0, missing: 'noHeight' },
     ]);
   });
 });
