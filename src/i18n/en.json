@@ -1544,6 +1544,7 @@
     "stageHeight": "Stage above hall floor",
     "startOver": "Set again for all drones",
     "step": {
+      "outdoor": "Anchors are online, but the show is marked outdoor: no show height is set.",
       "set": "Stage {{height}} m above the hall floor",
       "setFromDrones": "Set from the drones, hall floor unknown",
       "stale": "No longer holds, set it again",

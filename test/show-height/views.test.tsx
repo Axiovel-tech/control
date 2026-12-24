@@ -49,7 +49,12 @@ jest.mock('react-i18next', () => {
 });
 
 import { _setMapping } from '~/features/mission/slice';
-import { openOnboardPreflightChecksDialog } from '~/features/show/slice';
+import { setRtlsAnchors } from '~/features/rtls/slice';
+import { EnvironmentType } from '~/features/show/enums';
+import {
+  openOnboardPreflightChecksDialog,
+  setEnvironmentType,
+} from '~/features/show/slice';
 import {
   confirmShowHeight,
   startShowHeightOver,
@@ -59,7 +64,7 @@ import ShowHeightUploadNotice from '~/features/upload/ShowHeightUploadNotice';
 import OnboardPreflightChecksDialog from '~/views/show-control/OnboardPreflightChecksDialog';
 import ShowHeightButton from '~/views/show-control/ShowHeightButton';
 
-import { readingsAbove } from './fixtures';
+import { readingsAbove, surveyedAnchors } from './fixtures';
 import { createStore } from './store';
 
 type TestStore = ReturnType<typeof createStore>;
@@ -113,5 +118,22 @@ describe('the drones that will refuse to take off', () => {
     const markup = render(store, PLACES['upload dialog']);
     expect(markup).toContain('data-decision="set"');
     expect(markup).toContain('MuiAlert-colorWarning');
+  });
+});
+
+describe('a show marked outdoor', () => {
+  test('gets one line in the show panel while anchors are online', () => {
+    const store = createStore();
+    expect(render(store, PLACES.step)).not.toContain('step.outdoor');
+
+    store.dispatch(setEnvironmentType(EnvironmentType.OUTDOOR));
+    const markup = render(store, PLACES.step);
+    expect(markup).toContain('showHeight.step.outdoor');
+    expect(markup).not.toContain('<button');
+
+    store.dispatch(
+      setRtlsAnchors(surveyedAnchors(7, () => ({ active: false })))
+    );
+    expect(render(store, PLACES.step)).toBe('');
   });
 });

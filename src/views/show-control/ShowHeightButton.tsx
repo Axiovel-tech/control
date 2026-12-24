@@ -16,6 +16,7 @@ import {
   getShowHeightProblems,
   getShowHeightState,
   isShowHeightUsed,
+  isShowWithAnchorsMarkedOutdoor,
 } from '~/features/show-height/selectors';
 import ShowHeightProblems from '~/features/show-height/ShowHeightProblems';
 import type { AppDispatch, RootState } from '~/store/reducers';
@@ -45,6 +46,7 @@ const ShowHeightButton = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const used = useSelector(isShowHeightUsed);
+  const markedOutdoor = useSelector(isShowWithAnchorsMarkedOutdoor);
   const status = useSelector(
     (state: RootState) => getSetupStageStatuses(state).setShowHeight
   );
@@ -52,7 +54,11 @@ const ShowHeightButton = () => {
   const hasProblems = useSelector(getShowHeightProblems).length > 0;
 
   if (!used) {
-    return null;
+    return markedOutdoor ? (
+      <ListItem data-testid='show-control.show-height-outdoor'>
+        <ListItemText secondary={t('showHeight.step.outdoor')} />
+      </ListItem>
+    ) : null;
   }
 
   return (

@@ -7,6 +7,7 @@ import {
   getGdmShowInfo,
   getTrajectories,
   isShowIndoor,
+  isShowOutdoor,
 } from '~/features/show/selectors';
 import type { AppSelector, RootState } from '~/store/reducers';
 import { createDeepResultSelector } from '~/utils/selectors';
@@ -34,6 +35,16 @@ const isIndoorGdmShow: AppSelector<boolean> = (state) =>
  */
 export const isShowHeightUsed: AppSelector<boolean> = (state) =>
   isIndoorGdmShow(state) && supportsShowHeightReference(state) === true;
+
+/**
+ * Whether a show marked outdoor is loaded while anchors are online: probably
+ * an indoor show with the wrong mark, whose height nobody sets.
+ */
+export const isShowWithAnchorsMarkedOutdoor: AppSelector<boolean> = (state) =>
+  isShowOutdoor(state) &&
+  getGdmShowInfo(state) !== undefined &&
+  supportsShowHeightReference(state) === true &&
+  state.rtls.anchors.some(({ active }) => active);
 
 const getPlannedShowHeights = createSelector(
   getTrajectories,
