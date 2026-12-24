@@ -148,7 +148,7 @@ const ShowHeightForm = () => {
             data-testid='show-height-dialog.read-again'
             disabled={averaging}
             startIcon={<Refresh />}
-            onClick={() => dispatch(readPadHeights())}
+            onClick={() => void dispatch(readPadHeights())}
           >
             {t('showHeight.readAgain')}
           </Button>

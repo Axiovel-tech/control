@@ -95,7 +95,7 @@ const show = (showHash: string, pads: number[]) =>
           },
         })),
       },
-    } as Parameters<typeof loadingPromiseFulfilled>[0]['spec'],
+    } as unknown as Parameters<typeof loadingPromiseFulfilled>[0]['spec'],
     gdm: {
       showHash,
       generator: { name: 'test', version: '1' },
