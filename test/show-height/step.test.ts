@@ -21,7 +21,11 @@ jest.mock('~/error-handling', () => ({
   handleError: jest.fn(),
 }));
 
-import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import {
+  combineReducers,
+  configureStore,
+  type Dispatch,
+} from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 
 import missionReducer, { _setMapping } from '~/features/mission/slice';
@@ -46,9 +50,11 @@ import {
   confirmShowHeight,
   declineShowHeight,
   readPadHeights,
+  startShowHeightOver,
 } from '~/features/show-height/actions';
 import showHeightSaga from '~/features/show-height/saga';
 import {
+  getOutsideDrones,
   getShowHeightDecision,
   getShowHeightDraft,
   getUncheckedPads,
@@ -68,6 +74,7 @@ import uploadReducer, {
   _notifyUploadStartedAt,
   setupNextUploadJob,
 } from '~/features/upload/slice';
+import { aggregateUAVStatusesFromHistory } from '~/features/upload/utils';
 import UAV, { UAVAge } from '~/model/uav';
 import type { AppDispatch, AppThunk, RootState } from '~/store/reducers';
 
@@ -155,6 +162,28 @@ const createStore = () => {
 
 const configOf = (state: RootState, uavId: string) =>
   createGdmShowUploadForUav(state, uavId).config;
+
+/** Uploads the show to these drones, successfully. */
+const uploadTo = (dispatch: Dispatch, targets: string[]) => {
+  dispatch(
+    setupNextUploadJob({ type: 'showUpload', payload: undefined, targets })
+  );
+  dispatch(_notifyUploadStartedAt(1));
+  for (const uavId of targets) {
+    dispatch(_notifyUploadOnUavQueued(uavId));
+    dispatch(_notifyUploadOnUavStarted(uavId));
+  }
+  dispatch(_notifyUploadOnUavSucceeded(targets));
+  dispatch(_notifyUploadFinished({ success: true, cancelled: false }));
+};
+
+const uploadedDrones = (state: RootState) =>
+  Object.keys(
+    aggregateUAVStatusesFromHistory(
+      state.upload.history.showUpload,
+      (status) => status
+    )
+  );
 
 const SET = { amslReference: ORIGIN_AMSL - 1.46, padHeightOffset: 0.03 };
 
@@ -245,25 +274,64 @@ describe('show height step', () => {
     expect(getShowHeightDraft(state())).not.toBe(shown);
   });
 
-  test('a replaced drone is checked against the height that is set', () => {
+  test('new readings are checked against the height that is set', () => {
     const { dispatch, run, state } = createStore();
     run(confirmShowHeight());
+    const { setAt } = state().showHeight.record!; // non-null: just set
     dispatch(_setMapping(['1', '9', '3']));
     expect(getUncheckedPads(state()).map(({ uavId }) => uavId)).toEqual(['9']);
     expect(configOf(state(), '9')).toMatchObject(SET);
 
+    // drone 1 was moved too, which nothing but its reading tells
     dispatch(
       _averagingFinished({
-        ...readingsAbove(0.4, 0.4, 0.9),
+        ...readingsAbove(0.4, 0.4, 0.57),
         9: { amsl: ORIGIN_AMSL - 1.5 + 0.3, samples: 6 },
       })
     );
     run(confirmShowHeight());
     expect(getUncheckedPads(state())).toEqual([]);
+    expect(getOutsideDrones(state()).map(({ uavId }) => uavId)).toEqual([
+      '1',
+      '9',
+    ]);
     expect(state().showHeight.record).toMatchObject({
+      setAt,
       commonOffset: 0.03,
-      drones: { 1: { error: 0 }, 9: { error: 0.23, outside: true } },
+      drones: { 1: { error: 0.33 }, 3: { error: 0 }, 9: { error: 0.23 } },
     });
+  });
+
+  test('a corrected drone needs a new upload, the others do not', () => {
+    const { dispatch, run, state } = createStore();
+    dispatch(_averagingFinished(readingsAbove(0.07, 0.37, 0.57)));
+    run(confirmShowHeight());
+    uploadTo(dispatch, ['1', '2', '3']);
+
+    dispatch(_averagingFinished(readingsAbove(0.09, 0.07, 0.57)));
+    run(confirmShowHeight());
+    expect(getOutsideDrones(state())).toEqual([]);
+    expect(configOf(state(), '2')).toMatchObject(SET);
+    expect(uploadedDrones(state())).toEqual(['1', '3']);
+
+    // nobody was put right this time
+    uploadTo(dispatch, ['2']);
+    run(confirmShowHeight());
+    expect(uploadedDrones(state())).toEqual(['1', '2', '3']);
+  });
+
+  test('starting over sets a new height for every drone', () => {
+    const { dispatch, run, state } = createStore();
+    run(confirmShowHeight());
+    uploadTo(dispatch, ['1', '2', '3']);
+    dispatch(_averagingFinished(readingsAbove(0.12, 0.12, 0.62)));
+
+    run(startShowHeightOver());
+    expect(getShowHeightDecision(state())).toBe('stale');
+    expect(uploadedDrones(state())).toEqual([]);
+
+    run(confirmShowHeight());
+    expect(configOf(state(), '1').padHeightOffset).toBe(0.08);
   });
 
   test('nothing changes the height while an upload runs', () => {

@@ -51,15 +51,15 @@ export type HeightNotice =
 
 /** A show height that is set and stays: drones are only checked against it. */
 export type HeldShowHeight = {
-  /** Where the show's 0 is in the frame (`S`). */
-  showZero: number;
+  /** The show's 0 above mean sea level: what the drones get. */
+  amslReference: number;
   /** The offset the fleet has in common (`c`). */
   commonOffset: number;
 };
 
 export type ShowHeightEvaluation = HeldShowHeight & {
-  /** The show's 0 above mean sea level: what the drones get. */
-  amslReference: number;
+  /** Where the show's 0 is in the frame (`S`). */
+  showZero: number;
   /** The hall floor in the frame, when it is known. */
   floor?: number;
   /** Farthest from their pads first. */
@@ -92,7 +92,10 @@ export function heightGroups(pads: readonly PlannedPad[]): HeightGroup[] {
 function droneHeight(
   planned: PlannedPad,
   measured: number,
-  { showZero, commonOffset }: HeldShowHeight
+  {
+    showZero,
+    commonOffset,
+  }: Pick<ShowHeightEvaluation, 'showZero' | 'commonOffset'>
 ): DroneHeight {
   const offset = roundMm(measured - planned.pad - showZero);
   const error = roundMm(offset - commonOffset);
@@ -159,7 +162,9 @@ export const needsConfirmation = (notices: readonly HeightNotice[]): boolean =>
   notices.some(({ level }) => level === 'strong');
 
 /** Whether the server would take this height: it refuses larger offsets. */
-export const canBeUploaded = ({ commonOffset }: HeldShowHeight): boolean =>
+export const canBeUploaded = ({
+  commonOffset,
+}: Pick<HeldShowHeight, 'commonOffset'>): boolean =>
   Math.abs(commonOffset) <= MAX_PAD_OFFSET_M;
 
 /**
@@ -200,9 +205,13 @@ export function evaluateShowHeight({
   }
 
   const { floor } = survey;
-  const showZero =
-    held?.showZero ??
-    roundMm(floor === undefined ? raised : floor + stageHeight + TAG_HEIGHT_M);
+  const showZero = roundMm(
+    held !== undefined
+      ? held.amslReference - originAmsl
+      : floor === undefined
+        ? raised
+        : floor + stageHeight + TAG_HEIGHT_M
+  );
   const commonOffset =
     held?.commonOffset ??
     (floor === undefined ? 0 : roundMm(raised - showZero));

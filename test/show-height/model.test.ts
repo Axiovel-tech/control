@@ -258,7 +258,7 @@ describe('show height', () => {
       readings: readingsAbove(TAG + 0.3, TAG + 0.3),
       survey: surveyHeights(surveyedAnchors(), LOADED),
       stageHeight: 0,
-      held: { showZero: -1.46, commonOffset: 0.1 },
+      held: { amslReference: ORIGIN_AMSL - 1.46, commonOffset: 0.1 },
     })!;
     expect(result.showZero).toBe(-1.46);
     expect(result.drones.map(({ error }) => error)).toEqual([0.2, 0.2]);

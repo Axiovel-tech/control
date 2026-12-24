@@ -27,6 +27,7 @@ import {
   changeStageHeight,
   confirmShowHeight,
   readPadHeights,
+  startShowHeightOver,
 } from '~/features/show-height/actions';
 import { MAX_PAD_OFFSET_M } from '~/features/show-height/constants';
 import {
@@ -40,7 +41,6 @@ import {
   getShowHeightDraft,
   getShowHeightState,
   getSurveyHeights,
-  getUncheckedPads,
 } from '~/features/show-height/selectors';
 import { closeShowHeightDialog } from '~/features/show-height/slice';
 import { isUploadInProgress } from '~/features/upload/selectors';
@@ -103,7 +103,6 @@ const ShowHeightForm = () => {
   const pads = useSelector(getPlannedPads);
   const evaluation = useSelector(getShowHeightDraft);
   const survey = useSelector(getSurveyHeights);
-  const unchecked = useSelector(getUncheckedPads).length;
   const held = useSelector(getHeldShowHeight) !== undefined;
   const uploading = useSelector(isUploadInProgress);
   const [text, setText] = useState(String(stageHeight));
@@ -140,7 +139,7 @@ const ShowHeightForm = () => {
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, pt: 1 }}>
           <StageHeightField
-            disabled={uploading || held || survey.floor === undefined}
+            disabled={uploading || survey.floor === undefined}
             text={text}
             onChange={onStageHeightChanged}
           />
@@ -221,6 +220,15 @@ const ShowHeightForm = () => {
             )
           )}
         </Box>
+        {held && (
+          <Button
+            data-testid='show-height-dialog.start-over'
+            disabled={uploading}
+            onClick={() => dispatch(startShowHeightOver())}
+          >
+            {t('showHeight.startOver')}
+          </Button>
+        )}
         <Button onClick={() => dispatch(closeShowHeightDialog())}>
           {t('general.action.close')}
         </Button>
@@ -231,9 +239,7 @@ const ShowHeightForm = () => {
           variant='contained'
           onClick={onConfirm}
         >
-          {held
-            ? t('showHeight.confirmDrones', { count: unchecked })
-            : t('showHeight.confirm')}
+          {t(held ? 'showHeight.confirmDrones' : 'showHeight.confirm')}
         </Button>
       </DialogActions>
     </>

@@ -14,7 +14,6 @@ import {
   getShowHeightDraft,
   getShowHeightState,
   getSurveyHeights,
-  getUncheckedPads,
 } from './selectors';
 import {
   _averagingFinished,
@@ -75,9 +74,23 @@ const byDrone = (drones: DroneHeight[]): Record<string, DroneHeight> =>
   Object.fromEntries(drones.map((drone) => [drone.uavId, drone]));
 
 /**
- * Freezes the show height for the whole fleet. While a record holds and only
- * some drones moved or were replaced, checks those against it instead: the
- * fleet's height stays.
+ * The drones to upload to again: those the record knew nothing about where
+ * they stand now, and those that stood outside their margin and no longer do.
+ */
+const changedDrones = (
+  before: Record<string, DroneHeight>,
+  now: readonly DroneHeight[]
+): string[] =>
+  now
+    .filter(({ uavId, slot, outside }) => {
+      const drone = before[uavId];
+      return drone?.slot !== slot || (drone.outside && !outside);
+    })
+    .map(({ uavId }) => uavId);
+
+/**
+ * Freezes the show height for the whole fleet. While a record holds, only
+ * takes over what the drones read against it: the fleet's height stays.
  */
 export const confirmShowHeight = (): AppThunk => (dispatch, getState) => {
   const state = getState();
@@ -92,12 +105,14 @@ export const confirmShowHeight = (): AppThunk => (dispatch, getState) => {
     return;
   }
 
-  if (getHeldShowHeight(state) !== undefined) {
-    const unchecked = getUncheckedPads(state).map(({ uavId }) => uavId);
-    const checked = draft.drones.filter(({ uavId }) =>
-      unchecked.includes(uavId)
+  const held = getHeldShowHeight(state);
+  if (held !== undefined) {
+    dispatch(
+      showHeightDronesChecked({
+        drones: byDrone(draft.drones),
+        changed: changedDrones(held.drones, draft.drones),
+      })
     );
-    dispatch(showHeightDronesChecked(byDrone(checked)));
     return;
   }
 
@@ -116,6 +131,16 @@ export const confirmShowHeight = (): AppThunk => (dispatch, getState) => {
       drones: byDrone(drones),
     })
   );
+};
+
+/** Voids the height that is set, so that the next one is for every drone. */
+export const startShowHeightOver = (): AppThunk => (dispatch, getState) => {
+  if (
+    getHeldShowHeight(getState()) !== undefined &&
+    !isUploadInProgress(getState())
+  ) {
+    dispatch(showHeightBecameStale('startedOver'));
+  }
 };
 
 /** Uploads the loaded show with each drone's own home as height 0. */

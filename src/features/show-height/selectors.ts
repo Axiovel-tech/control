@@ -96,13 +96,13 @@ export const getUncheckedPads: AppSelector<PlannedPad[]> = createSelector(
 );
 
 /**
- * The record, while it holds and only some drones are to be checked against
- * it: the fleet's height stays as it is then.
+ * The record, while it holds: the fleet's height stays as it is then, and new
+ * readings are only checked against it.
  */
 export const getHeldShowHeight: AppSelector<ShowHeightRecord | undefined> = (
   state
 ) =>
-  getShowHeightDecision(state) === 'set' && getUncheckedPads(state).length > 0
+  getShowHeightDecision(state) === 'set'
     ? getShowHeightState(state).record
     : undefined;
 

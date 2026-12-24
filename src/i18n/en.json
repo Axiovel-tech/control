@@ -1485,8 +1485,7 @@
     "acknowledge": "I checked this. Set the height anyway.",
     "averaging": "Averaging the heights…",
     "confirm": "Set show height",
-    "confirmDrones_one": "Confirm {{count}} changed drone",
-    "confirmDrones_other": "Confirm {{count}} changed drones",
+    "confirmDrones": "Save the new readings",
     "drone": {
       "error": "{{drone}}: {{cm}} cm",
       "farFromPlan": "{{cm}} cm off its planned height",
@@ -1533,6 +1532,7 @@
       "measure": "Measure the stage once with a tape. The show keeps its height above the hall floor."
     },
     "stageHeight": "Stage above hall floor",
+    "startOver": "Set again for all drones",
     "step": {
       "outside_one": "{{count}} drone outside its height margin",
       "outside_other": "{{count}} drones outside their height margin",
@@ -1554,6 +1554,7 @@
       "staleShow": "The show changed since the show height was set.",
       "staleStage": "The stage height changed since the show height was set.",
       "staleSurvey": "The anchors were surveyed again since the show height was set.",
+      "startedOver": "The show height is being set again for all drones.",
       "unchecked": "Not checked on their pads: {{drones}}",
       "unset": "The show height is not set.",
       "without": "No show height: each drone takes its own pad as height 0."

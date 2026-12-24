@@ -23,6 +23,7 @@ import { closeUploadDialog } from './slice';
 const STALE_KEYS: Record<StaleReason, string> = {
   show: 'showHeight.upload.staleShow',
   stage: 'showHeight.upload.staleStage',
+  startedOver: 'showHeight.upload.startedOver',
   survey: 'showHeight.upload.staleSurvey',
 };
 

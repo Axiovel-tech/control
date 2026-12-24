@@ -29,7 +29,7 @@ export type ShowHeightRecord = {
 };
 
 /** What changed since a record was set. */
-export type StaleReason = 'survey' | 'show' | 'stage';
+export type StaleReason = 'survey' | 'show' | 'stage' | 'startedOver';
 
 export type ShowHeightSliceState = {
   dialogOpen: boolean;
@@ -87,13 +87,21 @@ const { actions, reducer } = createSlice({
       state.withoutHeightFor = undefined;
     },
 
-    /** Drones that moved or were replaced, checked against the record. */
+    /**
+     * New readings of drones, checked against the record. What the `changed`
+     * ones hold of an earlier upload counts no more.
+     */
     showHeightDronesChecked(
       state,
-      { payload }: PayloadAction<Record<string, DroneHeight>>
+      {
+        payload,
+      }: PayloadAction<{
+        drones: Record<string, DroneHeight>;
+        changed: string[];
+      }>
     ) {
       if (state.record !== undefined) {
-        Object.assign(state.record.drones, payload);
+        Object.assign(state.record.drones, payload.drones);
       }
     },
 
