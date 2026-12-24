@@ -11,6 +11,7 @@ import venueSaga from '~/features/map/venue-saga';
 import rtlsSaga from '~/features/rtls/saga';
 import rtlsSolveRateTargetSaga from '~/features/rtls/solve-rate-saga';
 import showAudioSaga from '~/features/show-audio/saga';
+import showHeightSaga from '~/features/show-height/saga';
 import showSaga from '~/features/show/saga';
 import threeDViewSaga from '~/features/three-d/saga';
 import uavManagementSaga from '~/features/uavs/saga';
@@ -32,6 +33,7 @@ export default function* rootSaga() {
     rtlsSolveRateTargetSaga(),
     showSaga(),
     showAudioSaga(),
+    showHeightSaga(),
     threeDViewSaga(),
     uavManagementSaga(flock),
     uploadSaga(),

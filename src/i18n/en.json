@@ -1471,6 +1471,84 @@
     },
     "title": "Adapt show to venue"
   },
+  "showHeight": {
+    "acknowledge": "I checked this. Set the height anyway.",
+    "averaging": "Averaging the heights…",
+    "confirm": "Set show height",
+    "confirmDrones_one": "Confirm {{count}} changed drone",
+    "confirmDrones_other": "Confirm {{count}} changed drones",
+    "drone": {
+      "error": "{{drone}}: {{cm}} cm",
+      "farFromPlan": "{{cm}} cm off its planned height",
+      "inside_one": "{{count}} drone inside ±{{margin}} cm",
+      "inside_other": "{{count}} drones inside ±{{margin}} cm",
+      "outside_one": "{{count}} drone will refuse to take off (margin ±{{margin}} cm)",
+      "outside_other": "{{count}} drones will refuse to take off (margin ±{{margin}} cm)",
+      "row": "{{drone}}, pad at {{pad}} m: {{problem}}",
+      "tooHigh": "{{cm}} cm too high",
+      "tooLow": "{{cm}} cm too low"
+    },
+    "groupsDiffer": "The height groups differ by {{cm}} cm. Check the boxes.",
+    "lowClearance": "The show comes down to {{cm}} cm above the stage.",
+    "missing": {
+      "armed": "{{drone}} (armed)",
+      "asleep": "{{drone}} (asleep)",
+      "noHeight": "{{drone}} (no height)",
+      "offline": "{{drone}} (offline)",
+      "title": "Not read: {{drones}}"
+    },
+    "noFloor": {
+      "noOrigin": "Hall floor unknown: no tag reports the origin. The drones' own heights are used.",
+      "noProfile": "Hall floor unknown: no survey profile is loaded. The drones' own heights are used.",
+      "noSurvey": "Hall floor unknown: the anchors are not surveyed. The drones' own heights are used.",
+      "otherAnchors": "Hall floor unknown: the survey profile has other anchors. The drones' own heights are used.",
+      "planar": "The survey measured no heights, so the drones share no height. Upload without a show height."
+    },
+    "noReadings": "No drone in the show gives a height.",
+    "readAgain": "Read again",
+    "sideView": {
+      "allowed": "Drones may stand here (±{{cm}} cm)",
+      "floor": "Hall floor",
+      "label": "Side view of the drones on their pads",
+      "offset": "Off plan",
+      "pad": "Pad",
+      "planned": "Planned pad",
+      "stage": "Planned stage",
+      "zero": "Show height 0"
+    },
+    "stage": {
+      "asPlanned": "The stage is at its planned height.",
+      "higher": "The stage is {{cm}} cm higher than planned, or the anchors stand lower than planned.",
+      "lower": "The stage is {{cm}} cm lower than planned, or the anchors stand higher than planned.",
+      "measure": "Measure the stage once with a tape. The show keeps its height above the hall floor."
+    },
+    "stageHeight": "Stage above hall floor",
+    "step": {
+      "outside_one": "{{count}} drone outside its height margin",
+      "outside_other": "{{count}} drones outside their height margin",
+      "set": "Stage {{height}} m above the hall floor",
+      "setFromDrones": "Set from the drones, hall floor unknown",
+      "stale": "No longer holds, set it again",
+      "unchecked_one": "{{count}} drone changed, read it again",
+      "unchecked_other": "{{count}} drones changed, read them again",
+      "unset": "Check the drones' heights on their pads",
+      "without": "Not used: each drone starts from its own height"
+    },
+    "tiersDiffer": "The anchor tiers disagree on the hall floor. Check the survey and its profile.",
+    "title": "Set show height",
+    "upload": {
+      "decline": "Upload without",
+      "set": "Show height set: stage {{height}} m above the hall floor.",
+      "setFromDrones": "Show height set from the drones, hall floor unknown.",
+      "staleShow": "The show changed since the show height was set.",
+      "staleStage": "The stage height changed since the show height was set.",
+      "staleSurvey": "The anchors were surveyed again since the show height was set.",
+      "unchecked": "Not checked on their pads: {{drones}}",
+      "unset": "The show height is not set.",
+      "without": "No show height: each drone takes its own pad as height 0."
+    },
+    "uploading": "An upload is running."
+  },
   "sidebar": {
     "groups": {
       "fleet": "Fleet",

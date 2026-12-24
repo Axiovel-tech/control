@@ -22,6 +22,13 @@ import {
 } from '~/features/rtls/selectors';
 import { isConnected as isConnectedToServer } from '~/features/servers/selectors';
 import {
+  getOutsideDrones,
+  getShowHeightDecision,
+  getUncheckedPads,
+  isShowHeightDecided,
+  isShowHeightUsed,
+} from '~/features/show-height/selectors';
+import {
   areAllUAVsInMissionWithoutErrors,
   getMissingUAVIdsInMapping,
 } from '~/features/uavs/selectors';
@@ -55,6 +62,7 @@ type Stage =
   | 'adaptToVenue'
   | 'showConfigurator'
   | 'setupTakeoffArea'
+  | 'setShowHeight'
   | 'setupGeofence'
   | 'uploadShow'
   | 'waitForOnboardPreflightChecks'
@@ -132,6 +140,29 @@ const stages: Record<Stage, StageSpecification> = {
     requires: ['setupEnvironment'],
   },
 
+  setShowHeight: {
+    evaluate(state) {
+      if (!isShowHeightUsed(state)) {
+        return Status.SKIPPED;
+      }
+
+      switch (getShowHeightDecision(state)) {
+        case 'set':
+          return isEmpty(getUncheckedPads(state)) &&
+            isEmpty(getOutsideDrones(state))
+            ? Status.SUCCESS
+            : Status.WARNING;
+        case 'stale':
+          return Status.WARNING;
+        case 'without':
+          return Status.SKIPPED;
+        default:
+          return Status.OFF;
+      }
+    },
+    requires: ['selectShowFile', 'setupEnvironment', hasNonemptyMappingSlot],
+  },
+
   setupGeofence: {
     evaluate: (state) =>
       isShowOutdoor(state) && hasActiveGeofencePolygon(state)
@@ -145,6 +176,11 @@ const stages: Record<Stage, StageSpecification> = {
   uploadShow: {
     evaluate(state) {
       const result = getShowUploadStatus(state);
+      // what an upload that ran meanwhile sent is not the height that holds
+      if (result === 'success' && !isShowHeightDecided(state)) {
+        return Status.WARNING;
+      }
+
       return result === 'error'
         ? Status.ERROR
         : result === 'partial'
@@ -234,6 +270,7 @@ const stageOrder: Stage[] = [
   'adaptToVenue',
   'showConfigurator',
   'setupTakeoffArea',
+  'setShowHeight',
   'setupGeofence',
   'uploadShow',
   'waitForOnboardPreflightChecks',

@@ -22,6 +22,11 @@ import {
 } from '~/features/safety/slice';
 import { SHOW_UPLOAD_JOB } from '~/features/show/constants';
 import { _clearLoadedShow } from '~/features/show/slice';
+import {
+  showHeightBecameStale,
+  showHeightDeclined,
+  showHeightSet,
+} from '~/features/show-height/slice';
 import type { Identifier } from '~/utils/collections';
 import { noPayload } from '~/utils/redux';
 
@@ -160,6 +165,9 @@ const historyCleaningActionMatchersByJobType = {
     clearGeofencePolygonId.type,
     setGeofenceAction.type,
     setGeofencePolygonId.type,
+    showHeightBecameStale.type,
+    showHeightDeclined.type,
+    showHeightSet.type,
     updateGeofenceSettings.type,
     updateSafetySettings.type,
   ]),

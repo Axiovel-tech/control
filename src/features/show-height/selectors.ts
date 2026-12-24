@@ -1,0 +1,141 @@
+import { createSelector } from '@reduxjs/toolkit';
+import isNil from 'lodash-es/isNil';
+
+import { getMissionMapping } from '~/features/mission/selectors';
+import {
+  getGdmShowInfo,
+  getTrajectories,
+  isShowIndoor,
+} from '~/features/show/selectors';
+import type { AppSelector, RootState } from '~/store/reducers';
+
+import {
+  type DroneHeight,
+  evaluateShowHeight,
+  type PlannedPad,
+  type ShowHeightEvaluation,
+} from './evaluate';
+import { type SurveyHeights, surveyHeights } from './floor';
+import { plannedShowHeights } from './planned';
+import type { ShowHeightRecord, ShowHeightSliceState } from './slice';
+
+export const getShowHeightState: AppSelector<ShowHeightSliceState> = (state) =>
+  state.showHeight;
+
+/** The show height is set for indoor `.gdm` shows only. */
+export const isShowHeightUsed: AppSelector<boolean> = (state) =>
+  isShowIndoor(state) && getGdmShowInfo(state) !== undefined;
+
+const getPlannedShowHeights = createSelector(
+  getTrajectories,
+  plannedShowHeights
+);
+
+/** Every drone of the mission with the pad planned for its slot. */
+export const getPlannedPads: AppSelector<PlannedPad[]> = createSelector(
+  getMissionMapping,
+  getPlannedShowHeights,
+  (mapping, { pads }) =>
+    mapping.flatMap((uavId, slot) => {
+      const pad = pads[slot];
+      return isNil(uavId) || pad === undefined ? [] : [{ uavId, slot, pad }];
+    })
+);
+
+export const getSurveyHeights: AppSelector<SurveyHeights> = createSelector(
+  (state: RootState) => state.rtls.anchors,
+  (state: RootState) => state.rtlsSurvey.profile,
+  surveyHeights
+);
+
+/**
+ * - `set`: the record holds and is sent;
+ * - `stale`: it was set, but no longer holds;
+ * - `without`: the operator chose to upload without a height;
+ * - `unset`: nothing was decided yet.
+ */
+export type ShowHeightDecision = 'set' | 'stale' | 'without' | 'unset';
+
+export const getShowHeightDecision: AppSelector<ShowHeightDecision> = (
+  state
+) => {
+  const { record, staleReason, withoutHeightFor } = getShowHeightState(state);
+  const showHash = getGdmShowInfo(state)?.showHash;
+  return record !== undefined
+    ? staleReason === undefined && record.showHash === showHash
+      ? 'set'
+      : 'stale'
+    : withoutHeightFor !== undefined && withoutHeightFor === showHash
+      ? 'without'
+      : 'unset';
+};
+
+/** Whether an upload may start: the show height is decided or not used. */
+export const isShowHeightDecided: AppSelector<boolean> = (state) =>
+  !isShowHeightUsed(state) ||
+  ['set', 'without'].includes(getShowHeightDecision(state));
+
+/** The drones the record says nothing about where they stand now. */
+export const getUncheckedPads: AppSelector<PlannedPad[]> = createSelector(
+  getPlannedPads,
+  (state: RootState) => getShowHeightState(state).record,
+  (pads, record) =>
+    record === undefined
+      ? []
+      : pads.filter(({ uavId, slot }) => record.drones[uavId]?.slot !== slot)
+);
+
+/**
+ * The record, while it holds and only some drones are to be checked against
+ * it: the fleet's height stays as it is then.
+ */
+export const getHeldShowHeight: AppSelector<ShowHeightRecord | undefined> = (
+  state
+) =>
+  getShowHeightDecision(state) === 'set' && getUncheckedPads(state).length > 0
+    ? getShowHeightState(state).record
+    : undefined;
+
+/** The show height as the last readings give it; nothing sends this. */
+export const getShowHeightDraft: AppSelector<ShowHeightEvaluation | undefined> =
+  createSelector(
+    getPlannedPads,
+    getSurveyHeights,
+    getPlannedShowHeights,
+    (state: RootState) => getShowHeightState(state).readings,
+    (state: RootState) => getShowHeightState(state).stageHeight,
+    getHeldShowHeight,
+    (pads, survey, { lowest }, readings, stageHeight, held) =>
+      evaluateShowHeight({ pads, readings, survey, stageHeight, lowest, held })
+  );
+
+/** The drones the record found outside their margin, where they still stand. */
+export const getOutsideDrones: AppSelector<DroneHeight[]> = createSelector(
+  getPlannedPads,
+  (state: RootState) => getShowHeightState(state).record,
+  (pads, record) =>
+    pads.flatMap(({ uavId, slot }) => {
+      const drone = record?.drones[uavId];
+      return drone?.outside && drone.slot === slot ? [drone] : [];
+    })
+);
+
+/**
+ * What an upload sends of the show height: the record's values, or nothing
+ * when the operator chose so. Throws while nothing holds, so that no drone
+ * gets another reference than the rest of the fleet.
+ */
+export const getShowHeightForUpload: AppSelector<
+  { amslReference: number; padHeightOffset: number } | undefined
+> = (state) => {
+  if (!isShowHeightDecided(state)) {
+    throw new Error('The show height is not set or no longer holds');
+  }
+  const { record } = getShowHeightState(state);
+  return isShowHeightUsed(state) && record !== undefined
+    ? {
+        amslReference: record.amslReference,
+        padHeightOffset: record.commonOffset,
+      }
+    : undefined;
+};

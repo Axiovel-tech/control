@@ -1,0 +1,307 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test,
+} from '@jest/globals';
+
+jest.mock('~/message-hub', () => ({ __esModule: true, default: {} }));
+// an ES module, which the CommonJS transform of the tests cannot load
+jest.mock('delay', () => ({
+  __esModule: true,
+  default: (ms: number) =>
+    new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    }),
+}));
+jest.mock('~/error-handling', () => ({
+  errorToString: String,
+  handleError: jest.fn(),
+}));
+
+import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import createSagaMiddleware from 'redux-saga';
+
+import missionReducer, { _setMapping } from '~/features/mission/slice';
+import rtlsReducer, { setRtlsAnchors } from '~/features/rtls/slice';
+import rtlsSurveyReducer, {
+  rtlsSurveyProfileLoaded,
+} from '~/features/rtls/survey';
+import safetyReducer from '~/features/safety/slice';
+import { EnvironmentType } from '~/features/show/enums';
+import showReducer, {
+  loadingPromiseFulfilled,
+  setEnvironmentType,
+} from '~/features/show/slice';
+import { createGdmShowUploadForUav } from '~/features/show/upload';
+import {
+  changeStageHeight,
+  confirmShowHeight,
+  declineShowHeight,
+  readPadHeights,
+} from '~/features/show-height/actions';
+import showHeightSaga from '~/features/show-height/saga';
+import {
+  getShowHeightDecision,
+  getUncheckedPads,
+} from '~/features/show-height/selectors';
+import showHeightReducer, {
+  _averagingFinished,
+} from '~/features/show-height/slice';
+import uavsReducer, { updateUAVs } from '~/features/uavs/slice';
+import uploadReducer, {
+  _notifyUploadStartedAt,
+  _notifyUploadFinished,
+  setupNextUploadJob,
+} from '~/features/upload/slice';
+import UAV, { UAVAge } from '~/model/uav';
+import type { AppDispatch, AppThunk, RootState } from '~/store/reducers';
+
+import {
+  CELL,
+  ORIGIN_AMSL,
+  PROFILE,
+  readingsAbove,
+  surveyedAnchors,
+} from './fixtures';
+
+const HASH = 'ab'.repeat(32);
+
+const show = (showHash: string, pads: number[]) =>
+  loadingPromiseFulfilled({
+    spec: {
+      version: 1,
+      environment: { type: 'indoor' },
+      settings: {},
+      swarm: {
+        drones: pads.map((pad) => ({
+          type: 'generic',
+          settings: {
+            trajectory: {
+              version: 1,
+              points: [
+                [0, [0, 0, pad], []],
+                [3, [0, 0, 2], []],
+                [6, [0, 0, pad], []],
+              ],
+            },
+          },
+        })),
+      },
+    } as Parameters<typeof loadingPromiseFulfilled>[0]['spec'],
+    gdm: {
+      showHash,
+      generator: { name: 'test', version: '1' },
+      certification: { status: 'pass' },
+      drones: pads.map((_, index) => ({
+        id: `d${index}`,
+        gdmb: 'R0RNQg==',
+        certified: true,
+      })),
+    },
+  });
+
+const createStore = () => {
+  const sagas = createSagaMiddleware();
+  const store = configureStore({
+    reducer: combineReducers({
+      mission: missionReducer,
+      rtls: rtlsReducer,
+      rtlsSurvey: rtlsSurveyReducer,
+      safety: safetyReducer,
+      show: showReducer,
+      showHeight: showHeightReducer,
+      uavs: uavsReducer,
+      upload: uploadReducer,
+      map: (state = {}) => state,
+      features: (state = { byId: {}, order: [] }) => state,
+    }),
+    middleware: (defaults) =>
+      defaults({ serializableCheck: false, immutableCheck: false }).concat(
+        sagas
+      ),
+  });
+  sagas.run(showHeightSaga);
+
+  // the slices the step reads; the app's state has the others as well
+  const state = () => store.getState() as unknown as RootState;
+  const run = <R>(thunk: AppThunk<R>): R =>
+    thunk(store.dispatch as AppDispatch, state, undefined);
+  const { dispatch } = store;
+  dispatch(setEnvironmentType(EnvironmentType.INDOOR));
+  dispatch(show(HASH, [0, 0, 0.5]));
+  dispatch(_setMapping(['1', '2', '3']));
+  dispatch(rtlsSurveyProfileLoaded({ cell: CELL, profile: PROFILE }));
+  dispatch(setRtlsAnchors(surveyedAnchors()));
+  dispatch(_averagingFinished(readingsAbove(0.07, 0.07, 0.57)));
+  return { dispatch, run, state };
+};
+
+const configOf = (state: RootState, uavId: string) =>
+  createGdmShowUploadForUav(state, uavId).config;
+
+const SET = { amslReference: ORIGIN_AMSL - 1.46, padHeightOffset: 0.03 };
+
+describe('show height step', () => {
+  test('uploads need a decision', () => {
+    const { run, state } = createStore();
+    expect(getShowHeightDecision(state())).toBe('unset');
+    expect(() => configOf(state(), '1')).toThrow(/show height/);
+
+    run(declineShowHeight());
+    expect(getShowHeightDecision(state())).toBe('without');
+    expect(configOf(state(), '1').amslReference).toBeNull();
+    expect(configOf(state(), '1')).not.toHaveProperty('padHeightOffset');
+  });
+
+  test('every upload sends the frozen record, never later readings', () => {
+    const { dispatch, run, state } = createStore();
+    run(confirmShowHeight());
+    expect(configOf(state(), '1')).toMatchObject(SET);
+    expect(state().showHeight.record).toMatchObject({
+      surveyId: 7,
+      showHash: HASH,
+      stageHeight: 0,
+    });
+
+    dispatch(_averagingFinished(readingsAbove(0.4, 0.4, 0.9)));
+    expect(configOf(state(), '2')).toMatchObject(SET);
+  });
+
+  test.each([
+    [
+      'stage',
+      ({ run }: ReturnType<typeof createStore>) => run(changeStageHeight(0.2)),
+    ],
+    [
+      'survey',
+      ({ dispatch }: ReturnType<typeof createStore>) =>
+        dispatch(setRtlsAnchors(surveyedAnchors(8))),
+    ],
+    [
+      'show',
+      ({ dispatch }: ReturnType<typeof createStore>) =>
+        dispatch(show('cd'.repeat(32), [0, 0, 0.5])),
+    ],
+  ])(
+    'a changed %s voids the record and the upload results',
+    (reason, change) => {
+      const store = createStore();
+      const { dispatch, run, state } = store;
+      run(confirmShowHeight());
+      dispatch(
+        setupNextUploadJob({
+          type: 'showUpload',
+          payload: undefined,
+          targets: ['1'],
+        })
+      );
+      dispatch(_notifyUploadFinished({ success: true, cancelled: false }));
+      expect(state().upload.history.showUpload).toHaveLength(1);
+
+      change(store);
+      expect(state().showHeight.staleReason).toBe(reason);
+      expect(getShowHeightDecision(state())).toBe('stale');
+      expect(state().upload.history.showUpload ?? []).toHaveLength(0);
+      expect(() => configOf(state(), '1')).toThrow(/show height/);
+
+      run(confirmShowHeight());
+      expect(getShowHeightDecision(state())).toBe('set');
+    }
+  );
+
+  test('anchors that are not heard and a reload of the show change nothing', () => {
+    const { dispatch, run, state } = createStore();
+    run(confirmShowHeight());
+    dispatch(setRtlsAnchors([]));
+    dispatch(show(HASH, [0, 0, 0.5]));
+    expect(getShowHeightDecision(state())).toBe('set');
+  });
+
+  test('a replaced drone is checked against the height that is set', () => {
+    const { dispatch, run, state } = createStore();
+    run(confirmShowHeight());
+    dispatch(_setMapping(['1', '9', '3']));
+    expect(getUncheckedPads(state()).map(({ uavId }) => uavId)).toEqual(['9']);
+    expect(configOf(state(), '9')).toMatchObject(SET);
+
+    dispatch(
+      _averagingFinished({
+        ...readingsAbove(0.4, 0.4, 0.9),
+        9: { amsl: ORIGIN_AMSL - 1.5 + 0.3, samples: 6 },
+      })
+    );
+    run(confirmShowHeight());
+    expect(getUncheckedPads(state())).toEqual([]);
+    expect(state().showHeight.record).toMatchObject({
+      commonOffset: 0.03,
+      drones: { 1: { error: 0 }, 9: { error: 0.23, outside: true } },
+    });
+  });
+
+  test('nothing changes the height while an upload runs', () => {
+    const { dispatch, run, state } = createStore();
+    run(confirmShowHeight());
+    dispatch(_notifyUploadStartedAt(1));
+    run(changeStageHeight(0.4));
+    run(declineShowHeight());
+    expect(configOf(state(), '1')).toMatchObject(SET);
+    expect(state().showHeight.stageHeight).toBe(0);
+  });
+
+  test('outdoor shows do not use it', () => {
+    const { dispatch, state } = createStore();
+    dispatch(setEnvironmentType(EnvironmentType.OUTDOOR));
+    expect(state().show.environment.type).toBe('outdoor');
+    expect(() => configOf(state(), '1')).toThrow(/coordinate system/);
+  });
+});
+
+describe('reading the heights', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('averages for three seconds', async () => {
+    const { dispatch, run, state } = createStore();
+    let reports = 0;
+    const report = () => {
+      reports += 1;
+      dispatch(
+        updateUAVs({
+          1: {
+            ...new UAV('1').toJSON(),
+            age: UAVAge.ACTIVE,
+            lastUpdated: reports,
+            position: {
+              lat: 1,
+              lon: 1,
+              amsl: 98.5 + (reports % 2) * 0.02,
+            } as never,
+          },
+        })
+      );
+    };
+    report();
+    const timer = setInterval(report, 500);
+    const reading = run(readPadHeights());
+    expect(state().showHeight.averagingSince).toBeDefined();
+    await jest.advanceTimersByTimeAsync(2900);
+    expect(state().showHeight.averagingSince).toBeDefined();
+    await jest.advanceTimersByTimeAsync(400);
+    await reading;
+    clearInterval(timer);
+
+    expect(state().showHeight.averagingSince).toBeUndefined();
+    expect(state().showHeight.readings).toEqual({
+      1: { amsl: expect.closeTo(98.51), samples: expect.any(Number) },
+      2: { missing: 'offline' },
+      3: { missing: 'offline' },
+    });
+  });
+});
