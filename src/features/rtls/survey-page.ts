@@ -23,9 +23,12 @@ import {
 } from './survey-frame';
 import { type RtlsSurvey, type RtlsSurveyPhase } from './survey-messages';
 import {
+  type PlannedInitiators,
+  plannedInitiators,
   refitSkipPairs,
   type RtlsSurveyProfile,
   skipPairsOf,
+  timeReferenceOf,
   withProfileDefaults,
   withSkipPairs,
 } from './survey-profile';
@@ -90,6 +93,10 @@ export type RtlsSurveyPage = {
   measured: RtlsSurveyAnchor[];
   /** Those of them that are offline now. */
   offline: string[];
+  /** The first initiator of the measured anchors, whatever a commit writes. */
+  timeReference?: string;
+  /** What Commit writes as the others; `undefined` when it writes none. */
+  initiators?: PlannedInitiators;
   /** The warnings now shown are acknowledged. */
   acknowledged: boolean;
   controls: RtlsSurveyControls;
@@ -258,6 +265,7 @@ export function surveyPage(
           surveyTarget(sketch, measured),
           refitSkipPairs(profile, fitBasis, measured)
         );
+  const initiators = plannedInitiators(profile, measured);
   const acknowledged =
     slice.acknowledged !== undefined &&
     slice.acknowledged === warningsSignature(survey);
@@ -285,6 +293,8 @@ export function surveyPage(
     heldElsewhere,
     measured,
     offline,
+    timeReference: timeReferenceOf(measured),
+    initiators,
     acknowledged,
     controls: surveyControls({
       survey: held,
@@ -300,6 +310,7 @@ export function surveyPage(
       elsewhere: heldElsewhere,
       groupOffline: offline.length > 0,
       fitStale: sketchChanged,
+      initiatorMissing: (initiators?.missingSlots.length ?? 0) > 0,
     }),
     startTarget: withSkipPairs(
       surveyTarget(sketch, group),

@@ -25,7 +25,7 @@ export type RtlsSurveyProfileAnchor = {
   /** Metres above the floor. */
   height: number;
   tier: string;
-  /** Shown to the crew; nothing is sent from it. */
+  /** Leads a ranging round of its own; written with the commit. */
   initiator?: boolean;
 };
 
@@ -62,6 +62,12 @@ const VERSION = 1;
 const MIN_ANCHORS = 3;
 const MAX_ANCHORS = 8;
 const SLOTS = 8;
+
+/** The slot of the time reference, always the first initiator of its cell. */
+const TIME_REFERENCE_SLOT = 0;
+
+/** How many initiators a commit writes at most beside the time reference. */
+const MAX_FURTHER_INITIATORS = 3;
 
 /** How far apart the origin and +x anchors must be planned, metres. */
 const FRAME_APART_M = 0.1;
@@ -158,6 +164,23 @@ const readAnchors = (
   return twice === undefined
     ? anchors
     : fail('slotTwice', { anchor: slotName(twice.slot) });
+};
+
+/** The slots that initiate beside the time reference, in round order. */
+const furtherInitiatorSlots = (
+  anchors: readonly RtlsSurveyProfileAnchor[]
+): number[] =>
+  anchors.flatMap(({ initiator, slot }) =>
+    initiator && slot !== TIME_REFERENCE_SLOT ? [slot] : []
+  );
+
+const checkInitiators = (anchors: readonly RtlsSurveyProfileAnchor[]): void => {
+  if (furtherInitiatorSlots(anchors).length > MAX_FURTHER_INITIATORS) {
+    fail('initiators', {
+      anchor: slotName(TIME_REFERENCE_SLOT),
+      max: MAX_FURTHER_INITIATORS,
+    });
+  }
 };
 
 /** The tiers must be lowest first by the mean height of their anchors. */
@@ -322,6 +345,7 @@ const readProfile = (raw: unknown): RtlsSurveyProfile => {
   const tiers = readTiers(raw.tiers);
   const anchors = readAnchors(raw.anchors, tiers);
   checkTierOrder(anchors, tiers);
+  checkInitiators(anchors);
   const frame = readFrame(raw.frame, anchors);
   const skipPairs = readSkipPairs(raw.skipPairs, anchors);
   checkLinks(anchors, skipPairs ?? []);
@@ -368,6 +392,39 @@ export const anchorsBySlot = <Anchor extends RtlsSurveyAnchor>(
       return anchor === undefined ? [] : [[slot, anchor] as const];
     })
   );
+
+/** The first initiator among `anchors`: the time reference of their cell. */
+export const timeReferenceOf = (
+  anchors: readonly RtlsSurveyAnchor[]
+): string | undefined =>
+  anchors.find(({ slot }) => slot === TIME_REFERENCE_SLOT)?.id;
+
+/** What a commit writes as the initiators beside the time reference. */
+export type PlannedInitiators = {
+  /** System IDs, in round order. */
+  ids: string[];
+  /** Planned initiators that are not among the measured anchors. */
+  missingSlots: number[];
+};
+
+/**
+ * The initiators the profile plans among the `measured` anchors; `undefined`
+ * without a profile that names any, which leaves the anchors' own as they are.
+ */
+export function plannedInitiators(
+  profile: RtlsSurveyProfile | undefined,
+  measured: readonly RtlsSurveyAnchor[]
+): PlannedInitiators | undefined {
+  if (!profile?.anchors.some(({ initiator }) => initiator)) {
+    return undefined;
+  }
+  const bySlot = anchorsBySlot(profile, measured);
+  const slots = furtherInitiatorSlots(profile.anchors);
+  return {
+    ids: slots.flatMap((slot) => bySlot.get(slot)?.id ?? []),
+    missingSlots: slots.filter((slot) => !bySlot.has(slot)),
+  };
+}
 
 /**
  * The sketch of a cell with what the profile says filled in where it says

@@ -183,8 +183,8 @@ export const refitRtlsSurvey =
   };
 
 /**
- * Commits the cell's fit, with the acknowledgement of its warnings and the
- * `revision` of the survey the button was rendered with (`shown`): the
+ * Commits the cell's fit, with the initiators the loaded profile plans, the
+ * acknowledgement of its warnings and the `revision` of the survey the button was rendered with (`shown`): the
  * server commits only the survey the operator looked at, and refuses any
  * other as `stale`, whatever reached the store before the click did. The
  * page then shows what each anchor answered and offers the lock;
@@ -196,7 +196,7 @@ export const refitRtlsSurvey =
 export const commitRtlsSurvey =
   (cell: string, shown: RtlsSurvey): AppThunk<Promise<void>> =>
   async (dispatch, getState) => {
-    const { acknowledged, controls, survey } = getRtlsSurveyPage(
+    const { acknowledged, controls, initiators, survey } = getRtlsSurveyPage(
       getState(),
       cell
     );
@@ -209,6 +209,9 @@ export const commitRtlsSurvey =
       request('commit', {
         ...(acknowledged ? { acknowledgeWarnings: true } : {}),
         ...(shown.revision === undefined ? {} : { revision: shown.revision }),
+        ...(initiators === undefined
+          ? {}
+          : { initiators: initiators.ids.map(Number) }),
       })
     );
     if (answer?.result === 'committed') {

@@ -17,6 +17,7 @@ import {
   type RtlsSurveyControls,
 } from '~/features/rtls/survey';
 import { type RtlsSurvey } from '~/features/rtls/survey-messages';
+import { type PlannedInitiators } from '~/features/rtls/survey-profile';
 
 import { type AnchorNamer } from './labels';
 
@@ -25,6 +26,10 @@ type SurveyCommitProps = {
   controls: RtlsSurveyControls;
   /** The anchors of the survey that are offline now. */
   offline: string[];
+  /** The first initiator, which no commit changes. */
+  timeReference?: string;
+  /** What Commit writes as the others, when the profile plans them. */
+  initiators?: PlannedInitiators;
   /** Every online anchor reports its lock. */
   locked: boolean;
   nameOf: AnchorNamer;
@@ -35,6 +40,82 @@ type SurveyCommitProps = {
 const WRITTEN_KEYS: Record<string, string> = {
   changed: 'rtlsSurvey.commit.written.changed',
   failed: 'rtlsSurvey.commit.written.failed',
+};
+
+/** Which anchors initiate, before a commit and after it. */
+const Initiators = ({
+  survey,
+  offered,
+  timeReference,
+  planned,
+  nameOf,
+}: {
+  survey: RtlsSurvey;
+  /** Commit is on offer: the planned ones are still to be written. */
+  offered: boolean;
+  timeReference?: string;
+  planned?: PlannedInitiators;
+  nameOf: AnchorNamer;
+}) => {
+  const { t } = useTranslation();
+  const written = survey.commit?.initiators;
+  const leftOut = survey.commit?.leftOut ?? [];
+  const ids = offered ? planned?.ids : written;
+  const missing = offered ? (planned?.missingSlots ?? []) : [];
+  const ignored =
+    survey.state === 'committed' &&
+    planned !== undefined &&
+    written === undefined;
+  return (
+    <>
+      {ids !== undefined && (
+        <Typography
+          variant='body2'
+          data-testid='rtls-survey-initiators'
+          data-written={!offered}
+        >
+          {t(
+            offered
+              ? 'rtlsSurvey.commit.initiators.planned'
+              : 'rtlsSurvey.commit.initiators.written',
+            {
+              anchors: [timeReference, ...ids]
+                .filter((id) => id !== undefined)
+                .map(nameOf)
+                .join(', '),
+            }
+          )}
+        </Typography>
+      )}
+      {missing.length > 0 && (
+        <Alert severity='warning' data-testid='rtls-survey-initiators-missing'>
+          {t('rtlsSurvey.commit.initiators.missing', {
+            anchors: missing
+              .map((slot) => t('rtlsAnchor.role.slot', { slot }))
+              .join(', '),
+          })}
+        </Alert>
+      )}
+      {ignored && (
+        <Alert severity='warning' data-testid='rtls-survey-initiators-ignored'>
+          {t('rtlsSurvey.commit.initiators.ignored')}
+        </Alert>
+      )}
+      {leftOut.length > 0 && (
+        <Alert severity='warning' data-testid='rtls-survey-initiators-left-out'>
+          {t('rtlsSurvey.commit.initiators.leftOut', {
+            anchors: leftOut
+              .map(({ device, mac }) =>
+                device === undefined
+                  ? t('rtlsSurvey.commit.initiators.mac', { mac })
+                  : nameOf(device)
+              )
+              .join(', '),
+          })}
+        </Alert>
+      )}
+    </>
+  );
 };
 
 const CommitResults = ({
@@ -96,6 +177,8 @@ const SurveyCommit = ({
   survey,
   controls,
   offline,
+  timeReference,
+  initiators,
   locked,
   nameOf,
   onCommit,
@@ -147,6 +230,13 @@ const SurveyCommit = ({
         </Alert>
       )}
       <CommitResults survey={survey} nameOf={nameOf} />
+      <Initiators
+        survey={survey}
+        offered={controls.commitOffered}
+        timeReference={timeReference}
+        planned={initiators}
+        nameOf={nameOf}
+      />
       {survey.state === 'committed' && (
         <Alert
           severity='success'

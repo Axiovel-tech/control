@@ -804,6 +804,15 @@
       "committedLocked": "Every anchor runs the new survey, and the anchors are locked.",
       "detail": "({{- detail}})",
       "incomplete": "Not every anchor took the survey: {{anchors}}",
+      "initiatorMissing": "Survey again with every planned initiator, or remove the profile",
+      "initiators": {
+        "ignored": "The server did not write the planned initiators. The anchors keep the ones they had.",
+        "leftOut": "Not in this survey: {{anchors}}. They keep their old initiators and can disturb the ranging. Wake them and survey again.",
+        "mac": "MAC {{mac}}",
+        "missing": "Planned initiators not in this survey: {{anchors}}",
+        "planned": "Commit writes the initiators: {{anchors}}",
+        "written": "Initiators: {{anchors}}"
+      },
       "offline": "{{anchors}} offline since this survey. Refit still works; a commit needs a new survey.",
       "refitFirst": "The sketch changed since this fit: refit first",
       "result": "{{anchor}}: {{written}}",
@@ -919,6 +928,7 @@
         "format": "Choose an anchor geometry file (axio-survey-profile).",
         "frameApart": "The origin and the +x anchor must be two anchors planned at least 10 cm apart",
         "frameSlot": "{{anchor}} is missing from the anchor geometry.",
+        "initiators": "At most {{max}} initiators beside {{anchor}}",
         "json": "The file is not JSON",
         "links": "{{anchor}} keeps {{links}} links after the skipped pairs; it needs {{needed}}",
         "name": "The geometry has no name.",
