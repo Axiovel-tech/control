@@ -24,6 +24,9 @@ export const GROUP_SPREAD_M = 0.1;
 /** Two anchor tiers that disagree on the floor by more than this, too. */
 export const TIER_SPREAD_M = 0.1;
 
+/** A floor or an origin that moved by more than this voids what was set. */
+export const FLOOR_TOLERANCE_M = 0.02;
+
 /** The show must stay this high above the stage once it has climbed. */
 export const MIN_CLEARANCE_M = 0.3;
 

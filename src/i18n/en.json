@@ -1551,6 +1551,7 @@
       "decline": "Upload without",
       "set": "Show height set: stage {{height}} m above the hall floor.",
       "setFromDrones": "Show height set from the drones, hall floor unknown.",
+      "staleFloor": "The height of the hall floor changed since the show height was set.",
       "staleShow": "The show changed since the show height was set.",
       "staleStage": "The stage height changed since the show height was set.",
       "staleSurvey": "The anchors were surveyed again since the show height was set.",

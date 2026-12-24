@@ -27,6 +27,8 @@ export type SurveyHeights = {
   planar: boolean;
   /** The hall floor in the frame; absent for `noFloor`. */
   floor?: number;
+  /** The same above mean sea level, by the slot of the anchor that gives it. */
+  floorsAmsl?: Record<number, number>;
   noFloor?: NoFloorReason;
   /** Two tiers of anchors disagree on where the floor is. */
   tiersDiffer: boolean;
@@ -48,21 +50,22 @@ const hasSurvey = (
 ): anchor is RtlsAnchor & { surveyId: number; ned: { down: number } } =>
   anchor.surveyId !== undefined && anchor.ned?.down !== undefined;
 
-/** The floor each surveyed anchor gives, by the tier it is planned in. */
-const floorsByTier = (
+type AnchorFloor = { slot: number; tier: string; height: number };
+
+/** The floor each surveyed anchor gives, with the tier it is planned in. */
+const anchorFloors = (
   anchors: ReadonlyArray<RtlsAnchor & { ned: { down: number } }>,
   profile: RtlsSurveyProfile
-): Map<string, number[]> => {
-  const floors = new Map<string, number[]>();
-  for (const { slot, height, tier } of profile.anchors) {
+): AnchorFloor[] =>
+  profile.anchors.flatMap(({ slot, height, tier }) => {
     const anchor = anchors.find(({ index }) => index === slot);
-    if (anchor !== undefined) {
-      const floor = -anchor.ned.down - height;
-      floors.set(tier, [...(floors.get(tier) ?? []), floor]);
-    }
-  }
-  return floors;
-};
+    return anchor === undefined
+      ? []
+      : [{ slot, tier, height: -anchor.ned.down - height }];
+  });
+
+const medianOfTier = (floors: readonly AnchorFloor[], tier: string) =>
+  median(floors.flatMap((floor) => (floor.tier === tier ? floor.height : [])));
 
 /**
  * Reads the floor from the anchors of the profile's cell, or without a
@@ -108,14 +111,21 @@ export function surveyHeights(
     return { ...found, noFloor: 'noOrigin' };
   }
 
-  const floors = [...floorsByTier(members, loaded.profile).values()];
-  const floor = median(floors.flat());
+  const floors = anchorFloors(members, loaded.profile);
+  const floor = median(floors.map(({ height }) => height));
   return floor === undefined
     ? { ...found, noFloor: 'otherAnchors' }
     : {
         ...found,
         floor,
+        floorsAmsl: Object.fromEntries(
+          floors.map(({ slot, height }) => [slot, originAmsl + height])
+        ),
         tiersDiffer:
-          spread(floors.map((tier) => median(tier) ?? 0)) > TIER_SPREAD_M,
+          spread(
+            loaded.profile.tiers.flatMap(
+              (tier) => medianOfTier(floors, tier) ?? []
+            )
+          ) > TIER_SPREAD_M,
       };
 }

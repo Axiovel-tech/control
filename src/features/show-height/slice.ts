@@ -22,6 +22,10 @@ export type ShowHeightRecord = {
   amslReference: number;
   /** The survey the heights were read on; absent without one. */
   surveyId?: number;
+  /** The altitude of the anchors' height 0, when it was known. */
+  originAmsl?: number;
+  /** The hall floor above mean sea level that each anchor gave, by slot. */
+  floorsAmsl?: Record<number, number>;
   showHash: string;
   /** Absent when the drones themselves gave the height. */
   stageHeight?: number;
@@ -31,7 +35,7 @@ export type ShowHeightRecord = {
 };
 
 /** What changed since a record was set. */
-export type StaleReason = 'survey' | 'show' | 'stage' | 'startedOver';
+export type StaleReason = 'survey' | 'floor' | 'show' | 'stage' | 'startedOver';
 
 export type ShowHeightSliceState = {
   dialogOpen: boolean;

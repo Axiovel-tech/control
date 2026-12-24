@@ -89,7 +89,7 @@ describe('planned heights', () => {
 
 describe('hall floor', () => {
   test('is the median over the anchors, with the origin altitude', () => {
-    expect(surveyHeights(surveyedAnchors(), LOADED)).toEqual({
+    expect(surveyHeights(surveyedAnchors(), LOADED)).toMatchObject({
       surveyId: 7,
       originAmsl: ORIGIN_AMSL,
       planar: false,

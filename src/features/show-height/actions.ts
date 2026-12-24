@@ -117,12 +117,15 @@ export const confirmShowHeight = (): AppThunk => (dispatch, getState) => {
   }
 
   const { showZero, commonOffset, amslReference, floor, drones } = draft;
+  const { surveyId, originAmsl, floorsAmsl } = getSurveyHeights(state);
   dispatch(
     showHeightSet({
       showZero,
       commonOffset,
       amslReference,
-      surveyId: getSurveyHeights(state).surveyId,
+      surveyId,
+      originAmsl,
+      floorsAmsl,
       showHash,
       ...(floor === undefined
         ? {}

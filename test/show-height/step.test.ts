@@ -32,6 +32,7 @@ import { adjustMissionMapping } from '~/features/mission/actions/ts-actions';
 import missionReducer, { _setMapping } from '~/features/mission/slice';
 import rtlsReducer, { setRtlsAnchors } from '~/features/rtls/slice';
 import rtlsSurveyReducer, {
+  rtlsSurveyProfileCleared,
   rtlsSurveyProfileLoaded,
 } from '~/features/rtls/survey';
 import safetyReducer from '~/features/safety/slice';
@@ -188,6 +189,21 @@ const uploadedDrones = (state: RootState) =>
 
 const SET = { amslReference: ORIGIN_AMSL - 1.46, padHeightOffset: 0.03 };
 
+/** The same survey through an origin at another altitude. */
+const anchorsHigherBy = (metres: number) =>
+  surveyedAnchors().map((anchor) => ({
+    ...anchor,
+    amsl: anchor.amsl! + metres, // non-null: the fixture gives them all one
+  }));
+
+const profileHigherBy = (metres: number) => ({
+  ...PROFILE,
+  anchors: PROFILE.anchors.map((anchor) => ({
+    ...anchor,
+    height: anchor.height + metres,
+  })),
+});
+
 describe('show height step', () => {
   test('uploads need a decision', () => {
     const { run, state } = createStore();
@@ -225,6 +241,18 @@ describe('show height step', () => {
         dispatch(setRtlsAnchors(surveyedAnchors(8))),
     ],
     [
+      'floor',
+      ({ dispatch }: ReturnType<typeof createStore>) =>
+        dispatch(
+          rtlsSurveyProfileLoaded({ cell: CELL, profile: profileHigherBy(0.4) })
+        ),
+    ],
+    [
+      'floor',
+      ({ dispatch }: ReturnType<typeof createStore>) =>
+        dispatch(setRtlsAnchors(anchorsHigherBy(0.1))),
+    ],
+    [
       'show',
       ({ dispatch }: ReturnType<typeof createStore>) =>
         dispatch(show('cd'.repeat(32), [0, 0, 0.5])),
@@ -256,9 +284,39 @@ describe('show height step', () => {
     }
   );
 
+  test('anchors heard one after the other are no other floor', () => {
+    const { dispatch, run, state } = createStore();
+    // the upper tier gives a floor 6 cm higher than the lower one
+    const anchors = surveyedAnchors(7, (slot) =>
+      slot < 4 ? {} : { ned: { north: 0, east: 0, down: -3.56 }, amsl: 103.56 }
+    );
+    dispatch(setRtlsAnchors(anchors));
+    run(confirmShowHeight());
+    dispatch(setRtlsAnchors([]));
+    dispatch(setRtlsAnchors(anchors.slice(0, 4)));
+    dispatch(setRtlsAnchors(anchors));
+    expect(getShowHeightDecision(state())).toBe('set');
+  });
+
+  test('a height the drones gave is void once the floor or origin says more', () => {
+    const { dispatch, run, state } = createStore();
+    dispatch(rtlsSurveyProfileCleared());
+    run(confirmShowHeight());
+    expect(getShowHeightDecision(state())).toBe('set');
+    dispatch(rtlsSurveyProfileLoaded({ cell: CELL, profile: PROFILE }));
+    expect(getShowHeightDecision(state())).toBe('stale');
+
+    dispatch(rtlsSurveyProfileCleared());
+    run(confirmShowHeight());
+    dispatch(setRtlsAnchors(anchorsHigherBy(0.1)));
+    expect(getShowHeightDecision(state())).toBe('stale');
+  });
+
   test('anchors that are not heard and a reload of the show change nothing', () => {
     const { dispatch, run, state } = createStore();
     run(confirmShowHeight());
+    dispatch(setRtlsAnchors(anchorsHigherBy(0.01)));
+    dispatch(rtlsSurveyProfileCleared());
     dispatch(setRtlsAnchors([]));
     dispatch(show(HASH, [0, 0, 0.5]));
     expect(getShowHeightDecision(state())).toBe('set');
