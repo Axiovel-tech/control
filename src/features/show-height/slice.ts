@@ -5,7 +5,9 @@
  */
 
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import omit from 'lodash-es/omit';
 
+import { notifyUAVsInMissionMappingChanged } from '~/features/mission/slice';
 import { noPayload } from '~/utils/redux';
 
 import type { DroneHeight } from './evaluate';
@@ -116,6 +118,19 @@ const { actions, reducer } = createSlice({
       state.staleReason = undefined;
       state.withoutHeightFor = payload;
     },
+  },
+
+  extraReducers(builder) {
+    // whoever changes slots is carried to another pad, and maybe back
+    builder.addCase(
+      notifyUAVsInMissionMappingChanged,
+      ({ record }, { payload: uavIds }) => {
+        if (record !== undefined) {
+          record.drones =
+            uavIds === undefined ? {} : omit(record.drones, uavIds);
+        }
+      }
+    );
   },
 });
 

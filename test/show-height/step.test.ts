@@ -28,6 +28,7 @@ import {
 } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 
+import { adjustMissionMapping } from '~/features/mission/actions/ts-actions';
 import missionReducer, { _setMapping } from '~/features/mission/slice';
 import rtlsReducer, { setRtlsAnchors } from '~/features/rtls/slice';
 import rtlsSurveyReducer, {
@@ -300,6 +301,17 @@ describe('show height step', () => {
       commonOffset: 0.03,
       drones: { 1: { error: 0.33 }, 3: { error: 0 }, 9: { error: 0.23 } },
     });
+  });
+
+  test('a drone moved to another slot and back is to be checked again', () => {
+    const { run, state } = createStore();
+    run(confirmShowHeight());
+    run(adjustMissionMapping({ uavId: '1', to: 1 }));
+    run(adjustMissionMapping({ uavId: '1', to: 0 }));
+    expect(getUncheckedPads(state()).map(({ uavId }) => uavId)).toEqual([
+      '1',
+      '2',
+    ]);
   });
 
   test('a corrected drone needs a new upload, the others do not', () => {
