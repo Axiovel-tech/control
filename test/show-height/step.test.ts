@@ -510,6 +510,7 @@ describe('reading the heights', () => {
             ...new UAV('1').toJSON(),
             age: UAVAge.ACTIVE,
             lastUpdated: reports,
+            positionUpdatedAt: reports,
             position: {
               lat: 1,
               lon: 1,

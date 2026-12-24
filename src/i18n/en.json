@@ -1502,6 +1502,7 @@
     "missing": {
       "armed": "{{drone}} (armed)",
       "asleep": "{{drone}} (asleep)",
+      "moving": "{{drone}} (moved while reading)",
       "noHeight": "{{drone}} (no height)",
       "offline": "{{drone}} (offline)",
       "title": "Not read: {{drones}}"

@@ -41,7 +41,11 @@ export type UAVBattery = {
  * The server leaves it out while it does not know (no or stale heartbeat, a
  * sleeping flight controller, an older server).
  */
-type AxiovelUAVStatusInfo = UAVStatusInfo & { armed?: unknown };
+type AxiovelUAVStatusInfo = UAVStatusInfo & {
+  armed?: unknown;
+  /** When the server received the position; `timestamp` is of any message. */
+  positionTimestamp?: unknown;
+};
 
 /**
  * Representation of a single UAV.
@@ -66,6 +70,8 @@ export default class UAV {
   localPosition?: Coordinate3D;
   localVelocity?: VelocityXYZ;
   mode?: string;
+  /** When the server received the position, by the same clock. */
+  positionUpdatedAt?: number;
   velocity?: VelocityNED;
   rssi: RSSI;
 
@@ -108,6 +114,7 @@ export default class UAV {
     this.localPosition = undefined;
     this.localVelocity = undefined;
     this.mode = undefined;
+    this.positionUpdatedAt = undefined;
     this.velocity = undefined;
     this.rssi = [];
 
@@ -258,6 +265,7 @@ export default class UAV {
       armed,
       timestamp,
       position,
+      positionTimestamp,
       positionXYZ,
       heading,
       mode,
@@ -291,6 +299,10 @@ export default class UAV {
         agl: isNil(position[4]) ? undefined : position[4] / 1e3,
       };
       updated = true;
+    }
+
+    if (typeof positionTimestamp === 'number') {
+      this.positionUpdatedAt = positionTimestamp;
     }
 
     if (positionXYZ && Array.isArray(positionXYZ) && positionXYZ.length >= 3) {
@@ -418,6 +430,7 @@ export default class UAV {
       localVelocity: structuredClone(this.localVelocity),
       mode: this.mode,
       position: this.position,
+      positionUpdatedAt: this.positionUpdatedAt,
       velocity: structuredClone(this.velocity),
       rssi: structuredClone(this.rssi),
     };

@@ -41,3 +41,9 @@ export const AVERAGING_MS = 3000;
 
 /** Fewer reports than this in that time are no reading. */
 export const MIN_SAMPLES = 3;
+
+/** Reports that lie farther apart are of a drone that is being carried. */
+export const MAX_SPREAD_M = 0.05;
+
+/** A position that was this old when the drone was last heard is no report. */
+export const MAX_POSITION_AGE_MS = 2000;

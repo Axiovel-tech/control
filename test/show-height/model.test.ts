@@ -284,21 +284,52 @@ describe('readings', () => {
     lastUpdated: 1,
     ...changes,
   });
-  const at = (amsl: number, lastUpdated: number) =>
+  const at = (
+    amsl: number,
+    positionUpdatedAt: number,
+    lastUpdated = positionUpdatedAt
+  ) =>
     drone({
       lastUpdated,
+      positionUpdatedAt,
       position: { ...({ lat: 1, lon: 1 } as StoredUAV['position'])!, amsl },
     });
 
-  test('average the reports and count each one once', () => {
+  const read = (reports: StoredUAV[]) => {
     const samples: HeightSamples = {};
-    const reports = [at(10, 1), at(10, 1), at(10.03, 2), at(10.06, 3)];
     for (const uav of reports) {
       addSamples(samples, { 1: uav }, ['1']);
     }
-    const { 1: reading } = averageSamples(samples, { 1: reports[3] }, ['1']);
-    expect(reading).toMatchObject({ samples: 3 });
-    expect((reading as { amsl: number }).amsl).toBeCloseTo(10.03);
+    return averageSamples(samples, { 1: reports.at(-1) }, ['1'])['1'];
+  };
+
+  test('average the reports and count each one once', () => {
+    expect(read([at(10, 1), at(10, 1), at(10.02, 2), at(10.04, 3)])).toEqual({
+      amsl: expect.closeTo(10.02),
+      samples: 3,
+    });
+  });
+
+  test('a position that stays the same while heartbeats arrive is no reading', () => {
+    expect(read([at(10, 1, 1), at(10, 1, 2), at(10, 1, 3)])).toEqual({
+      missing: 'noHeight',
+    });
+  });
+
+  test('a position from before the drone was moved does not count', () => {
+    const old = at(10.04, 1000, 3001);
+    const now = [3100, 3600, 4100].map((time) => at(10, time));
+    expect(read([old, ...now])).toMatchObject({ amsl: 10, samples: 3 });
+    expect(read([old, ...now.slice(1)])).toEqual({ missing: 'noHeight' });
+  });
+
+  test('a drone that is carried meanwhile gives no reading', () => {
+    expect(read([at(10, 1), at(10.02, 2), at(10.05, 3)])).toMatchObject({
+      samples: 3,
+    });
+    expect(read([at(10, 1), at(10.02, 2), at(10.06, 3)])).toEqual({
+      missing: 'moving',
+    });
   });
 
   test('leave out drones that are asleep, gone, armed or have no position', () => {

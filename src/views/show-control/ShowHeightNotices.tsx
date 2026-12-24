@@ -41,6 +41,7 @@ const NO_FLOOR_KEYS: Record<NoFloorReason, string> = {
 const MISSING_KEYS: Record<NoReadingReason, string> = {
   armed: 'showHeight.missing.armed',
   asleep: 'showHeight.missing.asleep',
+  moving: 'showHeight.missing.moving',
   noHeight: 'showHeight.missing.noHeight',
   offline: 'showHeight.missing.offline',
 };
