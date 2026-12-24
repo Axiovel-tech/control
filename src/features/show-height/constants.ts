@@ -1,0 +1,40 @@
+/**
+ * @file The measures of the show height step, in metres unless named
+ * otherwise. The pad margins are the ones the drones' firmware applies.
+ */
+
+/** Height of the tag antenna, which is what is measured, above the feet. */
+export const TAG_HEIGHT_M = 0.04;
+
+/** A drone farther than this from its pad height refuses to take off. */
+export const PAD_MARGIN_M = 0.15;
+
+/** The same, common offset included. */
+export const MAX_PAD_OFFSET_M = 0.5;
+
+/** Past this common offset the operator gets a notice. */
+export const FLEET_NOTICE_M = 0.1;
+
+/** Past this common offset the operator must confirm. */
+export const FLEET_STRONG_M = 0.3;
+
+/** Two height groups that differ by more than this get a warning. */
+export const GROUP_SPREAD_M = 0.1;
+
+/** Two anchor tiers that disagree on the floor by more than this, too. */
+export const TIER_SPREAD_M = 0.1;
+
+/** The show must stay this high above the stage once it has climbed. */
+export const MIN_CLEARANCE_M = 0.3;
+
+/** Planned pads closer than this in height are one height group. */
+export const GROUP_GAP_M = 0.05;
+
+/** A planned height that falls by no more than this still climbs. */
+export const CLIMB_TOLERANCE_M = 0.02;
+
+/** How long the heights at rest are averaged. */
+export const AVERAGING_MS = 3000;
+
+/** Fewer reports than this in that time are no reading. */
+export const MIN_SAMPLES = 3;

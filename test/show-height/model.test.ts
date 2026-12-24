@@ -1,0 +1,366 @@
+import { describe, expect, test } from '@jest/globals';
+
+import type { StoredUAV } from '~/features/uavs/types';
+import {
+  evaluateShowHeight,
+  type HeightNotice,
+  heightGroups,
+  needsConfirmation,
+} from '~/features/show-height/evaluate';
+import { surveyHeights } from '~/features/show-height/floor';
+import {
+  lowestAfterClimb,
+  plannedShowHeights,
+} from '~/features/show-height/planned';
+import {
+  addSamples,
+  averageSamples,
+  type HeightSamples,
+} from '~/features/show-height/reading';
+import { sideView } from '~/features/show-height/side-view';
+import { median } from '~/features/show-height/statistics';
+import UAVErrorCode from '~/flockwave/UAVErrorCode';
+import UAV, { UAVAge } from '~/model/uav';
+
+import {
+  LOADED,
+  ORIGIN_AMSL,
+  plannedPads,
+  readingsAbove,
+  surveyedAnchors,
+} from './fixtures';
+
+const TAG = 0.04;
+
+/** Evaluates drones whose tags are at these heights above the hall floor. */
+const evaluate = (
+  pads: number[],
+  tags: number[],
+  options: {
+    stageHeight?: number;
+    lowest?: number;
+    survey?: ReturnType<typeof surveyHeights>;
+  } = {}
+) =>
+  evaluateShowHeight({
+    pads: plannedPads(...pads),
+    readings: readingsAbove(...tags),
+    survey: surveyHeights(surveyedAnchors(), LOADED),
+    stageHeight: 0,
+    ...options,
+  })!;
+
+const levelsOf = (notices: HeightNotice[]) =>
+  Object.fromEntries(notices.map(({ kind, level }) => [kind, level]));
+
+describe('median', () => {
+  test('of odd, even and no values', () => {
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([4, 1, 2, 3])).toBe(2.5);
+    expect(median([])).toBeUndefined();
+  });
+});
+
+describe('planned heights', () => {
+  test('skip the first climb and the last descent', () => {
+    expect(lowestAfterClimb([0, 1, 1, 2, 0.6, 1.5, 1, 0])).toBe(0.6);
+    expect(lowestAfterClimb([0, 0.5, 0.9, 0.9, 0.4, 0])).toBe(0.9);
+    expect(lowestAfterClimb([0.5, 0.5])).toBe(0.5);
+  });
+
+  test('come from the trajectories, curves between keypoints included', () => {
+    const planned = plannedShowHeights([
+      {
+        version: 1,
+        points: [
+          [0, [0, 0, 0.5], []],
+          [2, [0, 0, 2], []],
+          // dips to 1 m halfway
+          [4, [0, 0, 2], [[0, 0, 0]]],
+          [6, [0, 0, 0.5], []],
+        ],
+      },
+      undefined,
+    ]);
+    expect(planned.pads).toEqual([0.5, undefined]);
+    expect(planned.lowest).toBeCloseTo(1);
+  });
+});
+
+describe('hall floor', () => {
+  test('is the median over the anchors, with the origin altitude', () => {
+    expect(surveyHeights(surveyedAnchors(), LOADED)).toEqual({
+      surveyId: 7,
+      originAmsl: ORIGIN_AMSL,
+      planar: false,
+      floor: -1.5,
+      tiersDiffer: false,
+    });
+  });
+
+  test('warns when the tiers disagree by more than 10 cm', () => {
+    const raised = (by: number) =>
+      surveyedAnchors(7, (slot) =>
+        slot < 4
+          ? {}
+          : { ned: { down: -3.5 - by }, amsl: ORIGIN_AMSL + 3.5 + by }
+      );
+    expect(surveyHeights(raised(0.09), LOADED).tiersDiffer).toBe(false);
+    expect(surveyHeights(raised(0.12), LOADED).tiersDiffer).toBe(true);
+  });
+
+  test('ignores anchors on another survey', () => {
+    const anchors = surveyedAnchors(7, (slot) =>
+      slot === 0 ? { surveyId: 3, ned: { down: 9 } } : {}
+    );
+    const survey = surveyHeights(anchors, LOADED);
+    expect(survey.surveyId).toBe(7);
+    expect(survey.floor).toBe(-1.5);
+  });
+
+  test('says why there is none', () => {
+    const reason = (...args: Parameters<typeof surveyHeights>) =>
+      surveyHeights(...args).noFloor;
+    expect(reason([], LOADED)).toBe('noSurvey');
+    expect(reason(surveyedAnchors(), undefined)).toBe('noProfile');
+    expect(reason(surveyedAnchors(), { ...LOADED, cell: '1' })).toBe(
+      'noProfile'
+    );
+    expect(
+      reason(
+        surveyedAnchors(7, () => ({ planar: true })),
+        LOADED
+      )
+    ).toBe('planar');
+    expect(
+      reason(
+        surveyedAnchors(7, () => ({ amsl: undefined })),
+        LOADED
+      )
+    ).toBe('noOrigin');
+    expect(
+      reason(
+        surveyedAnchors(7, (slot) => ({ index: slot + 20 })),
+        LOADED
+      )
+    ).toBe('otherAnchors');
+  });
+});
+
+describe('height groups', () => {
+  test('join pads closer than 5 cm', () => {
+    expect(
+      heightGroups(plannedPads(0.5, 0, 0.02, 0.5)).map(({ uavIds }) => uavIds)
+    ).toEqual([
+      ['2', '3'],
+      ['1', '4'],
+    ]);
+  });
+});
+
+describe('show height', () => {
+  test('stands at floor + stage + tag', () => {
+    const result = evaluate([0, 0], [1.04, 1.04], { stageHeight: 1 });
+    expect(result.showZero).toBeCloseTo(-1.5 + 1 + TAG);
+    expect(result.amslReference).toBeCloseTo(ORIGIN_AMSL - 0.46);
+    expect(result.commonOffset).toBe(0);
+    expect(levelsOf(result.notices)).toEqual({ commonOffset: 'info' });
+  });
+
+  test('drones on planned boxes are on plan', () => {
+    const { drones } = evaluate(
+      [0, 0.5, 0, 0.5],
+      [TAG, 0.5 + TAG, TAG, 0.5 + TAG]
+    );
+    expect(drones.map(({ error }) => error)).toEqual([0, 0, 0, 0]);
+  });
+
+  test('8 cm off flies, 20 cm off is outside and comes first', () => {
+    const { drones, commonOffset } = evaluate(
+      [0, 0, 0, 0, 0],
+      [TAG, TAG, TAG, TAG + 0.08, TAG - 0.2]
+    );
+    expect(commonOffset).toBe(0);
+    expect(drones[0]).toMatchObject({
+      uavId: '5',
+      error: -0.2,
+      outside: true,
+    });
+    expect(drones[1]).toMatchObject({
+      uavId: '4',
+      error: 0.08,
+      outside: false,
+    });
+  });
+
+  test.each([
+    [0.1, 'info'],
+    [-0.1, 'info'],
+    [0.2, 'warning'],
+    [-0.2, 'warning'],
+    [0.3, 'warning'],
+    [0.31, 'strong'],
+    [-0.31, 'strong'],
+  ])('a stage %d m off is %s', (offset, level) => {
+    const result = evaluate([0, 0], [TAG + offset, TAG + offset]);
+    expect(result.commonOffset).toBeCloseTo(offset);
+    expect(result.showZero).toBeCloseTo(-1.5 + TAG);
+    expect(levelsOf(result.notices).commonOffset).toBe(level);
+    expect(needsConfirmation(result.notices)).toBe(level === 'strong');
+    expect(result.drones.some(({ outside }) => outside)).toBe(false);
+  });
+
+  test('a drone more than 0.5 m off its plan is outside whatever the rest', () => {
+    const { drones } = evaluate([0, 0], [TAG + 0.55, TAG + 0.55]);
+    expect(drones.every(({ outside }) => outside)).toBe(true);
+  });
+
+  test('warns strongly when the show comes too close to a raised stage', () => {
+    const levels = (offset: number) =>
+      levelsOf(evaluate([0], [TAG + offset], { lowest: 0.5 }).notices);
+    expect(levels(0.2).lowClearance).toBeUndefined();
+    expect(levels(0.25).lowClearance).toBe('strong');
+  });
+
+  test('two equal groups 0.30 m apart get a warning', () => {
+    const result = evaluate([0, 0, 0.5, 0.5], [TAG, TAG, 0.8 + TAG, 0.8 + TAG]);
+    expect(result.commonOffset).toBeCloseTo(0.15);
+    expect(result.groups.map(({ offset }) => offset)).toEqual([0, 0.3]);
+    expect(levelsOf(result.notices).groupsDiffer).toBe('warning');
+  });
+
+  test('without a floor the drones give it, and no offset is common', () => {
+    const result = evaluate([0, 0.5, 0], [0.24, 0.74, 0.25], {
+      survey: surveyHeights(surveyedAnchors(), undefined),
+      stageHeight: 3,
+    });
+    expect(result.floor).toBeUndefined();
+    expect(result.amslReference).toBeCloseTo(ORIGIN_AMSL - 1.5 + 0.24);
+    expect(result.commonOffset).toBe(0);
+    expect(levelsOf(result.notices)).toEqual({ noFloor: 'warning' });
+  });
+
+  test('a planar survey and no reading give none', () => {
+    expect(
+      evaluate([0], [TAG], {
+        survey: surveyHeights(
+          surveyedAnchors(7, () => ({ planar: true })),
+          LOADED
+        ),
+      })
+    ).toBeUndefined();
+    expect(evaluate([0], [])).toBeUndefined();
+  });
+
+  test('a height that is set stays while drones are checked against it', () => {
+    const result = evaluateShowHeight({
+      pads: plannedPads(0, 0),
+      readings: readingsAbove(TAG + 0.3, TAG + 0.3),
+      survey: surveyHeights(surveyedAnchors(), LOADED),
+      stageHeight: 0,
+      held: { showZero: -1.46, commonOffset: 0.1 },
+    })!;
+    expect(result.showZero).toBe(-1.46);
+    expect(result.drones.map(({ error }) => error)).toEqual([0.2, 0.2]);
+  });
+
+  test('names the drones without a reading', () => {
+    const result = evaluateShowHeight({
+      pads: plannedPads(0, 0),
+      readings: { ...readingsAbove(TAG), 2: { missing: 'asleep' } },
+      survey: surveyHeights(surveyedAnchors(), LOADED),
+      stageHeight: 0,
+    })!;
+    expect(result.unread).toEqual([
+      { uavId: '2', slot: 1, pad: 0, missing: 'asleep' },
+    ]);
+  });
+});
+
+describe('readings', () => {
+  const drone = (changes: Partial<StoredUAV>): StoredUAV => ({
+    ...new UAV('1').toJSON(),
+    age: UAVAge.ACTIVE,
+    lastUpdated: 1,
+    ...changes,
+  });
+  const at = (amsl: number, lastUpdated: number) =>
+    drone({
+      lastUpdated,
+      position: { ...({ lat: 1, lon: 1 } as StoredUAV['position'])!, amsl },
+    });
+
+  test('average the reports and count each one once', () => {
+    const samples: HeightSamples = {};
+    const reports = [at(10, 1), at(10, 1), at(10.03, 2), at(10.06, 3)];
+    for (const uav of reports) {
+      addSamples(samples, { 1: uav }, ['1']);
+    }
+    const { 1: reading } = averageSamples(samples, { 1: reports[3] }, ['1']);
+    expect(reading).toMatchObject({ samples: 3 });
+    expect((reading as { amsl: number }).amsl).toBeCloseTo(10.03);
+  });
+
+  test('leave out drones that are asleep, gone, armed or have no position', () => {
+    const uavs = {
+      asleep: drone({ errors: [UAVErrorCode.SLEEPING] }),
+      gone: drone({ age: UAVAge.GONE }),
+      armed: drone({ armed: true }),
+      lost: drone({}),
+    };
+    const ids = [...Object.keys(uavs), 'unknown'];
+    const samples: HeightSamples = {};
+    addSamples(samples, uavs, ids);
+    expect(samples).toEqual({});
+    expect(averageSamples(samples, uavs, ids)).toEqual({
+      asleep: { missing: 'asleep' },
+      gone: { missing: 'offline' },
+      armed: { missing: 'armed' },
+      lost: { missing: 'noHeight' },
+      unknown: { missing: 'offline' },
+    });
+  });
+});
+
+describe('side view', () => {
+  test('puts everything at its height above the hall floor', () => {
+    const pads = plannedPads(0, 0.5, 0);
+    const evaluation = evaluate(
+      [0, 0.5, 0],
+      [0.8 + TAG, 1.3 + TAG, 1.1 + TAG],
+      { stageHeight: 1 }
+    );
+    const view = sideView(pads, evaluation, 1, 600);
+    expect(view).toMatchObject({ hasFloor: true, stage: 1, bottom: 0 });
+    const [low, high] = view.groups;
+    expect(low.planned).toBe(1);
+    expect(high.planned).toBe(1.5);
+    expect(low.drones.map(({ height }) => height)).toEqual([
+      expect.closeTo(0.8),
+      expect.closeTo(1.1),
+    ]);
+    expect(low.drones.map(({ state }) => state)).toEqual(['inside', 'outside']);
+    expect(low.allowed?.from).toBeCloseTo(0.65);
+    expect(high.right).toBeCloseTo(600);
+  });
+
+  test('shows the plan alone before the first reading', () => {
+    const view = sideView(plannedPads(0, 0), undefined, undefined, 600);
+    expect(view.hasFloor).toBe(false);
+    expect(view.groups[0].drones.map(({ state }) => state)).toEqual([
+      'unread',
+      'unread',
+    ]);
+  });
+
+  test('keeps 40 drones and a small group inside the width', () => {
+    const { groups } = sideView(
+      plannedPads(...Array.from({ length: 40 }, () => 0), 0.5),
+      undefined,
+      0,
+      600
+    );
+    expect(groups[1].right - groups[1].left).toBe(72);
+    expect(groups[1].right).toBeCloseTo(600);
+  });
+});

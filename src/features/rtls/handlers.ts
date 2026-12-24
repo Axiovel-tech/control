@@ -210,6 +210,9 @@ export function mapRtlsAnchors(value: unknown): RtlsAnchor[] {
     }
 
     const ned = (row.ned ?? {}) as AnyRecord;
+    const amsl = isRecord(row.position)
+      ? toNumber(row.position.amsl)
+      : undefined;
     result.push({
       id,
       cell: toText(row.cell),
@@ -220,6 +223,7 @@ export function mapRtlsAnchors(value: unknown): RtlsAnchor[] {
         east: toNumber(ned.east),
         down: toNumber(ned.down),
       },
+      ...(amsl === undefined ? {} : { amsl }),
       surveyId: toNumber(row.surveyId),
       planar: row.planar === true,
       active: typeof row.active === 'boolean' ? row.active : undefined,

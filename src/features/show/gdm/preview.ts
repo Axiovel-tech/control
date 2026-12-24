@@ -29,7 +29,7 @@ const MIN_PIECES_PER_SEGMENT = 4;
 type Axes = [number[], number[], number[]];
 
 /** Value and first derivative (per unit s) of a Bézier curve at s. */
-function evaluateBezier(points: number[], s: number): [number, number] {
+export function evaluateBezier(points: number[], s: number): [number, number] {
   const n = points.length - 1;
   if (n === 0) {
     return [points[0], 0];
