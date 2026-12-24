@@ -22,9 +22,8 @@ import {
 } from '~/features/rtls/selectors';
 import { isConnected as isConnectedToServer } from '~/features/servers/selectors';
 import {
-  getOutsideDrones,
   getShowHeightDecision,
-  getUncheckedPads,
+  getShowHeightProblems,
   isShowHeightDecided,
   isShowHeightUsed,
 } from '~/features/show-height/selectors';
@@ -148,8 +147,7 @@ const stages: Record<Stage, StageSpecification> = {
 
       switch (getShowHeightDecision(state)) {
         case 'set':
-          return isEmpty(getUncheckedPads(state)) &&
-            isEmpty(getOutsideDrones(state))
+          return isEmpty(getShowHeightProblems(state))
             ? Status.SUCCESS
             : Status.WARNING;
         case 'stale':

@@ -16,6 +16,7 @@ import {
   evaluateShowHeight,
   type PlannedPad,
   type ShowHeightEvaluation,
+  standsTooHigh,
 } from './evaluate';
 import { type SurveyHeights, surveyHeights } from './floor';
 import { plannedShowHeights } from './planned';
@@ -129,6 +130,34 @@ export const getOutsideDrones: AppSelector<DroneHeight[]> = createSelector(
       return drone?.outside && drone.slot === slot ? [drone] : [];
     })
 );
+
+export type ShowHeightProblem = {
+  kind: 'tooHigh' | 'tooLow' | 'unchecked';
+  uavIds: string[];
+};
+
+/** What is wrong with the drones on their pads while a height is set. */
+export const getShowHeightProblems: AppSelector<ShowHeightProblem[]> =
+  createSelector(
+    (state: RootState) =>
+      isShowHeightUsed(state) && getShowHeightDecision(state) === 'set',
+    getOutsideDrones,
+    getUncheckedPads,
+    (isSet, outside, unchecked) => {
+      const problems: Array<[ShowHeightProblem['kind'], PlannedPad[]]> = [
+        ['tooHigh', outside.filter(standsTooHigh)],
+        ['tooLow', outside.filter((drone) => !standsTooHigh(drone))],
+        ['unchecked', unchecked],
+      ];
+      return isSet
+        ? problems.flatMap(([kind, drones]) =>
+            drones.length > 0
+              ? [{ kind, uavIds: drones.map(({ uavId }) => uavId) }]
+              : []
+          )
+        : [];
+    }
+  );
 
 /**
  * What an upload sends of the show height: the record's values, or nothing

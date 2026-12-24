@@ -1498,8 +1498,8 @@
       "tooLow": "{{cm}} cm too low"
     },
     "fewRead": "Only {{read}} of {{total}} drones were read. They set the height for the whole fleet.",
-    "groupsDiffer": "The height groups differ by {{cm}} cm. Check the boxes.",
     "groupSpread": "Drones on pads at {{pad}} m differ by {{cm}} cm in height. Check where they stand.",
+    "groupsDiffer": "The height groups differ by {{cm}} cm. Check the boxes.",
     "lowClearance": "The show comes down to {{cm}} cm above the stage.",
     "missing": {
       "armed": "{{drone}} (armed)",
@@ -1517,6 +1517,12 @@
       "planar": "The survey measured no heights, so the drones share no height. Upload without a show height."
     },
     "noReadings": "No drone in the show gives a height.",
+    "problem": {
+      "title": "Heights on the pads:",
+      "tooHigh": "Too high to take off: {{drones}}",
+      "tooLow": "Too low to take off: {{drones}}",
+      "unchecked": "Height not checked: {{drones}}"
+    },
     "readAgain": "Read again",
     "sideView": {
       "allowed": "Drones may stand here (±{{cm}} cm)",
@@ -1538,13 +1544,9 @@
     "stageHeight": "Stage above hall floor",
     "startOver": "Set again for all drones",
     "step": {
-      "outside_one": "{{count}} drone outside its height margin",
-      "outside_other": "{{count}} drones outside their height margin",
       "set": "Stage {{height}} m above the hall floor",
       "setFromDrones": "Set from the drones, hall floor unknown",
       "stale": "No longer holds, set it again",
-      "unchecked_one": "{{count}} drone changed, read it again",
-      "unchecked_other": "{{count}} drones changed, read them again",
       "unset": "Check the drones' heights on their pads",
       "without": "Not used: each drone starts from its own height"
     },
@@ -1560,7 +1562,6 @@
       "staleStage": "The stage height changed since the show height was set.",
       "staleSurvey": "The anchors were surveyed again since the show height was set.",
       "startedOver": "The show height is being set again for all drones.",
-      "unchecked": "Not checked on their pads: {{drones}}",
       "unset": "The show height is not set.",
       "without": "No show height: each drone takes its own pad as height 0."
     },

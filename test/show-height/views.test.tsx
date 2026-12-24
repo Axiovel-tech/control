@@ -1,0 +1,117 @@
+import { describe, expect, jest, test } from '@jest/globals';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Provider } from 'react-redux';
+
+jest.mock('~/message-hub', () => ({ __esModule: true, default: {} }));
+// ES modules, which the CommonJS transform of the tests cannot load
+jest.mock('delay', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('ky', () => ({ __esModule: true, default: {} }));
+jest.mock('~/workers', () => ({ __esModule: true, default: {} }));
+// needs a browser window
+jest.mock('~/views/uavs/MappingToggleButton', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock(
+  'config',
+  () => ({
+    __esModule: true,
+    default: { optimizeForSingleUAV: {}, optimizeUIForTouch: {} },
+  }),
+  { virtual: true }
+);
+jest.mock('~/error-handling', () => ({
+  errorToString: String,
+  handleError: jest.fn(),
+}));
+// a dialog renders into a portal, which a static render leaves out: its
+// content is rendered in place instead
+jest.mock('@mui/material/Dialog', () => ({
+  __esModule: true,
+  default: ({
+    children,
+    open,
+  }: {
+    children: React.ReactNode;
+    open: boolean;
+  }) => (open ? <div>{children}</div> : null),
+}));
+jest.mock('react-i18next', () => {
+  const t = (key: string, values: Record<string, unknown> = {}) =>
+    `${key}(${Object.values(values).join('|')})`;
+  return {
+    useTranslation: () => ({ t }),
+    withTranslation: () => (Wrapped: React.ComponentType<{ t: typeof t }>) => {
+      const Translated = (props: object) => <Wrapped {...props} t={t} />;
+      return Translated;
+    },
+  };
+});
+
+import { _setMapping } from '~/features/mission/slice';
+import { openOnboardPreflightChecksDialog } from '~/features/show/slice';
+import {
+  confirmShowHeight,
+  startShowHeightOver,
+} from '~/features/show-height/actions';
+import { _averagingFinished } from '~/features/show-height/slice';
+import ShowHeightUploadNotice from '~/features/upload/ShowHeightUploadNotice';
+import OnboardPreflightChecksDialog from '~/views/show-control/OnboardPreflightChecksDialog';
+import ShowHeightButton from '~/views/show-control/ShowHeightButton';
+
+import { readingsAbove } from './fixtures';
+import { createStore } from './store';
+
+type TestStore = ReturnType<typeof createStore>;
+
+const render = ({ store }: TestStore, element: React.ReactNode): string =>
+  renderToStaticMarkup(<Provider store={store}>{element}</Provider>);
+
+const PLACES = {
+  step: <ShowHeightButton />,
+  'upload dialog': <ShowHeightUploadNotice />,
+  'onboard checks dialog': <OnboardPreflightChecksDialog />,
+};
+
+/** One drone too high, one too low and one that was not checked. */
+const storeWithProblems = () => {
+  const store = createStore();
+  const { dispatch, run } = store;
+  dispatch(openOnboardPreflightChecksDialog());
+  run(confirmShowHeight());
+  dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.17)));
+  run(confirmShowHeight());
+  dispatch(_setMapping(['1', '9', '3']));
+  return store;
+};
+
+describe('the drones that will refuse to take off', () => {
+  test.each(Object.entries(PLACES))('are named in the %s', (_name, place) => {
+    const markup = render(storeWithProblems(), place);
+    expect(markup).toContain('showHeight.problem.tooHigh(1)');
+    expect(markup).toContain('showHeight.problem.tooLow(3)');
+    expect(markup).toContain('showHeight.problem.unchecked(9)');
+  });
+
+  test.each(Object.entries(PLACES))(
+    'are not named in the %s when all is well or the height is void',
+    (_name, place) => {
+      const store = createStore();
+      store.dispatch(openOnboardPreflightChecksDialog());
+      store.run(confirmShowHeight());
+      expect(render(store, place)).not.toContain('showHeight.problem');
+
+      const voided = storeWithProblems();
+      voided.run(startShowHeightOver());
+      expect(render(voided, place)).not.toContain('showHeight.problem');
+    }
+  );
+
+  test('are a warning in the upload dialog, not a new decision', () => {
+    const store = storeWithProblems();
+    store.dispatch(_setMapping(['1', '2', '3']));
+    const markup = render(store, PLACES['upload dialog']);
+    expect(markup).toContain('data-decision="set"');
+    expect(markup).toContain('MuiAlert-colorWarning');
+  });
+});

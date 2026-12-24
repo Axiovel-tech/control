@@ -112,6 +112,10 @@ function droneHeight(
   };
 }
 
+/** Whether a drone outside its margin stands above it, not below. */
+export const standsTooHigh = ({ error, offset }: DroneHeight): boolean =>
+  (Math.abs(error) > PAD_MARGIN_M ? error : offset) > 0;
+
 const commonOffsetNotice = (offset: number): HeightNotice => ({
   kind: 'commonOffset',
   level:

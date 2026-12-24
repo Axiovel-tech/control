@@ -12,12 +12,12 @@ import { getSetupStageStatuses } from '~/features/show/stages';
 import { openShowHeightDialogAndRead } from '~/features/show-height/actions';
 import { metres } from '~/features/show-height/labels';
 import {
-  getOutsideDrones,
   getShowHeightDecision,
+  getShowHeightProblems,
   getShowHeightState,
-  getUncheckedPads,
   isShowHeightUsed,
 } from '~/features/show-height/selectors';
+import ShowHeightProblems from '~/features/show-height/ShowHeightProblems';
 import type { AppDispatch, RootState } from '~/store/reducers';
 
 const STEP_KEYS = {
@@ -31,16 +31,10 @@ const describeStep = (state: RootState, t: TFunction): string => {
   if (decision !== 'set') {
     return t(STEP_KEYS[decision]);
   }
-  const outside = getOutsideDrones(state).length;
-  const unchecked = getUncheckedPads(state).length;
   const stage = getShowHeightState(state).record?.stageHeight;
-  return outside > 0
-    ? t('showHeight.step.outside', { count: outside })
-    : unchecked > 0
-      ? t('showHeight.step.unchecked', { count: unchecked })
-      : stage === undefined
-        ? t('showHeight.step.setFromDrones')
-        : t('showHeight.step.set', { height: metres(stage) });
+  return stage === undefined
+    ? t('showHeight.step.setFromDrones')
+    : t('showHeight.step.set', { height: metres(stage) });
 };
 
 /**
@@ -55,6 +49,7 @@ const ShowHeightButton = () => {
     (state: RootState) => getSetupStageStatuses(state).setShowHeight
   );
   const description = useSelector((state: RootState) => describeStep(state, t));
+  const hasProblems = useSelector(getShowHeightProblems).length > 0;
 
   if (!used) {
     return null;
@@ -68,7 +63,10 @@ const ShowHeightButton = () => {
         onClick={() => dispatch(openShowHeightDialogAndRead())}
       >
         <StatusLight status={status} />
-        <ListItemText primary={t('showHeight.title')} secondary={description} />
+        <ListItemText
+          primary={t('showHeight.title')}
+          secondary={hasProblems ? <ShowHeightProblems /> : description}
+        />
       </ListItemButton>
     </ListItem>
   );

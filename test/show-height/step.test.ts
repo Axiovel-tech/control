@@ -9,6 +9,14 @@ import {
 
 jest.mock('~/message-hub', () => ({ __esModule: true, default: {} }));
 // an ES module, which the CommonJS transform of the tests cannot load
+jest.mock(
+  'config',
+  () => ({
+    __esModule: true,
+    default: { optimizeForSingleUAV: {}, optimizeUIForTouch: {} },
+  }),
+  { virtual: true }
+);
 jest.mock('delay', () => ({
   __esModule: true,
   default: (ms: number) =>
@@ -29,23 +37,19 @@ import {
 import createSagaMiddleware from 'redux-saga';
 
 import { adjustMissionMapping } from '~/features/mission/actions/ts-actions';
-import missionReducer, { _setMapping } from '~/features/mission/slice';
-import rtlsReducer, { setRtlsAnchors } from '~/features/rtls/slice';
-import rtlsSurveyReducer, {
+import { _setMapping } from '~/features/mission/slice';
+import { setRtlsAnchors } from '~/features/rtls/slice';
+import {
   rtlsSurveyProfileCleared,
   rtlsSurveyProfileLoaded,
 } from '~/features/rtls/survey';
-import safetyReducer from '~/features/safety/slice';
-import serversReducer, {
+import {
   addServerFeatures,
   clearServerFeatures,
 } from '~/features/servers/slice';
 import { readAnnouncedFeatures } from '~/features/servers/utils';
 import { EnvironmentType } from '~/features/show/enums';
-import showReducer, {
-  loadingPromiseFulfilled,
-  setEnvironmentType,
-} from '~/features/show/slice';
+import { setEnvironmentType } from '~/features/show/slice';
 import { createGdmShowUploadForUav } from '~/features/show/upload';
 import {
   changeStageHeight,
@@ -54,7 +58,6 @@ import {
   readPadHeights,
   startShowHeightOver,
 } from '~/features/show-height/actions';
-import showHeightSaga from '~/features/show-height/saga';
 import {
   getOutsideDrones,
   getShowHeightDecision,
@@ -62,12 +65,10 @@ import {
   getUncheckedPads,
   isShowHeightUsed,
 } from '~/features/show-height/selectors';
-import showHeightReducer, {
-  _averagingFinished,
-} from '~/features/show-height/slice';
-import uavsReducer, { updateUAVs } from '~/features/uavs/slice';
+import { _averagingFinished } from '~/features/show-height/slice';
+import { updateUAVs } from '~/features/uavs/slice';
 import { makeUploadStatusSelectorForMissionMappingByJobType } from '~/features/upload/selectors';
-import uploadReducer, {
+import {
   _notifyUploadFinished,
   _notifyUploadOnUavFailed,
   _notifyUploadOnUavQueued,
@@ -78,7 +79,7 @@ import uploadReducer, {
 } from '~/features/upload/slice';
 import { aggregateUAVStatusesFromHistory } from '~/features/upload/utils';
 import UAV, { UAVAge } from '~/model/uav';
-import type { AppDispatch, AppThunk, RootState } from '~/store/reducers';
+import type { RootState } from '~/store/reducers';
 
 import {
   CELL,
@@ -87,80 +88,7 @@ import {
   readingsAbove,
   surveyedAnchors,
 } from './fixtures';
-
-const HASH = 'ab'.repeat(32);
-
-const show = (showHash: string, pads: number[]) =>
-  loadingPromiseFulfilled({
-    spec: {
-      version: 1,
-      environment: { type: 'indoor' },
-      settings: {},
-      swarm: {
-        drones: pads.map((pad) => ({
-          type: 'generic',
-          settings: {
-            trajectory: {
-              version: 1,
-              points: [
-                [0, [0, 0, pad], []],
-                [3, [0, 0, 2], []],
-                [6, [0, 0, pad], []],
-              ],
-            },
-          },
-        })),
-      },
-    } as unknown as Parameters<typeof loadingPromiseFulfilled>[0]['spec'],
-    gdm: {
-      showHash,
-      generator: { name: 'test', version: '1' },
-      certification: { status: 'pass' },
-      drones: pads.map((_, index) => ({
-        id: `d${index}`,
-        gdmb: 'R0RNQg==',
-        certified: true,
-      })),
-    },
-  });
-
-const createStore = () => {
-  const sagas = createSagaMiddleware();
-  const store = configureStore({
-    reducer: combineReducers({
-      mission: missionReducer,
-      rtls: rtlsReducer,
-      rtlsSurvey: rtlsSurveyReducer,
-      safety: safetyReducer,
-      servers: serversReducer,
-      show: showReducer,
-      showHeight: showHeightReducer,
-      uavs: uavsReducer,
-      upload: uploadReducer,
-      map: (state = {}) => state,
-      features: (state = { byId: {}, order: [] }) => state,
-    }),
-    middleware: (defaults) =>
-      defaults({ serializableCheck: false, immutableCheck: false }).concat(
-        sagas
-      ),
-  });
-  sagas.run(showHeightSaga);
-
-  // the slices the step reads; the app's state has the others as well
-  const state = () => store.getState() as unknown as RootState;
-  const run = <R>(thunk: AppThunk<R>): R =>
-    thunk(store.dispatch as AppDispatch, state, undefined);
-  const { dispatch } = store;
-  dispatch(addServerFeatures(readAnnouncedFeatures(['show_height_reference'])));
-  dispatch(setEnvironmentType(EnvironmentType.INDOOR));
-  dispatch(show(HASH, [0, 0, 0.5]));
-  dispatch(_setMapping(['1', '2', '3']));
-  dispatch(rtlsSurveyProfileLoaded({ cell: CELL, profile: PROFILE }));
-  dispatch(setRtlsAnchors(surveyedAnchors()));
-  dispatch(_averagingFinished(readingsAbove(0.07, 0.07, 0.57)));
-  return { dispatch, run, state };
-};
+import { createStore, HASH, show } from './store';
 
 const configOf = (state: RootState, uavId: string) =>
   createGdmShowUploadForUav(state, uavId).config;

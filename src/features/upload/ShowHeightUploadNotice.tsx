@@ -10,10 +10,11 @@ import {
 import { metres } from '~/features/show-height/labels';
 import {
   getShowHeightDecision,
+  getShowHeightProblems,
   getShowHeightState,
-  getUncheckedPads,
   isShowHeightUsed,
 } from '~/features/show-height/selectors';
+import ShowHeightProblems from '~/features/show-height/ShowHeightProblems';
 import type { StaleReason } from '~/features/show-height/slice';
 import type { AppDispatch } from '~/store/reducers';
 
@@ -38,14 +39,14 @@ const ShowHeightUploadNotice = () => {
   const used = useSelector(isShowHeightUsed);
   const decision = useSelector(getShowHeightDecision);
   const { record, staleReason = 'show' } = useSelector(getShowHeightState);
-  const unchecked = useSelector(getUncheckedPads);
+  const hasProblems = useSelector(getShowHeightProblems).length > 0;
   const uploading = useSelector(isUploadInProgress);
 
   if (!used) {
     return null;
   }
 
-  const complete = decision === 'set' && unchecked.length === 0;
+  const complete = decision === 'set' && !hasProblems;
   const message = {
     set:
       record?.stageHeight === undefined
@@ -93,13 +94,7 @@ const ShowHeightUploadNotice = () => {
       }
     >
       {message}
-      {decision === 'set' && unchecked.length > 0 && (
-        <div data-testid='upload-dialog.unchecked-pads'>
-          {t('showHeight.upload.unchecked', {
-            drones: unchecked.map(({ uavId }) => uavId).join(', '),
-          })}
-        </div>
-      )}
+      <ShowHeightProblems />
     </Alert>
   );
 };
