@@ -30,6 +30,11 @@ import rtlsSurveyReducer, {
   rtlsSurveyProfileLoaded,
 } from '~/features/rtls/survey';
 import safetyReducer from '~/features/safety/slice';
+import serversReducer, {
+  addServerFeatures,
+  clearServerFeatures,
+} from '~/features/servers/slice';
+import { readAnnouncedFeatures } from '~/features/servers/utils';
 import { EnvironmentType } from '~/features/show/enums';
 import showReducer, {
   loadingPromiseFulfilled,
@@ -47,6 +52,7 @@ import {
   getShowHeightDecision,
   getShowHeightDraft,
   getUncheckedPads,
+  isShowHeightUsed,
 } from '~/features/show-height/selectors';
 import showHeightReducer, {
   _averagingFinished,
@@ -117,6 +123,7 @@ const createStore = () => {
       rtls: rtlsReducer,
       rtlsSurvey: rtlsSurveyReducer,
       safety: safetyReducer,
+      servers: serversReducer,
       show: showReducer,
       showHeight: showHeightReducer,
       uavs: uavsReducer,
@@ -136,6 +143,7 @@ const createStore = () => {
   const run = <R>(thunk: AppThunk<R>): R =>
     thunk(store.dispatch as AppDispatch, state, undefined);
   const { dispatch } = store;
+  dispatch(addServerFeatures(readAnnouncedFeatures(['show_height_reference'])));
   dispatch(setEnvironmentType(EnvironmentType.INDOOR));
   dispatch(show(HASH, [0, 0, 0.5]));
   dispatch(_setMapping(['1', '2', '3']));
@@ -280,6 +288,19 @@ describe('show height step', () => {
     run(changeStageHeight(0));
     run(confirmShowHeight());
     expect(getShowHeightDecision(state())).toBe('stale');
+  });
+
+  test('a server that does not announce it gets what it got before', () => {
+    const { dispatch, run, state } = createStore();
+    run(confirmShowHeight());
+    dispatch(clearServerFeatures());
+    // reconnected: it is not known yet which of the two to send
+    expect(() => configOf(state(), '1')).toThrow(/server/);
+
+    dispatch(addServerFeatures(readAnnouncedFeatures(undefined)));
+    expect(isShowHeightUsed(state())).toBe(false);
+    expect(configOf(state(), '1').amslReference).toBeNull();
+    expect(configOf(state(), '1')).not.toHaveProperty('padHeightOffset');
   });
 
   test('outdoor shows do not use it', () => {

@@ -2,6 +2,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import isNil from 'lodash-es/isNil';
 
 import { getMissionMapping } from '~/features/mission/selectors';
+import { supportsShowHeightReference } from '~/features/servers/selectors';
 import {
   getGdmShowInfo,
   getTrajectories,
@@ -23,9 +24,15 @@ import type { ShowHeightRecord, ShowHeightSliceState } from './slice';
 export const getShowHeightState: AppSelector<ShowHeightSliceState> = (state) =>
   state.showHeight;
 
-/** The show height is set for indoor `.gdm` shows only. */
-export const isShowHeightUsed: AppSelector<boolean> = (state) =>
+const isIndoorGdmShow: AppSelector<boolean> = (state) =>
   isShowIndoor(state) && getGdmShowInfo(state) !== undefined;
+
+/**
+ * The show height is set for indoor `.gdm` shows only, and only with a server
+ * that has the drones check it.
+ */
+export const isShowHeightUsed: AppSelector<boolean> = (state) =>
+  isIndoorGdmShow(state) && supportsShowHeightReference(state) === true;
 
 const getPlannedShowHeights = createSelector(
   getTrajectories,
@@ -125,12 +132,19 @@ export const getOutsideDrones: AppSelector<DroneHeight[]> = createSelector(
 
 /**
  * What an upload sends of the show height: the record's values, or nothing
- * when the operator chose so. Throws while nothing holds, so that no drone
- * gets another reference than the rest of the fleet.
+ * when the operator chose so or the server cannot take it. Throws while
+ * nothing holds and right after a reconnection, so that no drone gets another
+ * reference than the rest of the fleet.
  */
 export const getShowHeightForUpload: AppSelector<
   { amslReference: number; padHeightOffset: number } | undefined
 > = (state) => {
+  if (
+    isIndoorGdmShow(state) &&
+    supportsShowHeightReference(state) === undefined
+  ) {
+    throw new Error('The server has not told yet what it supports');
+  }
   if (!isShowHeightDecided(state)) {
     throw new Error('The show height is not set or no longer holds');
   }

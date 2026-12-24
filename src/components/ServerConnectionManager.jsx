@@ -49,6 +49,7 @@ import {
   setServerVersion,
 } from '~/features/servers/slice';
 import { Protocol } from '~/features/servers/types';
+import { readAnnouncedFeatures } from '~/features/servers/utils';
 import {
   clearStartTimeAndMethod,
   setCollectiveRTHSchedule,
@@ -493,9 +494,10 @@ async function executeTasksAfterConnection(dispatch, getState) {
 
   try {
     const {
-      body: { version },
+      body: { features, version },
     } = await messageHub.sendMessage('SYS-VER');
     dispatch(setServerVersion(version));
+    dispatch(addServerFeatures(readAnnouncedFeatures(features)));
 
     // Send a CONN-LIST message to the server to get an up-to-date
     // list of connections
