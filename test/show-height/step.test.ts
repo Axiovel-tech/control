@@ -45,6 +45,7 @@ import {
 import showHeightSaga from '~/features/show-height/saga';
 import {
   getShowHeightDecision,
+  getShowHeightDraft,
   getUncheckedPads,
 } from '~/features/show-height/selectors';
 import showHeightReducer, {
@@ -223,6 +224,17 @@ describe('show height step', () => {
     dispatch(setRtlsAnchors([]));
     dispatch(show(HASH, [0, 0, 0.5]));
     expect(getShowHeightDecision(state())).toBe('set');
+  });
+
+  test('the same anchors listed again leave the evaluation as it is', () => {
+    const { dispatch, state } = createStore();
+    const shown = getShowHeightDraft(state());
+    dispatch(setRtlsAnchors(surveyedAnchors()));
+    // the operator's tick is for this very object
+    expect(getShowHeightDraft(state())).toBe(shown);
+
+    dispatch(setRtlsAnchors(surveyedAnchors(7, () => ({ amsl: 101 }))));
+    expect(getShowHeightDraft(state())).not.toBe(shown);
   });
 
   test('a replaced drone is checked against the height that is set', () => {

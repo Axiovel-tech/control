@@ -8,6 +8,7 @@ import {
   isShowIndoor,
 } from '~/features/show/selectors';
 import type { AppSelector, RootState } from '~/store/reducers';
+import { createDeepResultSelector } from '~/utils/selectors';
 
 import {
   type DroneHeight,
@@ -42,11 +43,13 @@ export const getPlannedPads: AppSelector<PlannedPad[]> = createSelector(
     })
 );
 
-export const getSurveyHeights: AppSelector<SurveyHeights> = createSelector(
-  (state: RootState) => state.rtls.anchors,
-  (state: RootState) => state.rtlsSurvey.profile,
-  surveyHeights
-);
+/** Keeps its result while the server lists the same anchors again. */
+export const getSurveyHeights: AppSelector<SurveyHeights> =
+  createDeepResultSelector(
+    (state: RootState) => state.rtls.anchors,
+    (state: RootState) => state.rtlsSurvey.profile,
+    surveyHeights
+  );
 
 /**
  * - `set`: the record holds and is sent;
