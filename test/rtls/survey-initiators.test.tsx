@@ -27,7 +27,12 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-import { rtlsSurveyProfileLoaded } from '~/features/rtls/survey';
+import { rtlsInformationActions } from '~/features/rtls/handlers';
+import {
+  rtlsSurveyProfileCleared,
+  rtlsSurveyProfileLoaded,
+  setRtlsSurveyInitiatorChange,
+} from '~/features/rtls/survey';
 import { commitRtlsSurvey } from '~/features/rtls/survey-actions';
 import { mapRtlsSurvey } from '~/features/rtls/survey-messages';
 import {
@@ -46,6 +51,7 @@ import {
   acknowledge,
   CELL,
   createSurveyTestStore,
+  information,
   play,
   run,
   stateOf,
@@ -123,6 +129,12 @@ const readyStore = (profile?: RtlsSurveyProfile) => {
 
 type Store = ReturnType<typeof readyStore>;
 
+/** The same store, with the change of the initiators ticked. */
+const changing = (store: Store): Store => {
+  store.dispatch(setRtlsSurveyInitiatorChange(true));
+  return store;
+};
+
 const pageOf = (store: Store) => getRtlsSurveyPage(stateOf(store), CELL);
 
 describe('the commit with planned initiators', () => {
@@ -136,31 +148,77 @@ describe('the commit with planned initiators', () => {
     return sendMessage.mock.lastCall?.[0];
   };
 
-  test('sends their system IDs, and again on a retry', async () => {
-    const store = readyStore(BOX_A_PROFILE);
-    expect(await commit(store)).toMatchObject({
+  test('leaves the initiators alone unless the operator ticks it', async () => {
+    const message = await commit(readyStore(BOX_A_PROFILE));
+    expect(message).toMatchObject({ action: 'commit' });
+    expect(message).not.toHaveProperty('initiators');
+  });
+
+  test('sends their system IDs once ticked', async () => {
+    expect(await commit(changing(readyStore(BOX_A_PROFILE)))).toMatchObject({
       action: 'commit',
       initiators: [102],
     });
+  });
+
+  test('is ticked anew for another measurement or profile', () => {
+    const measured = changing(readyStore(BOX_A_PROFILE));
+    play(measured, RUN);
+    expect(pageOf(measured).changeInitiators).toBe(false);
+
+    const loaded = changing(readyStore(BOX_A_PROFILE));
+    loaded.dispatch(
+      rtlsSurveyProfileLoaded({ cell: CELL, profile: BOX_A_PROFILE })
+    );
+    expect(pageOf(loaded).changeInitiators).toBe(false);
+
+    const cleared = changing(readyStore(BOX_A_PROFILE));
+    cleared.dispatch(rtlsSurveyProfileCleared());
+    cleared.dispatch(
+      rtlsSurveyProfileLoaded({ cell: CELL, profile: BOX_A_PROFILE })
+    );
+    expect(pageOf(cleared).changeInitiators).toBe(false);
+  });
+
+  test('a retry repeats the commit and sends no list of its own', async () => {
+    const store = changing(readyStore(BOX_A_PROFILE));
+    const incomplete = COMMIT_INCOMPLETE.body as {
+      survey: { commit: Record<string, unknown> };
+    };
+    sendMessage.mockResolvedValueOnce(
+      reply({
+        ...incomplete,
+        survey: {
+          ...incomplete.survey,
+          commit: { ...incomplete.survey.commit, initiators: [102] },
+        },
+      })
+    );
+    await run(store, commitRtlsSurvey(CELL, surveyOf(store)));
     acknowledge(store);
-    expect(await commit(store)).toMatchObject({ initiators: [102] });
+    expect(pageOf(store).initiators).toBeUndefined();
+    expect(await commit(store)).not.toHaveProperty('initiators');
   });
 
   test('sends an empty list for the time reference alone', async () => {
-    expect(await commit(readyStore(profileWith([0])))).toMatchObject({
+    expect(await commit(changing(readyStore(profileWith([0]))))).toMatchObject({
       initiators: [],
     });
   });
 
   test('sends no list without planned initiators', async () => {
-    expect(await commit(readyStore())).not.toHaveProperty('initiators');
-    expect(await commit(readyStore(profileWith([])))).not.toHaveProperty(
+    expect(await commit(changing(readyStore()))).not.toHaveProperty(
       'initiators'
     );
+    expect(
+      await commit(changing(readyStore(profileWith([]))))
+    ).not.toHaveProperty('initiators');
   });
 
   test('is held back while a planned initiator was not measured', async () => {
     const store = readyStore(profileWith([0, 1, 6]));
+    expect(pageOf(store).controls.canCommit).toBe(true);
+    changing(store);
     expect(pageOf(store).controls).toMatchObject({
       canCommit: false,
       commitBlockedKey: 'rtlsSurvey.commit.initiatorMissing',
@@ -172,8 +230,15 @@ describe('the commit with planned initiators', () => {
 
 describe('what the crew sees', () => {
   const render = (store: Store): string => {
-    const { controls, initiators, offline, survey, timeReference } =
-      pageOf(store);
+    const {
+      changeInitiators,
+      controls,
+      currentInitiators,
+      initiators,
+      offline,
+      survey,
+      timeReference,
+    } = pageOf(store);
     return renderToStaticMarkup(
       <SurveyCommit
         survey={survey!} // non-null: a survey was played
@@ -181,8 +246,11 @@ describe('what the crew sees', () => {
         offline={offline}
         timeReference={timeReference}
         initiators={initiators}
+        currentInitiators={currentInitiators}
+        changeInitiators={changeInitiators}
         locked={false}
         nameOf={(id) => `A${Number(id) - 101}`}
+        onChangeInitiators={() => undefined}
         onCommit={() => undefined}
         onLock={() => undefined}
       />
@@ -194,7 +262,7 @@ describe('what the crew sees', () => {
     change: Record<string, unknown>,
     profile?: RtlsSurveyProfile
   ) => {
-    const store = readyStore(profile);
+    const store = changing(readyStore(profile));
     const { body } = COMMIT[3];
     play(store, [
       {
@@ -212,15 +280,49 @@ describe('what the crew sees', () => {
     return store;
   };
 
-  test('before the commit: all initiators, the time reference first', () => {
-    expect(render(readyStore(BOX_A_PROFILE))).toContain(
-      'rtlsSurvey.commit.initiators.planned(A0, A1)'
+  /** Has anchor 101 + slot store the MACs `stored(slot)`. */
+  const storing = (store: Store, stored: (slot: number) => number[]): Store => {
+    const body = information(0);
+    for (const action of rtlsInformationActions({
+      ...body,
+      anchors: body.anchors.map((anchor, slot) => ({
+        ...anchor,
+        initiators: stored(slot),
+      })),
+    })) {
+      store.dispatch(action);
+    }
+    return store;
+  };
+
+  test('before the commit: the initiators now and the new ones', () => {
+    const ready = () => readyStore(BOX_A_PROFILE);
+    expect(render(storing(ready(), () => [104, 102]))).toContain(
+      'rtlsSurvey.commit.initiators.planned(A0, A3, A1|A0, A1)'
     );
-    expect(render(readyStore())).not.toContain('rtls-survey-initiators');
+    expect(render(storing(ready(), () => []))).toContain(
+      'rtlsSurvey.commit.initiators.planned(A0|A0, A1)'
+    );
+    expect(
+      render(storing(ready(), (slot) => (slot === 2 ? [104] : [102])))
+    ).toContain('rtlsSurvey.commit.initiators.differ()|A0, A1');
+    expect(render(ready())).toContain(
+      'rtlsSurvey.commit.initiators.unknown()|A0, A1'
+    );
+    expect(render(readyStore())).not.toContain('initiators');
+  });
+
+  test('before the commit: the change is offered unticked', () => {
+    const checkbox = /<input[^>]*type="checkbox"[^>]*>/;
+    const store = readyStore(BOX_A_PROFILE);
+    expect(checkbox.exec(render(store))?.[0]).not.toContain('checked');
+    expect(checkbox.exec(render(changing(store)))?.[0]).toContain('checked');
   });
 
   test('before the commit: a planned initiator that was not measured', () => {
-    expect(render(readyStore(profileWith([0, 6])))).toContain(
+    const store = readyStore(profileWith([0, 6]));
+    expect(render(store)).not.toContain('initiators.missing');
+    expect(render(changing(store))).toContain(
       'rtlsSurvey.commit.initiators.missing(rtlsAnchor.role.slot(6))'
     );
   });

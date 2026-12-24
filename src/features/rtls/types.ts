@@ -399,6 +399,11 @@ export type RtlsAnchor = {
   surveyId?: number;
   /** Its survey declared every anchor at one height. */
   planar?: boolean;
+  /**
+   * The UWB MACs of the initiators it stores beside A0, in round order;
+   * absent while they are not known.
+   */
+  initiators?: number[];
   /** Whether a live anchor device with the matching MAC is online. */
   active?: boolean;
   /** System id of that live anchor device, while one is online. */

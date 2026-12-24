@@ -8,6 +8,7 @@
  */
 
 import { type NePoint } from './pos-view-utils';
+import { type RtlsSurveyMacDevice } from './survey-messages';
 
 /** An anchor as the survey page lists it. */
 export type RtlsSurveyAnchor = {
@@ -24,6 +25,8 @@ export type RtlsSurveyAnchor = {
   storedDown?: number;
   /** The survey ID it stores. */
   surveyId?: number;
+  /** The initiators it stores beside A0; absent while not known. */
+  initiators?: RtlsSurveyMacDevice[];
   /** Its live range to A0, metres. */
   initiatorDistanceM?: number;
   /**

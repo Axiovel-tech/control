@@ -20,6 +20,7 @@ export const RECENT_PROFILES = 5;
 type ProfileState = RtlsSurveyProfiles & {
   sketches: Record<string, RtlsSurveySketch>;
   committedSurveyId?: number;
+  changeInitiators?: boolean;
 };
 
 /** A cell's sketch starts again; who is left out of the survey stays. */
@@ -69,6 +70,7 @@ export const surveyProfileReducers = {
       ...state.recentProfiles.filter(({ name }) => name !== profile.name),
     ].slice(0, RECENT_PROFILES);
     restartSketch(state, cell);
+    state.changeInitiators = undefined;
   },
 
   /**
@@ -80,5 +82,6 @@ export const surveyProfileReducers = {
       restartSketch(state, state.profile.cell);
     }
     state.profile = undefined;
+    state.changeInitiators = undefined;
   },
 };

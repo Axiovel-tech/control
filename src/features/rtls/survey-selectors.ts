@@ -86,6 +86,15 @@ const getKnownAnchors: AppSelector<
               : undefined,
           storedDown: site?.ned?.down,
           surveyId: site?.surveyId,
+          initiators: site?.initiators?.map((mac) => {
+            const systemId = siteAnchors.find(
+              (anchor) => anchor.mac === mac && anchor.cell === site.cell
+            )?.systemId;
+            return {
+              mac,
+              device: systemId === undefined ? undefined : String(systemId),
+            };
+          }),
           initiatorDistanceM: findInitiatorPeer(device.twr, initiatorMacs)
             ?.distanceM,
           operating: operating.has(device.id),
