@@ -6,7 +6,7 @@ import { isUploadInProgress } from '~/features/upload/selectors';
 import type { AppThunk } from '~/store/reducers';
 
 import { AVERAGING_MS } from './constants';
-import type { DroneHeight } from './evaluate';
+import { canBeUploaded, type DroneHeight } from './evaluate';
 import { addSamples, averageSamples, type HeightSamples } from './reading';
 import {
   getHeldShowHeight,
@@ -85,6 +85,7 @@ export const confirmShowHeight = (): AppThunk => (dispatch, getState) => {
   const showHash = getGdmShowInfo(state)?.showHash;
   if (
     draft === undefined ||
+    !canBeUploaded(draft) ||
     showHash === undefined ||
     isUploadInProgress(state)
   ) {

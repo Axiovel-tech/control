@@ -158,6 +158,10 @@ function noticesOf(
 export const needsConfirmation = (notices: readonly HeightNotice[]): boolean =>
   notices.some(({ level }) => level === 'strong');
 
+/** Whether the server would take this height: it refuses larger offsets. */
+export const canBeUploaded = ({ commonOffset }: HeldShowHeight): boolean =>
+  Math.abs(commonOffset) <= MAX_PAD_OFFSET_M;
+
 /**
  * Works out the show height from the hall floor and the stage height, or
  * without a floor from the drones themselves. `undefined` without a single

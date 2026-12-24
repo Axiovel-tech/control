@@ -9,7 +9,7 @@ export const TAG_HEIGHT_M = 0.04;
 /** A drone farther than this from its pad height refuses to take off. */
 export const PAD_MARGIN_M = 0.15;
 
-/** The same, common offset included. */
+/** The same, common offset included; the server takes no larger one. */
 export const MAX_PAD_OFFSET_M = 0.5;
 
 /** Past this common offset the operator gets a notice. */

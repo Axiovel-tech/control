@@ -51,9 +51,14 @@ import showHeightReducer, {
   _averagingFinished,
 } from '~/features/show-height/slice';
 import uavsReducer, { updateUAVs } from '~/features/uavs/slice';
+import { makeUploadStatusSelectorForMissionMappingByJobType } from '~/features/upload/selectors';
 import uploadReducer, {
-  _notifyUploadStartedAt,
   _notifyUploadFinished,
+  _notifyUploadOnUavFailed,
+  _notifyUploadOnUavQueued,
+  _notifyUploadOnUavStarted,
+  _notifyUploadOnUavSucceeded,
+  _notifyUploadStartedAt,
   setupNextUploadJob,
 } from '~/features/upload/slice';
 import UAV, { UAVAge } from '~/model/uav';
@@ -251,11 +256,67 @@ describe('show height step', () => {
     expect(state().showHeight.stageHeight).toBe(0);
   });
 
+  test('a height the server would refuse cannot be set', () => {
+    const { dispatch, run, state } = createStore();
+    dispatch(_averagingFinished(readingsAbove(0.54, 0.54, 1.04)));
+    run(confirmShowHeight());
+    expect(getShowHeightDecision(state())).toBe('set');
+    expect(configOf(state(), '1').padHeightOffset).toBe(0.5);
+
+    dispatch(_averagingFinished(readingsAbove(0.55, 0.55, 1.05)));
+    run(changeStageHeight(0.001));
+    run(changeStageHeight(0));
+    run(confirmShowHeight());
+    expect(getShowHeightDecision(state())).toBe('stale');
+  });
+
   test('outdoor shows do not use it', () => {
     const { dispatch, state } = createStore();
     dispatch(setEnvironmentType(EnvironmentType.OUTDOOR));
     expect(state().show.environment.type).toBe('outdoor');
     expect(() => configOf(state(), '1')).toThrow(/coordinate system/);
+  });
+});
+
+describe('a drone whose upload did not succeed', () => {
+  const getUploadStatus =
+    makeUploadStatusSelectorForMissionMappingByJobType('showUpload');
+
+  /** Uploads to one drone after a job in which every drone succeeded. */
+  const uploadAgain = (finish: 'failed' | 'cancelled') => {
+    const { dispatch, state } = createStore();
+    const start = (targets: string[]) => {
+      dispatch(
+        setupNextUploadJob({ type: 'showUpload', payload: undefined, targets })
+      );
+      dispatch(_notifyUploadStartedAt(1));
+      for (const uavId of targets) {
+        dispatch(_notifyUploadOnUavQueued(uavId));
+        dispatch(_notifyUploadOnUavStarted(uavId));
+      }
+    };
+    start(['1', '2', '3']);
+    dispatch(_notifyUploadOnUavSucceeded(['1', '2', '3']));
+    dispatch(_notifyUploadFinished({ success: true, cancelled: false }));
+    expect(getUploadStatus(state())).toBe('success');
+
+    start(['2']);
+    if (finish === 'failed') {
+      dispatch(_notifyUploadOnUavFailed('2'));
+    }
+    dispatch(
+      // the job itself is a success when a refusal was final
+      _notifyUploadFinished({
+        success: finish === 'failed',
+        cancelled: finish === 'cancelled',
+      })
+    );
+    return getUploadStatus(state());
+  };
+
+  test('is not ready, whatever it took before', () => {
+    expect(uploadAgain('failed')).toBe('error');
+    expect(uploadAgain('cancelled')).toBe('partial');
   });
 });
 

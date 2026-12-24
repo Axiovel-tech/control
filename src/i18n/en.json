@@ -1536,6 +1536,7 @@
     },
     "tiersDiffer": "The anchor tiers disagree on the hall floor. Check the survey and its profile.",
     "title": "Set show height",
+    "tooFar": "More than {{cm}} cm off cannot be set. Correct the stage height or the survey.",
     "upload": {
       "decline": "Upload without",
       "set": "Show height set: stage {{height}} m above the hall floor.",

@@ -207,14 +207,22 @@ export function aggregateUAVStatusesFromHistory<TStatus>(
 }
 
 /**
- * Creates a history item from the given job result, queues, and errors.
+ * Creates a history item from the given job result, queues, and errors. An
+ * item that was still in progress (the job was cancelled) is outdated: what
+ * its UAV holds now is not what an earlier job left there.
  */
 export function createHistoryItem(
   result: UploadJobResult,
-  queues: { itemsFinished: Identifier[]; failedItems: Identifier[] },
+  queues: Pick<
+    UploadSliceState['queues'],
+    'itemsFinished' | 'failedItems' | 'itemsInProgress'
+  >,
   errors: Record<Identifier, string>
 ): HistoryItem {
-  const perUavStatuses: Record<Identifier, UAVStatus> = {};
+  const perUavStatuses: HistoryItem['perUavStatuses'] = {};
+  for (const uavId of queues.itemsInProgress) {
+    perUavStatuses[uavId] = 'outdated';
+  }
   for (const uavId of queues.itemsFinished) {
     perUavStatuses[uavId] = 'success';
   }

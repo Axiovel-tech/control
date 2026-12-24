@@ -28,7 +28,12 @@ import {
   confirmShowHeight,
   readPadHeights,
 } from '~/features/show-height/actions';
-import { needsConfirmation } from '~/features/show-height/evaluate';
+import { MAX_PAD_OFFSET_M } from '~/features/show-height/constants';
+import {
+  canBeUploaded,
+  needsConfirmation,
+} from '~/features/show-height/evaluate';
+import { centimetres } from '~/features/show-height/labels';
 import {
   getHeldShowHeight,
   getPlannedPads,
@@ -106,9 +111,10 @@ const ShowHeightForm = () => {
   const [acknowledged, setAcknowledged] = useState<unknown>();
 
   const averaging = averagingSince !== undefined;
-  const strong = needsConfirmation(evaluation?.notices ?? []);
+  const uploadable = evaluation !== undefined && canBeUploaded(evaluation);
+  const strong = uploadable && needsConfirmation(evaluation.notices);
   const canConfirm =
-    evaluation !== undefined &&
+    uploadable &&
     !averaging &&
     !uploading &&
     parseStageHeight(text) !== undefined &&
@@ -166,7 +172,16 @@ const ShowHeightForm = () => {
 
         {evaluation ? (
           <>
-            <DroneHeightList drones={evaluation.drones} />
+            {uploadable ? (
+              <DroneHeightList drones={evaluation.drones} />
+            ) : (
+              <Alert
+                severity='error'
+                data-testid='show-height-dialog.impossible'
+              >
+                {t('showHeight.tooFar', { cm: centimetres(MAX_PAD_OFFSET_M) })}
+              </Alert>
+            )}
             <HeightNotices notices={evaluation.notices} />
             <UnreadDrones drones={evaluation.unread} />
           </>

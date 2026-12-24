@@ -17,7 +17,10 @@ export type SideViewDrone = {
   /** Where its feet are; on its planned pad while nothing was read. */
   height: number;
   state: 'inside' | 'outside' | 'unread';
-  /** How far from where it should stand, without a reading absent. */
+  /**
+   * How far from where it should stand, or from its plan when only that is too
+   * far; absent without a reading.
+   */
   error?: number;
 };
 
@@ -112,7 +115,10 @@ export function sideView(
             x,
             height: stage + drone.pad + drone.offset,
             state: drone.outside ? 'outside' : 'inside',
-            error: drone.error,
+            error:
+              drone.outside && Math.abs(drone.error) <= PAD_MARGIN_M
+                ? drone.offset
+                : drone.error,
           };
     });
     const middle = level + (evaluation?.commonOffset ?? 0);
