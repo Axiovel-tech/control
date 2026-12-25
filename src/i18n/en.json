@@ -1546,8 +1546,8 @@
     "singleDrone": "One drone: its height cannot be checked.",
     "stage": {
       "asPlanned": "The stage is at its planned height.",
-      "higher": "The stage is {{cm}} cm higher than planned, or the anchors stand lower than planned.",
-      "lower": "The stage is {{cm}} cm lower than planned, or the anchors stand higher than planned.",
+      "higher": "The stage is {{cm}} cm higher than planned, the anchors stand lower, or the tag sits higher on the drone.",
+      "lower": "The stage is {{cm}} cm lower than planned, the anchors stand higher, or the tag sits lower on the drone.",
       "measure": "Measure the stage once with a tape. The show keeps its height above the hall floor."
     },
     "stageHeight": "Stage above hall floor",
