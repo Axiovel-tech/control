@@ -1,0 +1,11 @@
+diff --git a/node_modules/@skybrush/show-format/dist/src/lights.js b/node_modules/@skybrush/show-format/dist/src/lights.js
+--- a/node_modules/@skybrush/show-format/dist/src/lights.js
++++ b/node_modules/@skybrush/show-format/dist/src/lights.js
+@@ -400,6 +400,7 @@
+                 // internally
+                 slice.timestamp /= 1000;
+                 slice.duration /= 1000;
++                slice.endTime = slice.timestamp + slice.duration;
+                 // Also scale colors down to the 0-1 range
+                 slice.scaleColorsBy(1 / 255);
+             }
