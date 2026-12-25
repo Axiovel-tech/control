@@ -3,7 +3,6 @@
  */
 
 import { createSelector } from '@reduxjs/toolkit';
-import { OriginType } from '~/features/map/types';
 import type { RootState } from '~/store/reducers';
 import { FlatEarthCoordinateSystem, type LonLat } from '~/utils/geography';
 
@@ -60,13 +59,6 @@ export const getMapOriginRotationAngle = createSelector(
   (state: RootState) => state.map.origin.angle,
   Number.parseFloat
 );
-
-/**
- * Selector that returns whether the current coordinate system is left-handed
- * or right-handed.
- */
-export const isMapCoordinateSystemLeftHanded = (state: RootState): boolean =>
-  state.map.origin.type === OriginType.NEU;
 
 /**
  * Selector that returns whether the map coordinate system is specified.

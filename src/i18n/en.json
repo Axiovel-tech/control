@@ -410,22 +410,6 @@
   "mappingToggleButton": {
     "sortByMissionID": "Sort by mission IDs"
   },
-  "navigationButtonGroup": {
-    "fly": "Fly",
-    "resetZoom": "Reset zoom",
-    "rotateCamera": "Rotate camera towards drones",
-    "walk": "Walk"
-  },
-  "navigationInstructions": {
-    "altitude": "Altitude",
-    "arrows": "Arrows",
-    "flyForwardBackward": "Fly forward / backward",
-    "lookAround": "Look around",
-    "moveSideways": "Move sideways",
-    "noInstruction": "No instructions for this navigation mode",
-    "run": "Run",
-    "walkAround": "Walk around"
-  },
   "notifications": {
     "connectedToServer": "Connected to Axio Server"
   },
@@ -1181,24 +1165,21 @@
       "uavs": "UAVs"
     },
     "threeDView": {
-      "1x1": "10x10 meters",
-      "2x2": "20x20 meters",
-      "auto": "Automatic",
-      "dark": "Dark",
+      "1m": "1 m",
+      "5m": "5 m",
+      "dark": "Show night",
+      "detail": "Detail",
+      "detailAuto": "Automatic",
+      "detailHigh": "High",
+      "detailLow": "Low",
+      "detailMedium": "Medium",
       "environment": "Environment",
-      "grid": "Grid",
-      "indoor": "Indoor",
-      "light": "Light",
-      "lighting": "Lighting",
+      "grid": "Grid (halls without a 3D model)",
+      "light": "Lit",
+      "lighting": "Hall",
       "none": "No grid",
-      "outdoor": "Outdoor",
       "rendering": "Rendering",
-      "scenery": "Scenery",
-      "showAxes": "Show coordinate system axes",
-      "showHomePositions": "Show home positions",
-      "showLandingPositions": "Show landing positions",
-      "showStatistics": "Show rendering statistics (advanced)",
-      "showTrajectoriesOfSelection": "Show trajectories of selected UAVs"
+      "showStatistics": "Show rendering statistics (advanced)"
     },
     "uavs": {
       "batteryDisplayStyle": "Battery display style",
@@ -1558,6 +1539,49 @@
     "specifiedByAbsoluteCompassDirection": "Specified by absolute compass direction",
     "specifiedRelativeToShowOrientation": "Specified relative to show orientation",
     "unspecified": "Unspecified"
+  },
+  "threeDView": {
+    "anchorOffline": "{{name}} · offline",
+    "anchorsUsed_one": "{{count}} anchor",
+    "anchorsUsed_other": "{{count}} anchors",
+    "chooseStage": "Choose the stage of this show at the top right. Until then it stands on the first one, and flight limits are not checked.",
+    "drones": "Drones",
+    "dronesHidden": "Preview of the show. The real drones are hidden.",
+    "fit": "Fit view",
+    "hallFailed": "The 3D hall could not be loaded. Import the venue again in the Venue plan panel.",
+    "layers": {
+      "showAnchors": "Anchors",
+      "showAxes": "Axes",
+      "showHomePositions": "Take-off positions",
+      "showLandingPositions": "Landing positions",
+      "showLimits": "Flight limits",
+      "showNames": "Names of all drones",
+      "showTrajectoriesOfSelection": "Paths of the selected drones",
+      "title": "What to show"
+    },
+    "mute": "Mute the music",
+    "noPlace": "Drones appear here once the anchors are surveyed or the map has an origin.",
+    "notAligned": "Drones appear here once the venue is aligned with the anchors.",
+    "old": "position {{age}} s old",
+    "pause": "Pause",
+    "placedByShow": "Drones are drawn relative to the show. Align the venue with the anchors to see where they really are.",
+    "play": "Play",
+    "previewLocked": "No preview while the show is authorized to start or running",
+    "problem": {
+      "ceiling": "above the ceiling",
+      "keepOut": "in the keep-out {{name}}",
+      "offPlan": "{{distance}} m off plan",
+      "region": "outside the flight area",
+      "tooHigh": "too high over {{name}}",
+      "tooLow": "too low over {{name}}"
+    },
+    "settings": "3D view settings",
+    "show": "Show",
+    "showFailed": "The paths of this show could not be read, so it cannot be drawn.",
+    "showNight": "Show night",
+    "stage": "Stage",
+    "surveyChanged": "The anchors were surveyed again. Drones are drawn with the old alignment; review it in the Venue plan panel.",
+    "time": "Show time"
   },
   "toolbox": {
     "paramUpload": "Parameter upload",

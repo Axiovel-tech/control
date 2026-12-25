@@ -232,22 +232,6 @@
   "mappingToggleButton": {
     "sortByMissionID": "Ordina per IDs missione"
   },
-  "navigationButtonGroup": {
-    "fly": "Vola",
-    "resetZoom": "Resetta zoom",
-    "rotateCamera": "Ruota la camera verso i droni",
-    "walk": "Cammina"
-  },
-  "navigationInstructions": {
-    "altitude": "Altitudine",
-    "arrows": "Freccie",
-    "flyForwardBackward": "Vola avanti / indietro",
-    "lookAround": "Guarda intorno",
-    "moveSideways": "Muoviti di lato",
-    "noInstruction": "Nessuna istruzione per questo tipo di modalità di navigazione",
-    "run": "Corri",
-    "walkAround": "Cammina intorno"
-  },
   "notifications": {
     "connectedToServer": "Connesso ad Axio Server"
   },
@@ -325,24 +309,11 @@
       "uavs": "Droni"
     },
     "threeDView": {
-      "1x1": "10x10 metri",
-      "2x2": "20x20 metri",
-      "auto": "Automatico",
-      "dark": "Scuro",
       "environment": "Ambiente",
       "grid": "Griglia",
-      "indoor": "Interno",
-      "light": "Chiaro",
-      "lighting": "Illuminazione",
       "none": "Nessuna griglia",
-      "outdoor": "Esterno",
       "rendering": "Elaborazione",
-      "scenery": "Scenario",
-      "showAxes": "Mostra assi sistema coordinate",
-      "showHomePositions": "Mostra coordinate di casa",
-      "showLandingPositions": "Mostra posizioni di atterraggio",
-      "showStatistics": "Statistiche di rendering dello show (avanzato)",
-      "showTrajectoriesOfSelection": "Mostra traiettorie dei UAVs selezionati"
+      "showStatistics": "Statistiche di rendering dello show (avanzato)"
     },
     "uavs": {
       "batteryDisplayStyle": "Stile display batteria",
@@ -412,6 +383,14 @@
     },
     "shortLabel": {
       "battery": "Batteria"
+    }
+  },
+  "threeDView": {
+    "layers": {
+      "showAxes": "Mostra assi sistema coordinate",
+      "showHomePositions": "Mostra coordinate di casa",
+      "showLandingPositions": "Mostra posizioni di atterraggio",
+      "showTrajectoriesOfSelection": "Mostra traiettorie dei UAVs selezionati"
     }
   },
   "toolbox": {

@@ -141,6 +141,23 @@ const migrations = {
       layers.order.splice(gridIndex + 1, 0, id);
     }
   }),
+  7: createNextState((state) => {
+    // The 3D view was rebuilt: no more outdoor scenery, and its state is no
+    // longer in the store
+    delete state.threeD;
+
+    const settings = state.settings?.threeD;
+    if (settings) {
+      delete settings.scenery;
+      delete settings.quality;
+      settings.detail = 'auto';
+      settings.grid = '1m';
+      settings.showAnchors = true;
+      settings.showLimits = false;
+      settings.showNames = false;
+      settings.showAxes = false;
+    }
+  }),
 };
 
 export default createMigrate(migrations);
