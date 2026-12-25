@@ -1,5 +1,5 @@
 /**
- * @file The operator's authorization of the show start. Drones that will
+ * @file The operator's authorization of the show start. Drones that may
  * refuse to take off from where they stand do not stop it, but the operator
  * has to know of them first.
  */
@@ -19,27 +19,40 @@ import { setShowAuthorization, synchronizeShowSettings } from './slice';
 
 /** What the drones that stand wrong will do, and what to do about it. */
 const describeConcerns = (state: RootState): PromptMessageLine[] =>
-  getShowHeightProblems(state).flatMap(({ kind, uavIds }) => {
-    const subject = uavIds.join(', ');
-    const count = uavIds.length;
-    switch (kind) {
-      case 'tooHigh':
-        return [
-          {
-            subject,
-            text: i18n.t('show.authorizationCheck.tooHigh', { count }),
-          },
-        ];
-      case 'tooLow':
-        return [
-          {
-            subject,
-            text: i18n.t('show.authorizationCheck.tooLow', { count }),
-          },
-        ];
-      default:
-        return [];
+  getShowHeightProblems(state).flatMap(({ kind, uavIds, uncertainIds }) => {
+    const willStay = uavIds.filter((id) => !uncertainIds.includes(id));
+    const mayStay = uncertainIds;
+    const lines: Array<[string[], string]> = [];
+    if (kind === 'tooHigh') {
+      lines.push(
+        [
+          willStay,
+          i18n.t('show.authorizationCheck.tooHigh', { count: willStay.length }),
+        ],
+        [
+          mayStay,
+          i18n.t('show.authorizationCheck.tooHighUncertain', {
+            count: mayStay.length,
+          }),
+        ]
+      );
+    } else if (kind === 'tooLow') {
+      lines.push(
+        [
+          willStay,
+          i18n.t('show.authorizationCheck.tooLow', { count: willStay.length }),
+        ],
+        [
+          mayStay,
+          i18n.t('show.authorizationCheck.tooLowUncertain', {
+            count: mayStay.length,
+          }),
+        ]
+      );
     }
+    return lines.flatMap(([ids, text]) =>
+      ids.length > 0 ? [{ subject: ids.join(', '), text }] : []
+    );
   });
 
 /**

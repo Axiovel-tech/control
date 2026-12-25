@@ -144,6 +144,25 @@ describe('authorizing the start', () => {
     expect(authorized(store)).toBe(true);
   });
 
+  test.each([
+    [0.169, 'tooHighUncertain'],
+    [0.2, 'tooHigh'],
+    [-0.169, 'tooLowUncertain'],
+    [-0.2, 'tooLow'],
+  ])('a drone off by %s m is told as %s', (error, text) => {
+    const { dispatch, run } = store;
+    const readings = readingsAbove(0.07 + error, 0.07, 0.57);
+    dispatch(_averagingFinished(readings));
+    run(confirmShowHeight());
+    void run(toggleShowAuthorization());
+    expect(prompt(store).message).toEqual([
+      {
+        subject: '1',
+        text: `show.authorizationCheck.${text}(1)`,
+      },
+    ]);
+  });
+
   test('is withdrawn without a question', async () => {
     await store.run(toggleShowAuthorization());
     standWrong(store);

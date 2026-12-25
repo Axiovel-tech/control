@@ -18,6 +18,7 @@ import {
   MIN_CLEARANCE_M,
   PAD_MARGIN_M,
   TAG_HEIGHT_M,
+  UNCERTAIN_MARGIN_M,
 } from './constants';
 import type { NoFloorReason, SurveyHeights } from './floor';
 import type { NoReadingReason, PadReading } from './reading';
@@ -33,7 +34,7 @@ export type DroneHeight = PlannedPad & {
   offset: number;
   /** The offset without the fleet's common one. */
   error: number;
-  /** The drone will refuse to take off from here. */
+  /** The drone will, or when just past its margin may, refuse to take off. */
   outside: boolean;
 };
 
@@ -163,6 +164,11 @@ function droneHeight(
 /** Whether a drone outside its margin stands above it, not below. */
 export const standsTooHigh = ({ error, offset }: DroneHeight): boolean =>
   (Math.abs(error) > PAD_MARGIN_M ? error : offset) > 0;
+
+/** Whether a drone outside its margin is so close to it that it may take off. */
+export const mayStillTakeOff = ({ error, offset }: DroneHeight): boolean =>
+  roundMm(Math.abs(error) - PAD_MARGIN_M) <= UNCERTAIN_MARGIN_M &&
+  roundMm(Math.abs(offset) - MAX_PAD_OFFSET_M) <= UNCERTAIN_MARGIN_M;
 
 const commonOffsetNotice = (offset: number): HeightNotice => ({
   kind: 'commonOffset',

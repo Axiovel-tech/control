@@ -1249,8 +1249,12 @@
     "authorizationCheck": {
       "authorizeAnyway": "Authorize anyway",
       "title": "Authorize the start?",
+      "tooHighUncertain_one": "may stay on the ground: too high. Check its box.",
+      "tooHighUncertain_other": "may stay on the ground: too high. Check their boxes.",
       "tooHigh_one": "will stay on the ground: too high. Check its box.",
       "tooHigh_other": "will stay on the ground: too high. Check their boxes.",
+      "tooLowUncertain_one": "may stay on the ground: too low. Check its box.",
+      "tooLowUncertain_other": "may stay on the ground: too low. Check their boxes.",
       "tooLow_one": "will stay on the ground: too low. Check its box.",
       "tooLow_other": "will stay on the ground: too low. Check their boxes."
     },
@@ -1505,8 +1509,8 @@
       "inside_other": "{{count}} drones inside ±{{margin}} cm",
       "outsideAction_one": "Check its box, then \"Read again\".",
       "outsideAction_other": "Check their boxes, then \"Read again\".",
-      "outside_one": "{{count}} drone will refuse to take off (margin ±{{margin}} cm)",
-      "outside_other": "{{count}} drones will refuse to take off (margin ±{{margin}} cm)",
+      "outside_one": "{{count}} drone stands outside its take-off margin of ±{{margin}} cm",
+      "outside_other": "{{count}} drones stand outside their take-off margin of ±{{margin}} cm",
       "row": "{{drone}}, pad at {{pad}} m: {{problem}}",
       "tooHigh": "{{cm}} cm too high",
       "tooLow": "{{cm}} cm too low"
