@@ -32,23 +32,6 @@ jest.mock('~/error-handling', () => ({
 jest.mock('~/features/snackbar/actions', () => ({
   showNotification: jest.fn(),
 }));
-// parts of the upload panel that need a browser window
-jest.mock('~/features/upload/StartUploadButton', () => ({
-  __esModule: true,
-  default: () => null,
-}));
-jest.mock('~/features/upload/UploadStatusLights', () => ({
-  __esModule: true,
-  default: () => null,
-}));
-jest.mock('~/features/upload/UploadStatusLegend', () => ({
-  __esModule: true,
-  default: () => null,
-}));
-jest.mock('~/components/avatar/SecondaryStatusLight', () => ({
-  __esModule: true,
-  default: ({ status }: { status: string }) => `light: ${status}`,
-}));
 // a dialog renders into a portal, which a static render leaves out
 jest.mock('@mui/material/Dialog', () => ({
   __esModule: true,
@@ -72,9 +55,7 @@ jest.mock('react-i18next', () => {
   };
 });
 
-import DroneAvatar from '~/components/uavs/DroneAvatar';
 import { CommonClockId } from '~/features/clocks/types';
-import { _setMapping } from '~/features/mission/slice';
 import {
   cancelPromptDialog,
   submitPromptDialog,
@@ -83,19 +64,8 @@ import PromptDialog from '~/features/prompt/PromptDialog';
 import { toggleShowAuthorization } from '~/features/show/authorization';
 import { StartMethod } from '~/features/show/enums';
 import { openStartTimeDialog } from '~/features/show/slice';
-import {
-  confirmShowHeight,
-  startShowHeightOver,
-} from '~/features/show-height/actions';
+import { confirmShowHeight } from '~/features/show-height/actions';
 import { _averagingFinished } from '~/features/show-height/slice';
-import {
-  _notifyUploadFinished,
-  _notifyUploadOnUavFailed,
-  _notifyUploadOnUavSucceeded,
-  _notifyUploadStartedAt,
-  setupNextUploadJob,
-} from '~/features/upload/slice';
-import UploadPanel from '~/features/upload/UploadPanel';
 import {
   LocalClockId,
   updateStartSettings,
@@ -106,35 +76,17 @@ import { createStore } from '../show-height/store';
 
 type TestStore = ReturnType<typeof createStore>;
 
-const startUpload = (
-  { dispatch }: TestStore,
-  targets: string[],
-  type = 'showUpload'
-) => {
-  dispatch(setupNextUploadJob({ type, payload: undefined, targets }));
-  dispatch(_notifyUploadStartedAt(1));
-};
-
-/** Uploads the show; the server refuses it on the `refused` drones. */
-const upload = (
-  store: TestStore,
-  targets: string[],
-  refused: string[] = []
-) => {
-  startUpload(store, targets);
-  store.dispatch(
-    _notifyUploadOnUavSucceeded(targets.filter((id) => !refused.includes(id)))
-  );
-  store.dispatch(_notifyUploadOnUavFailed(refused));
-  store.dispatch(_notifyUploadFinished({ success: true, cancelled: false }));
-};
-
-/** A show whose height is set and which every drone holds. */
+/** A show whose height is set, with every drone on its pad. */
 const readyStore = () => {
   const store = createStore();
   store.run(confirmShowHeight());
-  upload(store, ['1', '2', '3']);
   return store;
+};
+
+/** Drone 1 stands too high and drone 3 too low: both will refuse. */
+const standWrong = ({ dispatch, run }: TestStore) => {
+  dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.17)));
+  run(confirmShowHeight());
 };
 
 const authorized = ({ state }: TestStore) => state().show.start.authorized;
@@ -162,29 +114,22 @@ describe('authorizing the start', () => {
     store = readyStore();
   });
 
-  test('asks nothing when every drone holds the show', async () => {
+  test('asks nothing when every drone stands on its pad', async () => {
     await store.run(toggleShowAuthorization());
     expect(authorized(store)).toBe(true);
     expect(store.state().mission.commandsAreBroadcast).toBe(true);
     expect(prompt(store).open).toBe(false);
   });
 
-  test.each<[string, (store: TestStore) => void, string, string]>([
-    ['failed', (s) => upload(s, ['1', '2'], ['2']), '2', 'oldShowAndHeight'],
-    [
-      'is missing',
-      (s) => s.dispatch(_setMapping(['1', '2', '3', '7'])),
-      '7',
-      'oldShowAndHeight',
-    ],
-    ['is outdated', (s) => s.run(startShowHeightOver()), '1, 2, 3', 'oldShow'],
-    ['still runs', (s) => startUpload(s, ['3']), '3', 'uploading'],
-  ])('asks first when an upload %s', async (_name, change, drones, text) => {
-    change(store);
+  test('asks first about drones that will refuse to take off', async () => {
+    standWrong(store);
     const done = store.run(toggleShowAuthorization());
     expect(authorized(store)).toBe(false);
     expect(prompt(store)).toMatchObject({
-      message: [{ subject: drones, text: `show.authorizationCheck.${text}()` }],
+      message: [
+        { subject: '1', text: 'show.authorizationCheck.tooHigh(1)' },
+        { subject: '3', text: 'show.authorizationCheck.tooLow(1)' },
+      ],
       open: true,
       preferCancel: true,
     });
@@ -199,48 +144,17 @@ describe('authorizing the start', () => {
     expect(authorized(store)).toBe(true);
   });
 
-  test('asks first about drones that will refuse to take off', () => {
-    const { dispatch, run } = store;
-    dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.17)));
-    run(confirmShowHeight());
-    void run(toggleShowAuthorization());
-    expect(prompt(store).message).toEqual([
-      { subject: '1', text: 'show.authorizationCheck.tooHigh(1)' },
-      { subject: '3', text: 'show.authorizationCheck.tooLow(1)' },
-    ]);
-  });
-
-  test('does not say that a drone with an old show stays down', () => {
-    const { dispatch, run } = store;
-    dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.17)));
-    run(confirmShowHeight());
-    upload(store, ['3'], ['3']);
-    void run(toggleShowAuthorization());
-    expect(prompt(store).message).toEqual([
-      { subject: '3', text: 'show.authorizationCheck.oldShowAndHeight()' },
-      { subject: '1', text: 'show.authorizationCheck.tooHigh(1)' },
-    ]);
-  });
-
   test('is withdrawn without a question', async () => {
     await store.run(toggleShowAuthorization());
-    upload(store, ['1'], ['1']);
+    standWrong(store);
     await store.run(toggleShowAuthorization());
     expect(authorized(store)).toBe(false);
     expect(prompt(store).open).toBe(false);
   });
 
-  test('another running upload and spare drones do not matter', async () => {
-    startUpload(store, ['1'], 'parameterUpload');
-    upload(store, ['9'], ['9']);
-    await store.run(toggleShowAuthorization());
-    expect(prompt(store).open).toBe(false);
-    expect(authorized(store)).toBe(true);
-  });
-
   test('is asked for by the start time dialog as well', async () => {
     store.dispatch(openStartTimeDialog());
-    upload(store, ['2'], ['2']);
+    standWrong(store);
     const refused = startIn(store);
     expect(prompt(store).open).toBe(true);
     store.run(cancelPromptDialog());
@@ -261,7 +175,7 @@ describe('authorizing the start', () => {
   });
 
   test('is not asked for by a start time that authorizes nothing', async () => {
-    upload(store, ['2'], ['2']);
+    standWrong(store);
     await startIn(store, '00:01:00', false);
     expect(store.state().show.start).toMatchObject({
       authorized: false,
@@ -274,7 +188,7 @@ describe('authorizing the start', () => {
 
   test('a time from now counts from the answer', async () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
-    upload(store, ['2'], ['2']);
+    standWrong(store);
     const done = store.run(
       updateStartSettings({
         authorizeWhenSettingStartTime: true,
@@ -299,7 +213,7 @@ describe('what the operator sees', () => {
 
   test('the question names the drones in bold and advises Cancel', () => {
     const store = readyStore();
-    upload(store, ['2'], ['2']);
+    standWrong(store);
     void store.run(toggleShowAuthorization());
     const markup = render(store, <PromptDialog />);
     const button = (name: string) =>
@@ -308,30 +222,7 @@ describe('what the operator sees', () => {
     expect(button('prompt-dialog.cancel')).toContain('MuiButton-contained');
     expect(button('prompt-dialog.confirm')).not.toMatch(/autofocus/i);
     expect(button('prompt-dialog.confirm')).toMatch(/MuiButton-textWarning/);
-    expect(markup).toMatch(/<strong[^>]*>2<\/strong>/);
+    expect(markup).toMatch(/<strong[^>]*>1<\/strong>/);
     expect(markup).toContain('show.authorizationCheck.authorizeAnyway');
-  });
-
-  test('an upload that failed on a drone is no success', () => {
-    const store = readyStore();
-    const panel = <UploadPanel jobType='showUpload' />;
-    expect(render(store, panel)).toContain('uploadFinishedSuccessfully');
-    upload(store, ['1', '2'], ['2']);
-    const markup = render(store, panel);
-    expect(markup).toContain('uploadPanel.uploadFailedOn(2)');
-    expect(markup).toContain('upload-dialog.result');
-    expect(markup).not.toContain('uploadFinishedSuccessfully');
-    upload(store, ['2']);
-    expect(render(store, panel)).toContain('uploadFinishedSuccessfully');
-  });
-
-  test('a drone is marked until its upload succeeds', () => {
-    const store = readyStore();
-    const tile = (id: string) => render(store, <DroneAvatar id={id} />);
-    upload(store, ['1', '2'], ['2']);
-    expect(tile('1')).not.toContain('light: ');
-    expect(tile('2')).toContain('light: warning');
-    upload(store, ['2']);
-    expect(tile('2')).not.toContain('light: ');
   });
 });

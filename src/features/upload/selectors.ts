@@ -421,42 +421,6 @@ export const makeUploadStatusSelectorForMissionMappingByJobType = (
     }
   );
 
-/**
- * Returns the UAVs of the mission, by slot, that do not hold the show as it is
- * now as far as we know: their upload failed, is outdated, still to be done,
- * or there was none.
- */
-export const getUAVIdsWithoutCurrentShow = createSelector(
-  (state: RootState) =>
-    getHistoryForJobType(state.upload.history, SHOW_UPLOAD_JOB_TYPE),
-  getUploadStatusCodeMappingOfQueuedUAVs,
-  getRunningUploadJobType,
-  _getFullMissionMapping,
-  (historyItems, queued, runningJobType, missionMapping): Identifier[] => {
-    const statuses = {
-      ...aggregateUAVStatusesFromHistory(historyItems, (status) =>
-        status === 'error' ? Status.ERROR : Status.SUCCESS
-      ),
-      ...(runningJobType === SHOW_UPLOAD_JOB_TYPE ? queued : {}),
-    };
-    return missionMapping.filter(
-      (id): id is Identifier => !isNil(id) && statuses[id] !== Status.SUCCESS
-    );
-  }
-);
-
-/**
- * Returns the UAVs on which the latest upload of the given job type failed.
- */
-export const getUAVIdsWithFailedUpload = createSelector(
-  (state: RootState, jobType: string) =>
-    getHistoryForJobType(state.upload.history, jobType),
-  (historyItems): Identifier[] =>
-    Object.entries(
-      aggregateUAVStatusesFromHistory(historyItems, (status) => status)
-    ).flatMap(([uavId, status]) => (status === 'error' ? [uavId] : []))
-);
-
 export const getObjectIdsCompatibleWithSelectedJobInUploadDialog = (
   _state: RootState
 ): string[] => [];
