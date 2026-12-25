@@ -118,6 +118,16 @@ export const getHeldShowHeight: AppSelector<ShowHeightRecord | undefined> = (
     ? getShowHeightState(state).record
     : undefined;
 
+/**
+ * The altitude of a drone that stands on the hall floor, by the show height
+ * that is set: above it, drones from different pads show heights that compare.
+ * When the drones themselves gave the show height, this is the show's 0.
+ */
+export const getFloorAmslOfShow: AppSelector<number | undefined> = (state) => {
+  const record = isShowHeightUsed(state) ? getHeldShowHeight(state) : undefined;
+  return record && record.amslReference - (record.stageHeight ?? 0);
+};
+
 /** The show height as the last readings give it; nothing sends this. */
 export const getShowHeightDraft: AppSelector<ShowHeightEvaluation | undefined> =
   createSelector(

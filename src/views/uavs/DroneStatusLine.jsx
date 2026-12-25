@@ -15,6 +15,7 @@ import { getBatteryFormatter } from '~/features/settings/selectors';
 import {
   createSingleUAVStatusSummarySelector,
   getDeviationFromTakeoffHeadingByUavId,
+  getDisplayedHeightByUavId,
   getLightColorByUavIdInCSSNotation,
   getUAVById,
 } from '~/features/uavs/selectors';
@@ -98,6 +99,7 @@ const DroneStatusLine = ({
   details,
   heading,
   headingDeviation,
+  height,
   gone,
   label,
   localPosition,
@@ -110,7 +112,6 @@ const DroneStatusLine = ({
   textSemantics = 'info',
 }) => {
   const classes = useStyles();
-  const { ahl } = position || {};
   return (
     <div className={clsx(classes.root, gone && classes.gone)}>
       {padStart(label, 5)}
@@ -145,8 +146,8 @@ const DroneStatusLine = ({
           ) : (
             <span className={classes.muted}>{padEnd('no position', 25)}</span>
           )}
-          {!isNil(ahl) ? (
-            padStart(position.ahl.toFixed(1), 6) + 'm'
+          {!isNil(height) ? (
+            padStart(height.toFixed(1), 6) + 'm'
           ) : (
             <span className={classes.muted}>{'    ———'}</span>
           )}
@@ -179,6 +180,7 @@ DroneStatusLine.propTypes = {
   gone: PropTypes.bool,
   heading: PropTypes.number,
   headingDeviation: PropTypes.number,
+  height: PropTypes.number,
   id: PropTypes.string,
   label: PropTypes.string,
   localPosition: PropTypes.arrayOf(PropTypes.number),
@@ -226,6 +228,7 @@ export default connect(
         debugString: uav ? uav.debugString : undefined,
         heading: uav ? uav.heading : undefined,
         headingDeviation,
+        height: getDisplayedHeightByUavId(state, uavId),
         localPosition: uav ? uav.localPosition : undefined,
         missing: !uav,
         mode: uav ? uav.mode : undefined,

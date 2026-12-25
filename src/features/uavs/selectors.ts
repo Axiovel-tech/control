@@ -27,6 +27,7 @@ import {
   getTrajectories,
   isShowIndoor,
 } from '~/features/show/selectors';
+import { getFloorAmslOfShow } from '~/features/show-height/selectors';
 import {
   getPointsOfTrajectory,
   isValidTrajectory,
@@ -763,6 +764,27 @@ export const isUAVSleeping = (uav: StoredUAV): boolean =>
   uav.errors.includes(UAVErrorCode.SLEEPING);
 
 /**
+ * Returns the height of a drone as the UI shows it: above the hall floor while
+ * a show height is set, otherwise above its own home.
+ */
+export const getDisplayedHeight = (
+  position: StoredUAV['position'],
+  floorAmsl?: number
+): number | undefined =>
+  floorAmsl === undefined || isNil(position?.amsl)
+    ? position?.ahl
+    : position.amsl - floorAmsl;
+
+export const getDisplayedHeightByUavId: AppSelector<
+  number | undefined,
+  [string]
+> = (state, uavId) =>
+  getDisplayedHeight(
+    getUAVById(state, uavId)?.position,
+    getFloorAmslOfShow(state)
+  );
+
+/**
  * Function that takes a drone object from the Redux store and derives the
  * generic status summary of the drone.
  *
@@ -789,7 +811,7 @@ export const isUAVSleeping = (uav: StoredUAV): boolean =>
  *
  * - Otherwise, the status is "success".
  */
-export function getSingleUAVStatusSummary(uav?: StoredUAV) {
+export function getSingleUAVStatusSummary(uav?: StoredUAV, floorAmsl?: number) {
   let maxError: UAVErrorCode = UAVErrorCode.NO_ERROR;
   let status;
   let details;
@@ -821,7 +843,7 @@ export function getSingleUAVStatusSummary(uav?: StoredUAV) {
   } else if (uav.position && Math.abs(uav.position.ahl ?? 0) >= 0.3) {
     // UAV is in the air
     text = 'airborne';
-    details = `${(uav.position.ahl ?? 0).toFixed(2)}m`;
+    details = `${(getDisplayedHeight(uav.position, floorAmsl) ?? 0).toFixed(2)}m`;
     textSemantics = Status.SUCCESS;
   } else {
     // UAV is ready on the ground
@@ -868,7 +890,11 @@ export function getSingleUAVStatusSummary(uav?: StoredUAV) {
 }
 
 export const createSingleUAVStatusSummarySelector = () =>
-  createDeepResultSelector(getUAVById, getSingleUAVStatusSummary);
+  createDeepResultSelector(
+    getUAVById,
+    getFloorAmslOfShow,
+    getSingleUAVStatusSummary
+  );
 
 /**
  * Returns the list of UAV IDs that should be shown on the UI, sorted by their
