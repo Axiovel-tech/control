@@ -62,6 +62,7 @@ import {
 } from '~/features/show-height/selectors';
 import { _averagingFinished } from '~/features/show-height/slice';
 import { updateUAVs } from '~/features/uavs/slice';
+import type { StoredUAV } from '~/features/uavs/types';
 import { makeUploadStatusSelectorForMissionMappingByJobType } from '~/features/upload/selectors';
 import {
   _notifyUploadFinished,
@@ -433,23 +434,29 @@ describe('reading the heights', () => {
     const { dispatch, run, state } = createStore();
     dispatch(_setMapping(Object.keys(reports)));
     const store = (until: number) => {
-      const latest = Object.entries(reports).flatMap(([id, all]) => {
-        const report = all.findLast(([time]) => time <= until);
-        return report === undefined
-          ? []
-          : [
-              [
-                id,
-                {
-                  ...new UAV(id).toJSON(),
-                  age: UAVAge.ACTIVE,
-                  lastUpdated: report[0],
-                  positionUpdatedAt: report[0],
-                  position: { lat: 1, lon: 1, amsl: report[1] / 100 } as never,
-                },
-              ],
-            ];
-      });
+      const latest = Object.entries(reports).flatMap(
+        ([id, all]): Array<[string, StoredUAV]> => {
+          const report = all.findLast(([time]) => time <= until);
+          return report === undefined
+            ? []
+            : [
+                [
+                  id,
+                  {
+                    ...new UAV(id).toJSON(),
+                    age: UAVAge.ACTIVE,
+                    lastUpdated: report[0],
+                    positionUpdatedAt: report[0],
+                    position: {
+                      lat: 1,
+                      lon: 1,
+                      amsl: report[1] / 100,
+                    } as never,
+                  },
+                ],
+              ];
+        }
+      );
       dispatch(updateUAVs(Object.fromEntries(latest)));
     };
     store(start);
