@@ -30,7 +30,7 @@ const isTooSlow = (frameTimes: number[]): boolean => {
   return sorted[Math.floor(sorted.length / 2)] > TOO_SLOW;
 };
 
-/** Finds out once whether the computer keeps up with medium detail. */
+/** Finds out whether the computer keeps up with medium detail. */
 export class SpeedCheck {
   private readonly frameTimes: number[] = [];
   private total = 0;

@@ -6,6 +6,7 @@
 
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import { setShowAuthorization } from '~/features/show/slice';
 import type { ThreeDContent } from '~/features/three-d/content';
 import { type Identifier } from '~/utils/collections';
 
@@ -57,6 +58,16 @@ const { actions, reducer } = createSlice({
     setThreeDContent(state, action: PayloadAction<ThreeDContent>) {
       state.threeDContent = action.payload;
     },
+  },
+
+  extraReducers(builder) {
+    // Taking the authorization back can abort a show in flight. An earlier
+    // choice of the preview must not hide the drones then
+    builder.addCase(setShowAuthorization, (state, { payload }) => {
+      if (payload) {
+        state.threeDContent = 'drones';
+      }
+    });
   },
 });
 

@@ -8,11 +8,13 @@ import {
   getRtlsDevicesInOrder,
   getRtlsStatsById,
 } from '~/features/rtls/selectors';
+import { getRoundedClockSkewInMilliseconds } from '~/features/servers/selectors';
 import { getThreeDViewSettings } from '~/features/settings/selectors';
 import {
   distanceToPlan,
   findLimitProblem,
   OFF_PLAN,
+  OLD_POSITION,
 } from '~/features/three-d/flight-check';
 import { place } from '~/features/three-d/frame';
 import type { World } from '~/features/three-d/world';
@@ -26,7 +28,7 @@ import type { ShownShow } from './engine/show-layer';
 /** Height over the ground from which a drone counts as flying, metres. */
 const FLYING = 0.3;
 
-type Notes = { label: string; problem: boolean };
+type Notes = { label: string; old: boolean; problem: boolean };
 
 /** Number of anchors that each drone is positioned with, by drone. */
 const getAnchorCounts = createSelector(
@@ -64,11 +66,14 @@ export const useDroneNotes = (
     (
       uav: UAV,
       position: Coordinate3D,
-      { old, selected }: { old: boolean; selected: boolean }
+      { silent, selected }: { silent: boolean; selected: boolean }
     ): Notes => {
       const problems: string[] = [];
       const isFlying =
         uav.armed !== false && position[2] > (stage?.floor ?? 0) + FLYING;
+      const now = Date.now();
+      const positionAge = (now - (uav.positionChangedAt ?? now)) / 1000;
+      const old = silent || (isFlying && positionAge > OLD_POSITION);
       if (!old && isFlying && onPlan && stage !== undefined && !isGuess) {
         const broken = findLimitProblem(stage.limits, position);
         if (broken !== undefined) {
@@ -88,7 +93,8 @@ export const useDroneNotes = (
                   const point = show.getPositionAt(index, at);
                   return point && place(placement, point);
                 },
-                time
+                time,
+                positionAge
               )
             : undefined;
         if (distance !== undefined && distance > OFF_PLAN) {
@@ -99,9 +105,12 @@ export const useDroneNotes = (
       }
 
       const notes = [...problems];
-      if (old && uav.lastUpdated !== undefined) {
-        const age = Math.round((Date.now() - uav.lastUpdated) / 1000);
-        notes.push(t('threeDView.old', { age }));
+      if (old) {
+        const skew = getRoundedClockSkewInMilliseconds(store.getState()) ?? 0;
+        const silence = (now + skew - (uav.lastUpdated ?? now + skew)) / 1000;
+        // a drone on the ground may well keep the same position
+        const age = isFlying ? Math.max(positionAge, silence) : silence;
+        notes.push(t('threeDView.old', { age: Math.round(age) }));
       }
 
       if (selected) {
@@ -125,6 +134,7 @@ export const useDroneNotes = (
           notes.length > 0 || selected || showNames
             ? [uav.id, ...notes].join(' · ')
             : '',
+        old,
         problem: problems.length > 0,
       };
     },

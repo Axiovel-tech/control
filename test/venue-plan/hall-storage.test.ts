@@ -1,4 +1,4 @@
-import { expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, jest, test } from '@jest/globals';
 
 import { HallStorageError, saveHall } from '~/features/venue-plan/hall-storage';
 
@@ -23,8 +23,22 @@ const venue = {
 };
 const files = new Map([['hall.glb.gz', new ArrayBuffer(8)]]);
 
-test('keeps the old hall when there is no room for the new one', async () => {
+beforeEach(() => {
+  jest.resetAllMocks();
+});
+
+test('keeps only the old hall when there is no room for the new one', async () => {
   mockSetItem.mockRejectedValue(new Error('disk full'));
+  mockKeys
+    .mockResolvedValueOnce(['old/hall.glb.gz'])
+    .mockResolvedValue(['old/hall.glb.gz', 'new/hall.glb.gz']);
+  await expect(saveHall(venue, files)).rejects.toThrow(HallStorageError);
+  expect(mockRemoveItem.mock.calls).toEqual([['new/hall.glb.gz']]);
+});
+
+test('leaves a hall alone that is imported again without room', async () => {
+  mockSetItem.mockRejectedValue(new Error('disk full'));
+  mockKeys.mockResolvedValue(['new/hall.glb.gz']);
   await expect(saveHall(venue, files)).rejects.toThrow(HallStorageError);
   expect(mockRemoveItem).not.toHaveBeenCalled();
 });

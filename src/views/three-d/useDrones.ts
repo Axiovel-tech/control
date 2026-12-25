@@ -37,23 +37,21 @@ export const useDrones = (
 
   const toReport = useMemo(() => {
     const selectedIds = new Set(selected);
-    const oldIds = new Set([...inactive, ...gone]);
+    const silentIds = new Set([...inactive, ...gone]);
     return (uav: UAV): DroneReport => {
       const position = isGPSPositionValid(uav.position)
         ? world.fromGPS?.(uav.position)
         : undefined;
-      const state = {
-        old: oldIds.has(uav.id),
-        selected: selectedIds.has(uav.id),
-      };
+      const silent = silentIds.has(uav.id);
+      const isSelected = selectedIds.has(uav.id);
       return {
         id: uav.id,
         position,
         color: convertRGB565ToHex(uav.light),
-        ...state,
+        selected: isSelected,
         ...(position === undefined
-          ? { label: '', problem: false }
-          : notesOn(uav, position, state)),
+          ? { label: '', old: silent, problem: false }
+          : notesOn(uav, position, { silent, selected: isSelected })),
       };
     };
   }, [world, selected, inactive, gone, notesOn]);

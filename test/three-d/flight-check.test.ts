@@ -101,6 +101,16 @@ describe('distance to the plan', () => {
     expect(distanceToPlan([6, 0, 3], planAt, 5)).toBeCloseTo(2);
   });
 
+  it('compares a position that no longer changes with the time it is from', () => {
+    expect(distanceToPlan([4, 0, 3], planAt, 5)).toBeCloseTo(4);
+    expect(distanceToPlan([4, 0, 3], planAt, 5, 2.5)).toBeCloseTo(0);
+    expect(distanceToPlan([4, 0.5, 3], planAt, 5, 2.5)).toBeCloseTo(0.5);
+  });
+
+  it('notices a drone that stays where it is while its path goes on', () => {
+    expect(distanceToPlan([0, 0, 3], planAt, 10, 60)).toBeCloseTo(12);
+  });
+
   it('says nothing about a drone without a path', () => {
     expect(distanceToPlan([0, 0, 0], () => undefined, 5)).toBeUndefined();
   });

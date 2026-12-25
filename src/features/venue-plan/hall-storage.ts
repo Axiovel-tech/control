@@ -22,25 +22,35 @@ export class HallStorageError extends Error {
   }
 }
 
+const removeKeys = async (isUnwanted: (key: string) => boolean) => {
+  const unwanted = (await store.keys()).filter(isUnwanted);
+  await Promise.all(unwanted.map(async (key) => store.removeItem(key)));
+};
+
 /**
- * Keeps the files of a hall in place of those of any other. Throws a
- * {@link HallStorageError} when there is no room for them.
+ * Keeps the files of a hall in place of those of any other. When there is no
+ * room for them it leaves none behind and throws a {@link HallStorageError}.
  */
 export const saveHall = async (
   venue: Venue,
   files: Map<string, ArrayBuffer>
 ): Promise<void> => {
+  const kept = keyOf(venue, '');
+  let isStored = true;
   try {
+    isStored = (await store.keys()).some((key) => key.startsWith(kept));
     for (const [path, data] of files) {
       await store.setItem(keyOf(venue, path), data);
     }
   } catch (error) {
+    if (!isStored) {
+      await removeKeys((key) => key.startsWith(kept));
+    }
+
     throw new HallStorageError(error);
   }
 
-  const kept = keyOf(venue, '');
-  const old = (await store.keys()).filter((key) => !key.startsWith(kept));
-  await Promise.all(old.map(async (key) => store.removeItem(key)));
+  await removeKeys((key) => !key.startsWith(kept));
 };
 
 export const forgetHalls = async (): Promise<void> => store.clear();

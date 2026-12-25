@@ -81,7 +81,8 @@ const ThreeDTopLevelView = () => {
       ? 'chooseStage'
       : hasDrones &&
         (noticeOf(isPreview, kind, fromGPS !== undefined) ??
-          (hasVenue && isOutdated && 'surveyChanged'));
+          ((hasVenue && isOutdated && 'surveyChanged') ||
+            (isStageGuess && 'limitsUnchecked')));
   const viewRef = useRef<ThreeDViewHandle>(null);
 
   const openSettings = () => {
