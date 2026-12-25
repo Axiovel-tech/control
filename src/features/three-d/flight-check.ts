@@ -23,6 +23,12 @@ export const OFF_PLAN = 0.3;
 const LATENESS = 1;
 const LATENESS_STEP = 0.1;
 
+/**
+ * Age from which the position of a flying drone is old, seconds. Even a drone
+ * that hovers moves by millimetres from one position to the next.
+ */
+export const OLD_POSITION = 3;
+
 export type LimitProblem =
   | { kind: 'region' }
   | { kind: 'ceiling' }
@@ -118,17 +124,25 @@ export const findLimitProblem = (
   return undefined;
 };
 
-/** How far a drone is from the path that it should have flown lately, metres. */
+/**
+ * How far a drone is from the path that it should have flown lately, metres.
+ *
+ * @param age - for how long the position has been the same, seconds. It may be
+ *        from that long ago, but not from before the age of an old position: a
+ *        drone that long in one place is standing there
+ */
 export const distanceToPlan = (
   position: Coordinate3D,
   planAt: (time: number) => Coordinate3D | undefined,
-  time: number
+  time: number,
+  age = 0
 ): number | undefined => {
   let nearest: number | undefined;
   let from = planAt(time);
   for (
     let step = 1;
-    from !== undefined && step <= LATENESS / LATENESS_STEP;
+    from !== undefined &&
+    step <= (LATENESS + Math.min(age, OLD_POSITION)) / LATENESS_STEP;
     step++
   ) {
     const to = planAt(Math.max(time - step * LATENESS_STEP, 0));

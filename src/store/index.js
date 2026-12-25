@@ -42,7 +42,7 @@ import { bindSelectors } from './subscriptions';
 const persistConfig = {
   key: 'flockwave-client',
   storage: window.bridge ? window.bridge.createStateStore() : localForage,
-  version: 6,
+  version: 7,
   migrate: migrations,
   stateReconciler: defaultStateReconciler,
 
@@ -128,9 +128,6 @@ const persistConfig = {
 
     // Keep what was loaded, applied and chosen by hand.
     createFilter('venuePlan', ['plan', 'alignment', 'venue', 'stages']),
-
-    // We do not wish to save 3D view tooltips, camera pose or the scene ID
-    createBlacklistFilter('threeD', ['camera', 'tooltip', 'sceneId']),
   ],
 };
 

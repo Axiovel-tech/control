@@ -64,6 +64,11 @@ export default class UAV {
   lastUpdated?: number;
   light: number /* RGB565 */;
   localPosition?: Coordinate3D;
+  /**
+   * When the position last changed, on the clock of this computer. The server
+   * repeats the last position in every update, also when no new one comes.
+   */
+  positionChangedAt?: number;
   localVelocity?: VelocityXYZ;
   mode?: string;
   velocity?: VelocityNED;
@@ -106,6 +111,7 @@ export default class UAV {
     this.lastUpdated = undefined;
     this.light = 0xffff; /* white in RGB565 */
     this.localPosition = undefined;
+    this.positionChangedAt = undefined;
     this.localVelocity = undefined;
     this.mode = undefined;
     this.velocity = undefined;
@@ -242,6 +248,7 @@ export default class UAV {
   set position(value) {
     if (!shallowEqual(this._position, value)) {
       this._position = value;
+      this.positionChangedAt = Date.now();
     }
   }
 

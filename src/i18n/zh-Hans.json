@@ -253,22 +253,6 @@
   "mappingToggleButton": {
     "sortByMissionID": "按任务IDs排序"
   },
-  "navigationButtonGroup": {
-    "fly": "飞行",
-    "resetZoom": "重置缩放",
-    "rotateCamera": "旋转相机朝向无人机",
-    "walk": "步行"
-  },
-  "navigationInstructions": {
-    "altitude": "高度",
-    "arrows": "箭头",
-    "flyForwardBackward": "向前/向后飞行",
-    "lookAround": "环顾四周",
-    "moveSideways": "横向移动",
-    "noInstruction": "此导航模式没有指令",
-    "run": "运行",
-    "walkAround": "四处走动"
-  },
   "notifications": {
     "connectedToServer": "已连接到Axio服务器"
   },
@@ -421,24 +405,11 @@
       "uavs": "无人机"
     },
     "threeDView": {
-      "1x1": "10x10 米",
-      "2x2": "20x20 米",
-      "auto": "自动",
-      "dark": "灰暗",
       "environment": "环境",
       "grid": "网格",
-      "indoor": "室内",
-      "light": "明亮",
-      "lighting": "光照",
       "none": "无网格",
-      "outdoor": "室外",
       "rendering": "渲染",
-      "scenery": "场景",
-      "showAxes": "显示坐标轴",
-      "showHomePositions": "显示初始位置",
-      "showLandingPositions": "显示降落位置",
-      "showStatistics": "显示渲染统计信息（高级）",
-      "showTrajectoriesOfSelection": "显示选定无人机的轨迹"
+      "showStatistics": "显示渲染统计信息（高级）"
     },
     "uavs": {
       "batteryDisplayStyle": "电池显示样式",
@@ -674,6 +645,14 @@
     "specifiedByAbsoluteCompassDirection": "由绝对指南针方向指定",
     "specifiedRelativeToShowOrientation": "相对于展示方向指定",
     "unspecified": "未指定"
+  },
+  "threeDView": {
+    "layers": {
+      "showAxes": "显示坐标轴",
+      "showHomePositions": "显示初始位置",
+      "showLandingPositions": "显示降落位置",
+      "showTrajectoriesOfSelection": "显示选定无人机的轨迹"
+    }
   },
   "toolbox": {
     "paramUpload": "参数上传",

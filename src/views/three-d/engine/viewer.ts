@@ -17,13 +17,7 @@ import type { ThreeDDetail } from '~/features/settings/types';
 import type { Coordinate3D } from '~/utils/math';
 
 import { cornersOf, hallAround, type HallBounds, isInside } from './bounds';
-import {
-  DETAIL,
-  type DetailLevel,
-  FRAMES_TO_JUDGE,
-  isTooSlow,
-  LONGEST_FRAME,
-} from './detail';
+import { DETAIL, type DetailLevel, SpeedCheck } from './detail';
 import { DroneLight } from './drone-light';
 import { DroneLayer, type DroneReport } from './drones';
 import { frameBox } from './framing';
@@ -89,7 +83,10 @@ export class Viewer {
   /** Where the drones may fly in the venue. */
   private area?: HallBounds;
   private level: DetailLevel;
-  private frameTimes?: number[];
+  private readonly isDetailAutomatic: boolean;
+  private speedCheck?: SpeedCheck;
+  /** Largest canvas that the speed was judged on, in pixels. */
+  private judgedArea = 0;
   private lastFrame?: number;
   private moving = false;
   private width = 1;
@@ -103,7 +100,7 @@ export class Viewer {
 
   constructor(detail: ThreeDDetail) {
     this.level = detail === 'auto' ? 'medium' : detail;
-    this.frameTimes = detail === 'auto' ? [] : undefined;
+    this.isDetailAutomatic = detail === 'auto';
     this.renderer = new WebGLRenderer({
       antialias: DETAIL[this.level].antialias,
     });
@@ -290,6 +287,7 @@ export class Viewer {
       this.updateHall();
       this.requestFrame();
       if (await loading) {
+        this.judgeAgain();
         this.requestFrame();
       }
     }
@@ -415,6 +413,11 @@ export class Viewer {
 
     this.width = width;
     this.height = height;
+    if (width * height > this.judgedArea) {
+      this.judgedArea = width * height;
+      this.judgeAgain();
+    }
+
     this.renderer.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
@@ -451,25 +454,25 @@ export class Viewer {
     });
   }
 
+  /** There is more to draw than when the computer was last found fast enough. */
+  private judgeAgain() {
+    if (this.isDetailAutomatic && this.level !== 'low') {
+      this.speedCheck = new SpeedCheck();
+    }
+  }
+
   /** Steps down once when the computer cannot keep up. */
   private judge(frameTime: number) {
-    if (
-      this.frameTimes === undefined ||
-      frameTime <= 0 ||
-      frameTime > LONGEST_FRAME
-    ) {
+    const verdict = frameTime > 0 ? this.speedCheck?.add(frameTime) : undefined;
+    if (verdict === undefined) {
       return;
     }
 
-    this.frameTimes.push(frameTime);
-    if (this.frameTimes.length >= FRAMES_TO_JUDGE) {
-      if (isTooSlow(this.frameTimes)) {
-        this.level = 'low';
-        this.applyDetail();
-        this.requestFrame();
-      }
-
-      this.frameTimes = undefined;
+    this.speedCheck = undefined;
+    if (verdict === 'slow') {
+      this.level = 'low';
+      this.applyDetail();
+      this.requestFrame();
     }
   }
 }
