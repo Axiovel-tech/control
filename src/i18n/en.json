@@ -1306,6 +1306,7 @@
     },
     "placementAccuracy": "Placement accuracy ≤ {{distance}}",
     "reload": "Reload show",
+    "resetPreflightChecklist": "Reset checklist",
     "resume": {
       "confirmation": {
         "message": "Are you sure you want to resume the show?",

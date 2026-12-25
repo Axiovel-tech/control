@@ -19,6 +19,7 @@ import {
   updateLandingPositions,
   updateTakeoffHeadings,
 } from '~/features/mission/slice';
+import { resetPreflightCheckStatuses } from '~/features/preflight/slice';
 import { showConfirmationDialog } from '~/features/prompt/actions';
 import { getUAVOperationConfirmationStyle } from '~/features/settings/selectors';
 import { showError, showSuccess } from '~/features/snackbar/actions';
@@ -61,6 +62,7 @@ import {
   _clearLoadedShow,
   _setOutdoorShowAltitudeReference,
   approveTakeoffAreaAt,
+  clearManualPreflightChecks,
   loadingProgress,
   revokeTakeoffAreaApproval,
   setCollectiveRTHSchedule,
@@ -420,6 +422,14 @@ export function reloadCurrentShowFile() {
  */
 export const signOffOnManualPreflightChecks = () => (dispatch) => {
   dispatch(signOffOnManualPreflightChecksAt(Date.now()));
+};
+
+/**
+ * Thunk that resets the manual preflight checklist and its sign-off status.
+ */
+export const resetManualPreflightChecks = () => (dispatch) => {
+  dispatch(resetPreflightCheckStatuses());
+  dispatch(clearManualPreflightChecks());
 };
 
 /**
