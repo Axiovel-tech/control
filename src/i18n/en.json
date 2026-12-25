@@ -1559,7 +1559,7 @@
       "showTrajectoriesOfSelection": "Paths of the selected drones",
       "title": "What to show"
     },
-    "limitsUnchecked": "Choose a stage at the top right. Until then the limits of the first one are drawn, but drones are not checked against them.",
+    "limitsUnchecked": "Choose a stage at the top right. Until then drones are not checked against flight limits.",
     "mute": "Mute the music",
     "noPlace": "Drones appear here once the anchors are surveyed or the map has an origin.",
     "notAligned": "Drones appear here once the venue is aligned with the anchors.",
