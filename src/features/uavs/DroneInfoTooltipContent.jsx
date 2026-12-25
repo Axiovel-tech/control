@@ -8,7 +8,7 @@ import { StatusPill } from '@skybrush/mui-components';
 import { BatteryFormatter } from '~/components/battery';
 import BatteryIndicator from '~/components/BatteryIndicator';
 import { getBatteryFormatter } from '~/features/settings/selectors';
-import { getFloorAmslOfShow } from '~/features/show-height/selectors';
+import { getFloorAmslOfShow } from '~/features/show-height/held';
 import { UAVAge } from '~/model/uav';
 import { formatCoordinateArray, formatNumberSafely } from '~/utils/formatting';
 import FlightModeStatusPill from '~/views/uavs/FlightModeStatusPill';

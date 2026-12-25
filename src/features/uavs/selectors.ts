@@ -27,7 +27,7 @@ import {
   getTrajectories,
   isShowIndoor,
 } from '~/features/show/selectors';
-import { getFloorAmslOfShow } from '~/features/show-height/selectors';
+import { getFloorAmslOfShow } from '~/features/show-height/held';
 import {
   getPointsOfTrajectory,
   isValidTrajectory,

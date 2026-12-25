@@ -6,7 +6,6 @@ import { supportsShowHeightReference } from '~/features/servers/selectors';
 import {
   getGdmShowInfo,
   getTrajectories,
-  isShowIndoor,
   isShowOutdoor,
 } from '~/features/show/selectors';
 import type { AppSelector, RootState } from '~/store/reducers';
@@ -20,21 +19,22 @@ import {
   standsTooHigh,
 } from './evaluate';
 import { type SurveyHeights, surveyHeights } from './floor';
+import {
+  getHeldShowHeight,
+  getShowHeightDecision,
+  getShowHeightState,
+  isIndoorGdmShow,
+  isShowHeightUsed,
+} from './held';
 import { plannedShowHeights } from './planned';
-import type { ShowHeightRecord, ShowHeightSliceState } from './slice';
 
-export const getShowHeightState: AppSelector<ShowHeightSliceState> = (state) =>
-  state.showHeight;
-
-const isIndoorGdmShow: AppSelector<boolean> = (state) =>
-  isShowIndoor(state) && getGdmShowInfo(state) !== undefined;
-
-/**
- * The show height is set for indoor `.gdm` shows only, and only with a server
- * that has the drones check it.
- */
-export const isShowHeightUsed: AppSelector<boolean> = (state) =>
-  isIndoorGdmShow(state) && supportsShowHeightReference(state) === true;
+export {
+  getHeldShowHeight,
+  getShowHeightDecision,
+  getShowHeightState,
+  isShowHeightUsed,
+  type ShowHeightDecision,
+} from './held';
 
 /**
  * Whether a show marked outdoor is loaded while anchors are online: probably
@@ -70,28 +70,6 @@ export const getSurveyHeights: AppSelector<SurveyHeights> =
     surveyHeights
   );
 
-/**
- * - `set`: the record holds and is sent;
- * - `stale`: it was set, but no longer holds;
- * - `without`: the operator chose to upload without a height;
- * - `unset`: nothing was decided yet.
- */
-export type ShowHeightDecision = 'set' | 'stale' | 'without' | 'unset';
-
-export const getShowHeightDecision: AppSelector<ShowHeightDecision> = (
-  state
-) => {
-  const { record, staleReason, withoutHeightFor } = getShowHeightState(state);
-  const showHash = getGdmShowInfo(state)?.showHash;
-  return record !== undefined
-    ? staleReason === undefined && record.showHash === showHash
-      ? 'set'
-      : 'stale'
-    : withoutHeightFor !== undefined && withoutHeightFor === showHash
-      ? 'without'
-      : 'unset';
-};
-
 /** Whether an upload may start: the show height is decided or not used. */
 export const isShowHeightDecided: AppSelector<boolean> = (state) =>
   !isShowHeightUsed(state) ||
@@ -106,27 +84,6 @@ export const getUncheckedPads: AppSelector<PlannedPad[]> = createSelector(
       ? []
       : pads.filter(({ uavId, slot }) => record.drones[uavId]?.slot !== slot)
 );
-
-/**
- * The record, while it holds: the fleet's height stays as it is then, and new
- * readings are only checked against it.
- */
-export const getHeldShowHeight: AppSelector<ShowHeightRecord | undefined> = (
-  state
-) =>
-  getShowHeightDecision(state) === 'set'
-    ? getShowHeightState(state).record
-    : undefined;
-
-/**
- * The altitude of a drone that stands on the hall floor, by the show height
- * that is set: above it, drones from different pads show heights that compare.
- * When the drones themselves gave the show height, this is the show's 0.
- */
-export const getFloorAmslOfShow: AppSelector<number | undefined> = (state) => {
-  const record = isShowHeightUsed(state) ? getHeldShowHeight(state) : undefined;
-  return record && record.amslReference - (record.stageHeight ?? 0);
-};
 
 /** The show height as the last readings give it; nothing sends this. */
 export const getShowHeightDraft: AppSelector<ShowHeightEvaluation | undefined> =
