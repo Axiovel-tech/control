@@ -1,5 +1,6 @@
 import { createSelector } from '@reduxjs/toolkit';
 
+import { getShowTitle } from '~/features/show/selectors';
 import type { RootState } from '~/store/reducers';
 
 import { fitRegistration } from './registration';
@@ -8,6 +9,27 @@ import type { VenuePlan } from './types';
 
 export const getVenuePlan = (state: RootState) => state.venuePlan.plan;
 export const getAlignment = (state: RootState) => state.venuePlan.alignment;
+export const getVenue = (state: RootState) => state.venuePlan.venue;
+
+/** The stage that the loaded show stands on, the first one until chosen. */
+export const getStage = createSelector(
+  getVenue,
+  (state: RootState) => state.venuePlan.stages,
+  getShowTitle,
+  (venue, chosen, show) =>
+    venue?.stages.find(({ id }) => id === chosen?.[show]) ?? venue?.stages[0]
+);
+
+/** Whether the stage of the loaded show is a guess among several. */
+export const isStageAssumed = createSelector(
+  getVenue,
+  (state: RootState) => state.venuePlan.stages,
+  getShowTitle,
+  (venue, chosen, show) =>
+    venue !== undefined &&
+    venue.stages.length > 1 &&
+    !venue.stages.some(({ id }) => id === chosen?.[show])
+);
 
 // Only measured coordinates identify this frame. Sketch edits, signal loss
 // on an individual radio and a different order of reports do not move it.
@@ -56,6 +78,15 @@ export const getVenuePlanFit = createSelector(
   (plan, alignment, stale) =>
     plan && alignment && !stale
       ? fitMatches(plan, alignment.matches)
+      : undefined
+);
+/** Where the plan was last aligned, even if the survey has changed since. */
+export const getLastRegistration = createSelector(
+  getVenuePlan,
+  getAlignment,
+  (plan, alignment) =>
+    plan && alignment
+      ? fitMatches(plan, alignment.matches)?.registration
       : undefined
 );
 export const getVenuePlanRegistration = createSelector(

@@ -278,22 +278,6 @@
   "mappingToggleButton": {
     "sortByMissionID": "Rendezés küldetés ID alapján"
   },
-  "navigationButtonGroup": {
-    "fly": "Repülés",
-    "resetZoom": "Nagyítás visszaállítása",
-    "rotateCamera": "A kamera drónok irányába forduljon",
-    "walk": "Séta"
-  },
-  "navigationInstructions": {
-    "altitude": "Magasság",
-    "arrows": "Nyilak",
-    "flyForwardBackward": "Repülés előre / hátra",
-    "lookAround": "Körbenézés",
-    "moveSideways": "Oldalmozgás",
-    "noInstruction": "Ehhez a navigációs módhoz nincs útmutató",
-    "run": "Futás",
-    "walkAround": "Sétálás"
-  },
   "notifications": {
     "connectedToServer": "Csatlakozva az Axio szerverhez"
   },
@@ -469,24 +453,11 @@
       "uavs": "Drónok"
     },
     "threeDView": {
-      "1x1": "10x10 méteres",
-      "2x2": "20x20 méteres",
-      "auto": "Automatikus",
-      "dark": "Sötét",
       "environment": "Környezet",
       "grid": "Rács",
-      "indoor": "Beltér",
-      "light": "Világos",
-      "lighting": "Fényviszonyok",
       "none": "Nincs rács",
-      "outdoor": "Kültér",
       "rendering": "Renderelés",
-      "scenery": "Tér",
-      "showAxes": "Koordinátarendszer tengelyeinek megjelenítése",
-      "showHomePositions": "Kezdő pozíciók megjelenítése",
-      "showLandingPositions": "Leszállási pozíciók megjelenítése",
-      "showStatistics": "Renderelési statisztikák megjelenítése (haladó)",
-      "showTrajectoriesOfSelection": "A kiválaszott drónok röppályájának megjelenítése"
+      "showStatistics": "Renderelési statisztikák megjelenítése (haladó)"
     },
     "uavs": {
       "batteryDisplayStyle": "Töltöttség megjelenítési stílusa",
@@ -626,6 +597,14 @@
     "specifiedByAbsoluteCompassDirection": "Az abszolút iránytű irány határozza meg",
     "specifiedRelativeToShowOrientation": "A műsor irányához képest van megadva",
     "unspecified": "Nem meghatározott"
+  },
+  "threeDView": {
+    "layers": {
+      "showAxes": "Koordinátarendszer tengelyeinek megjelenítése",
+      "showHomePositions": "Kezdő pozíciók megjelenítése",
+      "showLandingPositions": "Leszállási pozíciók megjelenítése",
+      "showTrajectoriesOfSelection": "A kiválaszott drónok röppályájának megjelenítése"
+    }
   },
   "toolbox": {
     "paramUpload": "Paraméter feltöltése",

@@ -16,8 +16,7 @@ const {
 
 const optimization = {};
 const plugins = [
-  // process and Buffer polyfills are needed for AFrame to work nicely as of
-  // 1.1.0
+  // process and Buffer polyfills are needed by libraries made for Node.js
   new webpack.ProvidePlugin({
     Buffer: ['buffer', 'Buffer'],
     process: require.resolve('process/browser'),

@@ -2,6 +2,9 @@ import type { FileOptions } from 'tempy';
 
 export type Bridge = {
   createTCPSocket: unknown;
+  onWindowVisibilityChanged: (
+    handler: (isVisible: boolean) => void
+  ) => () => void;
   openPath: (path: string) => Promise<void>;
   readBufferFromFile: (options?: {
     maxSize?: number;
