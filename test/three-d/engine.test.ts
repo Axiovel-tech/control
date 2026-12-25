@@ -6,7 +6,7 @@ import {
   isInside,
   roomBetween,
 } from '~/views/three-d/engine/bounds';
-import { isTooSlow } from '~/views/three-d/engine/detail';
+import { SpeedCheck } from '~/views/three-d/engine/detail';
 import { DroneMotion } from '~/views/three-d/engine/drone-motion';
 import { frameBox } from '~/views/three-d/engine/framing';
 import { RenderLoop } from '~/views/three-d/engine/render-loop';
@@ -144,9 +144,21 @@ describe('empty hall', () => {
 });
 
 describe('detail', () => {
-  it('forgives single slow frames', () => {
-    expect(isTooSlow([16, 16, 200, 16, 16])).toBe(false);
-    expect(isTooSlow([40, 16, 40, 40, 16])).toBe(true);
+  const verdictOf = (frameTimes: number[]) => {
+    const check = new SpeedCheck();
+    return frameTimes.map((time) => check.add(time)).find(Boolean);
+  };
+
+  it('forgives single slow frames and pauses', () => {
+    const quick = Array.from({ length: 90 }, () => 16);
+    expect(verdictOf(quick.with(10, 200))).toBe('fine');
+    expect(verdictOf(quick.with(0, 60_000))).toBe('fine');
+  });
+
+  it('steps down on a computer that is slow or hardly draws at all', () => {
+    expect(verdictOf(Array.from({ length: 90 }, () => 40))).toBe('slow');
+    expect(verdictOf([4000, 4000, 4000, 4000])).toBeUndefined();
+    expect(verdictOf([4000, 4000, 4000, 4000, 4000])).toBe('slow');
   });
 });
 

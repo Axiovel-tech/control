@@ -1757,6 +1757,7 @@
     "noMarks": "No live references available. Use the grid or enter exact coordinates.",
     "noPlan": "Venue drawing",
     "north": "North (m)",
+    "notStored": "The 3D hall could not be stored in this browser. Free some disk space and import the venue again.",
     "one": "One match · Angle confirmed manually",
     "overlay": "Preview overlay",
     "pan": "Drag to pan · Scroll to zoom",

@@ -14,13 +14,28 @@ const store = localForage.createInstance({
 
 const keyOf = ({ revision }: Venue, path: string) => `${revision}/${path}`;
 
-/** Keeps the files of a hall in place of those of any other. */
+/** The browser did not keep the hall, mostly because its disk is full. */
+export class HallStorageError extends Error {
+  constructor(cause: unknown) {
+    super('The hall could not be stored', { cause });
+    this.name = 'HallStorageError';
+  }
+}
+
+/**
+ * Keeps the files of a hall in place of those of any other. Throws a
+ * {@link HallStorageError} when there is no room for them.
+ */
 export const saveHall = async (
   venue: Venue,
   files: Map<string, ArrayBuffer>
 ): Promise<void> => {
-  for (const [path, data] of files) {
-    await store.setItem(keyOf(venue, path), data);
+  try {
+    for (const [path, data] of files) {
+      await store.setItem(keyOf(venue, path), data);
+    }
+  } catch (error) {
+    throw new HallStorageError(error);
   }
 
   const kept = keyOf(venue, '');
