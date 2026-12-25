@@ -45,6 +45,10 @@ jest.mock('~/features/upload/UploadStatusLegend', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('~/components/avatar/SecondaryStatusLight', () => ({
+  __esModule: true,
+  default: ({ status }: { status: string }) => `light: ${status}`,
+}));
 // a dialog renders into a portal, which a static render leaves out
 jest.mock('@mui/material/Dialog', () => ({
   __esModule: true,
@@ -68,6 +72,7 @@ jest.mock('react-i18next', () => {
   };
 });
 
+import DroneAvatar from '~/components/uavs/DroneAvatar';
 import { CommonClockId } from '~/features/clocks/types';
 import { _setMapping } from '~/features/mission/slice';
 import {
@@ -318,5 +323,15 @@ describe('what the operator sees', () => {
     expect(markup).not.toContain('uploadFinishedSuccessfully');
     upload(store, ['2']);
     expect(render(store, panel)).toContain('uploadFinishedSuccessfully');
+  });
+
+  test('a drone is marked until its upload succeeds', () => {
+    const store = readyStore();
+    const tile = (id: string) => render(store, <DroneAvatar id={id} />);
+    upload(store, ['1', '2'], ['2']);
+    expect(tile('1')).not.toContain('light: ');
+    expect(tile('2')).toContain('light: warning');
+    upload(store, ['2']);
+    expect(tile('2')).not.toContain('light: ');
   });
 });
