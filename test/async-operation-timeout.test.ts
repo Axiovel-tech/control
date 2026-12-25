@@ -41,7 +41,7 @@ describe('timeout of an asynchronous operation', () => {
 
   beforeEach(async () => {
     jest.useFakeTimers();
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'warn').mockReturnValue(undefined);
 
     sent = [];
     statuses = [];
@@ -70,7 +70,7 @@ describe('timeout of an asynchronous operation', () => {
         }
       );
     await elapse(0);
-    receive({ type: 'OBJ-CMD', receipt: { '01': RECEIPT } }, sent[0]!.id);
+    receive({ type: 'OBJ-CMD', receipt: { '01': RECEIPT } }, sent[0].id);
     await elapse(0);
   });
 
@@ -85,7 +85,7 @@ describe('timeout of an asynchronous operation', () => {
 
     expect(outcome).toBe('failed');
     expect(sentTypes()).toEqual(['OBJ-CMD', 'ASYNC-CANCEL']);
-    expect(sent[1]!.body.ids).toEqual([RECEIPT]);
+    expect(sent[1].body.ids).toEqual([RECEIPT]);
   });
 
   test('an operation that waits for the user times out only after it is resumed', async () => {
@@ -93,7 +93,7 @@ describe('timeout of an asynchronous operation', () => {
     await elapse(10 * TIMEOUT);
     expect(outcome).toBe('pending');
 
-    void statuses[0]!.resume!(undefined).catch(() => {});
+    void statuses[0].resume!(undefined).catch(jest.fn());
     await elapse(TIMEOUT + 1);
     expect(outcome).toBe('failed');
     expect(sentTypes()).toEqual(['OBJ-CMD', 'ASYNC-RESUME', 'ASYNC-CANCEL']);
@@ -105,7 +105,7 @@ describe('timeout of an asynchronous operation', () => {
     await elapse(0);
     expect(outcome).toBe('finished');
 
-    void statuses[0]!.resume!(undefined).catch(() => {});
+    void statuses[0].resume!(undefined).catch(jest.fn());
     await elapse(TIMEOUT + 1);
     expect(sentTypes()).toEqual(['OBJ-CMD', 'ASYNC-RESUME']);
   });
