@@ -1703,11 +1703,12 @@
     "duplicate": "This point is already paired. Choose another spot.",
     "east": "East (m)",
     "edit": "Review alignment",
-    "empty": "Choose a venue plan (.json) to see the room on the map. Load anchor geometry separately in RTLS Survey.",
+    "empty": "Import a venue package (.axvenue) with a 3D hall, or a plan alone (.json). Load anchor geometry separately in RTLS Survey.",
     "fileError": {
       "corners": "The walls need at least 3 corners.",
       "duplicatePillar": "Two pillars are called {{where}}.",
-      "format": "This is not a venue plan file.",
+      "format": "This is not a venue file.",
+      "incomplete": "The venue package is damaged. Copy or download it again.",
       "missing": "Missing or wrong value: {{where}}",
       "north": "Cell north cannot be (0, 0).",
       "notJson": "The file is not JSON.",
@@ -1715,7 +1716,7 @@
       "shape": "Unknown pillar shape: {{where}}",
       "size": "A pillar's size must be above zero: {{where}}",
       "unreadable": "The file could not be read.",
-      "version": "This venue plan file has a version this Control cannot read."
+      "version": "This venue file has a version this Control cannot read."
     },
     "first": "Pick a spot on either side. Then pick the same spot on the other side.",
     "fitView": "Fit to view",

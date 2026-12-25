@@ -126,8 +126,8 @@ const persistConfig = {
     // is the server's
     createFilter('rtlsSurvey', ['sketches', 'committedSurveyId']),
 
-    // Keep only the drawing and explicitly applied matches.
-    createFilter('venuePlan', ['plan', 'alignment']),
+    // Keep what was loaded, applied and chosen by hand.
+    createFilter('venuePlan', ['plan', 'alignment', 'venue', 'stages']),
 
     // We do not wish to save 3D view tooltips, camera pose or the scene ID
     createBlacklistFilter('threeD', ['camera', 'tooltip', 'sceneId']),
