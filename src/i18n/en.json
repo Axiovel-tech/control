@@ -274,6 +274,7 @@
       "rotation": "Rotation",
       "zoom": "Zoom"
     },
+    "insecureAddress": "This address is not secure, so the browser blocks functions that Control needs. Loading .gdm shows, show music and firmware files and downloading flight logs will fail. Open Control over HTTPS, or as localhost on the computer that serves it.",
     "status": {
       "failed": "failed",
       "inProgress": "in progress",
