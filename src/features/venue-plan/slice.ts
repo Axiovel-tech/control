@@ -7,7 +7,12 @@ export type VenueMatch = ReferencePair & {
   check: boolean;
   /** Height of the cell's zero over the floor of the hall, if this tells it. */
   floor?: number;
+  /** The anchor that was matched, if it is one. */
+  slot?: number;
 };
+
+/** An anchor and its place in the venue file. */
+export type AnchorMatch = VenueMatch & { slot: number };
 
 export type Alignment = {
   survey: string;
@@ -38,8 +43,12 @@ const { actions, reducer } = createSlice({
     ) {
       return {
         ...payload,
-        // a new model of the same drawing leaves its place on the map alone
-        ...(alignment && isEqual(plan, payload.plan) ? { alignment } : {}),
+        // a new model of the same place leaves its place on the map alone
+        ...(alignment &&
+        isEqual(plan, payload.plan) &&
+        isEqual(venue?.anchors, payload.venue.anchors)
+          ? { alignment }
+          : {}),
         ...(stages && venue?.id === payload.venue.id ? { stages } : {}),
       };
     },

@@ -2,10 +2,12 @@ import { createSelector } from '@reduxjs/toolkit';
 
 import { getShowTitle } from '~/features/show/selectors';
 import type { RootState } from '~/store/reducers';
+import { createDeepResultSelector } from '~/utils/selectors';
 
-import { fitRegistration, residualOf } from './registration';
-import type { VenueMatch } from './slice';
-import type { Registration, VenuePlan } from './types';
+import { checkAnchors, meanFloor } from './anchor-check';
+import { fitRegistration } from './registration';
+import type { AnchorMatch, VenueMatch } from './slice';
+import type { VenuePlan } from './types';
 
 export const getVenuePlan = (state: RootState) => state.venuePlan.plan;
 export const getAlignment = (state: RootState) => state.venuePlan.alignment;
@@ -105,10 +107,10 @@ export const getVenuePlanReferenceCells = createSelector(
  * The surveyed anchors paired with their places in the venue, by slot. A slot
  * that two cells report is left out, since nothing says which one is meant.
  */
-export const getAnchorMatches = createSelector(
+export const getAnchorMatches = createDeepResultSelector(
   getVenue,
   getSurveyedAnchors,
-  (venue, surveyed): VenueMatch[] =>
+  (venue, surveyed): AnchorMatch[] =>
     (venue?.anchors?.places ?? []).flatMap(({ slot, plan, height }) => {
       const [anchor, ...others] = surveyed.filter(
         ({ index }) => index === slot
@@ -120,6 +122,7 @@ export const getAnchorMatches = createSelector(
       const { north, east, down } = anchor;
       return [
         {
+          slot,
           plan,
           cell: { north, east },
           check: false,
@@ -129,32 +132,11 @@ export const getAnchorMatches = createSelector(
     })
 );
 
-const floorOf = (matches: VenueMatch[]): number | undefined => {
-  const floors = matches.flatMap(({ floor }) => floor ?? []);
-  return floors.length === 0
-    ? undefined
-    : floors.reduce((sum, floor) => sum + floor, 0) / floors.length;
-};
+/** Whether the anchors stand in their places, if enough of them tell. */
+export const getAnchorCheck = createSelector(getAnchorMatches, checkAnchors);
 
 /** Height of the cell's zero over the floor of the hall, where it is known. */
 export const getCellFloor = createSelector(
   getAlignment,
-  (alignment) => alignment && floorOf(alignment.matches)
+  (alignment) => alignment && meanFloor(alignment.matches)
 );
-
-/**
- * How far the anchor that fits worst is from its place in the venue, heights
- * included, metres.
- */
-export const worstAnchorGap = (
-  registration: Registration,
-  matches: VenueMatch[]
-): number => {
-  const mean = floorOf(matches) ?? 0;
-  return Math.max(
-    0,
-    ...matches.map((match) =>
-      Math.hypot(residualOf(registration, match), (match.floor ?? mean) - mean)
-    )
-  );
-};

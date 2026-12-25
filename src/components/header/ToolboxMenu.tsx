@@ -1,3 +1,4 @@
+import Architecture from '@mui/icons-material/Architecture';
 import HelpOutline from '@mui/icons-material/HelpOutline';
 import Tune from '@mui/icons-material/Tune';
 import Divider from '@mui/material/Divider';
@@ -12,6 +13,7 @@ import { connect } from 'react-redux';
 import { showParameterUploadDialog } from '~/features/parameters/actions';
 import { JOB_TYPE as PARAMETER_UPLOAD_JOB_TYPE } from '~/features/parameters/constants';
 import { isDeveloperModeEnabled } from '~/features/session/selectors';
+import { openVenueSetup } from '~/features/session/slice';
 import { getRunningUploadJobType } from '~/features/upload/selectors';
 import type { RootState } from '~/store/reducers';
 
@@ -22,6 +24,7 @@ type ToolboxMenuPresentationProps = Readonly<{
   devMode: boolean;
   runningUploadJobType?: string;
   requestClose: () => void;
+  openVenueSetup: () => void;
   showParameterUploadDialog: () => void;
 }> &
   MenuProps;
@@ -29,6 +32,7 @@ type ToolboxMenuPresentationProps = Readonly<{
 const ToolboxMenuPresentation = ({
   devMode,
   runningUploadJobType,
+  openVenueSetup,
   showParameterUploadDialog,
   requestClose,
   ...rest
@@ -42,6 +46,15 @@ const ToolboxMenuPresentation = ({
 
   return (
     <Menu {...rest}>
+      <MenuItem
+        data-testid='toolbox-venue-setup'
+        onClick={createClickListener(openVenueSetup)}
+      >
+        <ListItemIcon>
+          <Architecture />
+        </ListItemIcon>
+        <ListItemText primary={t('venuePlan.setup')} />
+      </MenuItem>
       <MenuItem onClick={createClickListener(showParameterUploadDialog)}>
         <ListItemIcon>
           <Tune />
@@ -78,6 +91,7 @@ export default connect(
   }),
   // mapDispatchToProps
   {
+    openVenueSetup,
     showParameterUploadDialog,
   }
 )(ToolboxMenuPresentation);

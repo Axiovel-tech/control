@@ -3,16 +3,12 @@ import { describe, expect, it } from '@jest/globals';
 import { setRtlsAnchors } from '~/features/rtls/slice';
 import {
   fitMatches,
+  getAnchorCheck,
   getAnchorMatches,
   getCellFloor,
   getSurveyKey,
-  worstAnchorGap,
 } from '~/features/venue-plan/selectors';
-import {
-  applyAlignment,
-  loadVenue,
-  type VenueMatch,
-} from '~/features/venue-plan/slice';
+import { applyAlignment, loadVenue } from '~/features/venue-plan/slice';
 import type { VenueAnchors } from '~/features/venue-plan/types';
 
 import {
@@ -52,8 +48,8 @@ const storeWith = (places = placesOfBoxA()) => {
   return store;
 };
 
-const gapOf = (matches: VenueMatch[]) =>
-  worstAnchorGap(fitMatches(squareHall(), matches)!.registration, matches);
+const checkOf = (places?: VenueAnchors['places']) =>
+  getAnchorCheck(rootStateOf(storeWith(places)));
 
 describe('alignment with the anchors of the venue file', () => {
   it('finds the cell and its height from anchors that stand in their places', () => {
@@ -70,7 +66,7 @@ describe('alignment with the anchors of the venue file', () => {
       BOX_A_REGISTRATION.north[1],
       6
     );
-    expect(gapOf(matches)).toBeCloseTo(0, 6);
+    expect(checkOf()?.gap).toBeCloseTo(0, 6);
 
     expect(getCellFloor(rootStateOf(store))).toBeUndefined();
     store.dispatch(
@@ -79,21 +75,49 @@ describe('alignment with the anchors of the venue file', () => {
     expect(getCellFloor(rootStateOf(store))).toBeCloseTo(FLOOR, 6);
   });
 
-  it('shows an anchor that was moved, and two on one tripod that were swapped', () => {
-    const moved = placesOfBoxA();
-    moved[3].plan = [moved[3].plan[0], moved[3].plan[1] + 1];
-    expect(
-      gapOf(getAnchorMatches(rootStateOf(storeWith(moved))))
-    ).toBeGreaterThan(0.3);
+  it('names the tripod that was moved, and by how much', () => {
+    const moved: VenueAnchors['places'] = placesOfBoxA().map((place) => ({
+      ...place,
+      plan:
+        place.slot % 4 === 3
+          ? [place.plan[0], place.plan[1] + 0.3]
+          : place.plan,
+    }));
+    const check = checkOf(moved);
 
+    expect(check?.slots).toEqual([3, 7]);
+    expect(check?.gap).toBeCloseTo(0.3, 3);
+  });
+
+  it('names none when two tripods were swapped', () => {
+    const swapped: VenueAnchors['places'] = placesOfBoxA().map((place) => ({
+      ...place,
+      plan: BOX_A[[3, 1, 2, 0][place.slot % 4]],
+    }));
+    const check = checkOf(swapped);
+
+    expect(check?.slots).toBeUndefined();
+    expect(check?.gap).toBeGreaterThan(1);
+  });
+
+  it('names the tripod whose two anchors were swapped', () => {
     const swapped = placesOfBoxA();
     [swapped[0].height, swapped[4].height] = [
       swapped[4].height,
       swapped[0].height,
     ];
+    const check = checkOf(swapped);
+
+    expect(check?.slots).toEqual([0, 4]);
+    expect(check?.gap).toBeGreaterThan(5);
+  });
+
+  it('does not judge two tripods, which cannot show a move', () => {
+    const two = placesOfBoxA().filter(({ slot }) => slot % 4 < 2);
+    expect(checkOf(two)).toBeUndefined();
     expect(
-      gapOf(getAnchorMatches(rootStateOf(storeWith(swapped))))
-    ).toBeGreaterThan(5);
+      checkOf(placesOfBoxA().filter(({ slot }) => slot < 3))
+    ).toBeDefined();
   });
 
   it('uses only anchors that are surveyed and whose slot is not used twice', () => {

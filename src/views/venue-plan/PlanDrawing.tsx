@@ -13,9 +13,11 @@ import type {
   CellPoint,
   PlanPoint,
   Registration,
+  VenueAnchors,
   VenuePlan,
 } from '~/features/venue-plan/types';
 
+import AnchorSpots from './AnchorSpots';
 import { toM } from './format';
 
 export type MapMark = CellPoint & { label: string; drone?: boolean };
@@ -25,9 +27,11 @@ type Props = {
   map?: boolean;
   overlay?: Registration;
   marks?: MapMark[];
+  /** Where the anchors stand on the plan, by the venue file. */
+  places?: VenueAnchors['places'];
   matches?: VenueMatch[];
   pending?: Point;
-  onPick?: (point: Point) => void;
+  onPick: (point: Point) => void;
 };
 
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -51,6 +55,7 @@ const PlanDrawing = ({
   map = false,
   overlay,
   marks = [],
+  places = [],
   matches = [],
   pending,
   onPick,
@@ -111,6 +116,7 @@ const PlanDrawing = ({
           [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2],
         ]),
         ...plan.lines.flatMap((l) => l.points),
+        ...places.map((place) => place.plan),
       ].map(draw);
   // Share the caption when a mast's two measured positions almost coincide.
   // Keep the original dots and snap targets so zooming resolves both anchors.
@@ -158,6 +164,9 @@ const PlanDrawing = ({
   const shown = map
     ? matches.map((m) => xy(m.cell))
     : matches.map((m) => draw(m.plan));
+  const matchedAnchors = matches.flatMap(({ slot }, i) =>
+    slot === undefined ? [] : [{ slot, at: shown[i] }]
+  );
   const dot = (at: Point, label: string, fill: string) => (
     <g transform={`translate(${at.join(' ')})`}>
       <circle r={12 * u} fill={fill} stroke='white' strokeWidth={1.6 * u} />
@@ -179,9 +188,7 @@ const PlanDrawing = ({
     (map ? xy({ north: pending[0], east: pending[1] }) : draw(pending));
   return (
     <Box
-      className={onPick ? undefined : 'venue-preview'}
       sx={{
-        ...(!onPick && { flex: '1 1 270px', minHeight: 105, maxHeight: 460 }),
         position: 'relative',
         overflow: 'hidden',
         borderRadius: 1,
@@ -195,15 +202,12 @@ const PlanDrawing = ({
         style={{
           display: 'block',
           width: '100%',
-          height: onPick
-            ? 'clamp(220px, min(49vh, 100vh - 425px), 590px)'
-            : '100%',
-          cursor: onPick ? 'crosshair' : 'default',
-          touchAction: onPick ? 'none' : 'auto',
+          height: 'max(220px, 100dvh - 420px)',
+          cursor: 'crosshair',
+          touchAction: 'none',
           userSelect: 'none',
         }}
         onWheel={(e) => {
-          if (!onPick) return;
           const matrix = e.currentTarget.getScreenCTM();
           if (matrix) {
             const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
@@ -213,7 +217,7 @@ const PlanDrawing = ({
           }
         }}
         onPointerDown={(e) => {
-          if (onPick && e.button === 0) {
+          if (e.button === 0) {
             e.currentTarget.setPointerCapture(e.pointerId);
             drag.current = {
               start: [e.clientX, e.clientY],
@@ -223,7 +227,6 @@ const PlanDrawing = ({
           }
         }}
         onPointerMove={(e) => {
-          if (!onPick) return;
           const d = drag.current;
           if (d && (d.moved || distance(d.start, [e.clientX, e.clientY]) > 4)) {
             d.moved = true;
@@ -243,7 +246,7 @@ const PlanDrawing = ({
         onPointerUp={(e) => {
           if (drag.current && !drag.current.moved) {
             const hit = locate(e);
-            if (hit) onPick?.(hit.point);
+            if (hit) onPick(hit.point);
           }
           drag.current = undefined;
           setCursor(undefined);
@@ -374,9 +377,27 @@ const PlanDrawing = ({
                 strokeWidth={2 * u}
               />
             )}
-            {dot(at, String(i + 1), matches[i].check ? '#aa5c06' : '#2267d4')}
+            {matches[i].slot === undefined &&
+              dot(at, String(i + 1), matches[i].check ? '#aa5c06' : '#2267d4')}
           </g>
         ))}
+        {places.length > 0 && matchedAnchors.length === 0 && (
+          <AnchorSpots
+            isNamed
+            anchors={places.map(({ slot, plan: at }) => ({
+              slot,
+              at: draw(at),
+            }))}
+            isMatched={false}
+            unit={u}
+          />
+        )}
+        <AnchorSpots
+          isMatched
+          anchors={matchedAnchors}
+          isNamed={!map}
+          unit={u}
+        />
         {pendingAt && dot(pendingAt, '…', '#566c87')}
         {cursor && (
           <circle
@@ -389,67 +410,63 @@ const PlanDrawing = ({
           />
         )}
       </svg>
-      {onPick && (
-        <>
-          <Box
-            sx={{
-              position: 'absolute',
-              top: 8,
-              right: 8,
-              display: 'flex',
-              bgcolor: 'background.paper',
-              borderRadius: 1,
-            }}
-          >
-            <IconButton
-              size='small'
-              aria-label={t('venuePlan.zoomIn')}
-              onClick={() => zoom(0.65)}
-            >
-              <Add fontSize='small' />
-            </IconButton>
-            <IconButton
-              size='small'
-              aria-label={t('venuePlan.zoomOut')}
-              onClick={() => zoom(1.5)}
-            >
-              <Remove fontSize='small' />
-            </IconButton>
-            <IconButton
-              size='small'
-              aria-label={t('venuePlan.fitView')}
-              onClick={() => setCamera(undefined)}
-            >
-              <FitScreen fontSize='small' />
-            </IconButton>
-          </Box>
-          <Box
-            sx={{
-              position: 'absolute',
-              bottom: 6,
-              left: 8,
-              fontSize: 12,
-              bgcolor: map ? colors.map : colors.plan,
-              color: ink,
-              px: 0.6,
-              pointerEvents: 'none',
-              fontVariantNumeric: 'tabular-nums',
-            }}
-          >
-            {cursor?.label && (
-              <strong style={{ marginRight: 8 }}>{cursor.label}</strong>
-            )}
-            {cursor
-              ? t(map ? 'venuePlan.ne' : 'venuePlan.xy', {
-                  a: toM(cursor.point[0]),
-                  b: toM(cursor.point[1]),
-                })
-              : map
-                ? t('venuePlan.grid', { step })
-                : t('venuePlan.pan')}
-          </Box>
-        </>
-      )}
+      <Box
+        sx={{
+          position: 'absolute',
+          top: 8,
+          right: 8,
+          display: 'flex',
+          bgcolor: 'background.paper',
+          borderRadius: 1,
+        }}
+      >
+        <IconButton
+          size='small'
+          aria-label={t('venuePlan.zoomIn')}
+          onClick={() => zoom(0.65)}
+        >
+          <Add fontSize='small' />
+        </IconButton>
+        <IconButton
+          size='small'
+          aria-label={t('venuePlan.zoomOut')}
+          onClick={() => zoom(1.5)}
+        >
+          <Remove fontSize='small' />
+        </IconButton>
+        <IconButton
+          size='small'
+          aria-label={t('venuePlan.fitView')}
+          onClick={() => setCamera(undefined)}
+        >
+          <FitScreen fontSize='small' />
+        </IconButton>
+      </Box>
+      <Box
+        sx={{
+          position: 'absolute',
+          bottom: 6,
+          left: 8,
+          fontSize: 12,
+          bgcolor: map ? colors.map : colors.plan,
+          color: ink,
+          px: 0.6,
+          pointerEvents: 'none',
+          fontVariantNumeric: 'tabular-nums',
+        }}
+      >
+        {cursor?.label && (
+          <strong style={{ marginRight: 8 }}>{cursor.label}</strong>
+        )}
+        {cursor
+          ? t(map ? 'venuePlan.ne' : 'venuePlan.xy', {
+              a: toM(cursor.point[0]),
+              b: toM(cursor.point[1]),
+            })
+          : map
+            ? t('venuePlan.grid', { step })
+            : t('venuePlan.pan')}
+      </Box>
     </Box>
   );
 };

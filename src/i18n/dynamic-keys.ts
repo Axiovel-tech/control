@@ -370,6 +370,7 @@
  * t("rtlsHealth.tags.unknown")
  *
  * Venue plan (keys assembled by views/venue-plan/)
+ * t("venuePlan.fileError.anchors")
  * t("venuePlan.fileError.notJson")
  * t("venuePlan.fileError.format")
  * t("venuePlan.fileError.version")

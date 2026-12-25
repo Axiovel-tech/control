@@ -126,7 +126,7 @@ describe('venue packages', () => {
     });
     expect(
       await problemWith(await withAnchors({ ...profile, anchors: [] }))
-    ).toEqual(['missing', 'anchors.json']);
+    ).toEqual(['anchors', 'anchors.json']);
   });
 
   it('says what is wrong with a file', async () => {

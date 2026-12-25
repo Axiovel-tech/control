@@ -133,9 +133,9 @@ const ANCHORS_FILE = 'anchors.json';
 
 /** In a venue package, a survey profile's plan is that of the venue. */
 const parseAnchors = (text: string): VenueAnchors => {
-  const { profile } = parseSurveyProfile(parseJson(text));
+  const { profile, error } = parseSurveyProfile(parseJson(text));
   if (profile === undefined) {
-    throw new VenuePlanFileError('missing', ANCHORS_FILE);
+    throw new VenuePlanFileError('anchors', ANCHORS_FILE, error);
   }
 
   return {
@@ -193,10 +193,16 @@ export const parseVenuePackage = async (
       !zip.files[name].dir &&
       (name === model || textures.some((size) => name.startsWith(`${size}/`)))
   );
-  const files = new Map<string, ArrayBuffer>();
-  for (const name of names) {
-    files.set(name, await zip.files[name].async('arraybuffer'));
-  }
+  const files = new Map(
+    await Promise.all(
+      names.map(
+        async (name): Promise<[string, ArrayBuffer]> => [
+          name,
+          await zip.files[name].async('arraybuffer'),
+        ]
+      )
+    )
+  );
 
   return { venue, plan, files };
 };

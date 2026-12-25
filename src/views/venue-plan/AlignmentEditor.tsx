@@ -3,13 +3,10 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
-import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,18 +17,27 @@ import { residualOf } from '~/features/venue-plan/registration';
 import {
   fitMatches,
   getAlignment,
+  getAnchorCheck,
+  getAnchorMatches,
+  getNeedsReview,
   getSurveyedAnchors,
   getSurveyKey,
-  worstAnchorGap,
+  getVenue,
 } from '~/features/venue-plan/selectors';
-import { applyAlignment, type VenueMatch } from '~/features/venue-plan/slice';
+import {
+  applyAlignment,
+  clearAlignment,
+  type VenueMatch,
+} from '~/features/venue-plan/slice';
 import type { PlanPoint, VenuePlan } from '~/features/venue-plan/types';
 import { isGPSPositionValid } from '~/model/geography';
 import { UAVAge } from '~/model/uav';
 import type { RootState } from '~/store/reducers';
 import { createDeepResultSelector } from '~/utils/selectors';
 
-import { parseDecimal, toCm, toM } from './format';
+import AnchorNotice, { MOVED } from './AnchorNotice';
+import Coordinates from './Coordinates';
+import { toCm, toM } from './format';
 import PlanDrawing, { type MapMark } from './PlanDrawing';
 
 const getMarks = createDeepResultSelector(
@@ -65,77 +71,38 @@ const getMarks = createDeepResultSelector(
 
 type Side = 'plan' | 'map';
 type Pending = { side: Side; point: PlanPoint };
-const Coordinates = ({
-  map,
-  onPick,
-}: {
-  map: boolean;
-  onPick: (point: PlanPoint) => void;
-}) => {
-  const { t } = useTranslation();
-  const [values, setValues] = useState(['', '']);
-  const [a, b] = values.map(parseDecimal);
-  const labels = map
-    ? [t('venuePlan.north'), t('venuePlan.east')]
-    : [t('venuePlan.x'), t('venuePlan.y')];
-  return (
-    <Stack direction='row' spacing={1} alignItems='center' sx={{ mt: 1 }}>
-      {labels.map((label, i) => (
-        <TextField
-          key={label}
-          size='small'
-          label={label}
-          value={values[i]}
-          slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-          onChange={(event) =>
-            setValues(values.map((v, j) => (j === i ? event.target.value : v)))
-          }
-        />
-      ))}
-      <Button
-        disabled={a === undefined || b === undefined}
-        onClick={() => {
-          if (a !== undefined && b !== undefined) {
-            onPick([a, b]);
-            setValues(['', '']);
-          }
-        }}
-      >
-        {t('venuePlan.use')}
-      </Button>
-    </Stack>
-  );
+
+type Props = {
+  plan: VenuePlan;
+  onClose: () => void;
+  /** Called with every change, so that a new survey does not discard it. */
+  onEdit: () => void;
+  onRestart: () => void;
 };
 
-/** An anchor farther than this from its place was moved, metres. */
-const MOVED = 0.2;
-
-/** Says where the matches with the anchors come from, and whether they fit. */
-const AnchorNotice = ({ name, gap }: { name: string; gap: number }) => {
-  const { t } = useTranslation();
-  return gap > MOVED ? (
-    <Alert severity='warning' data-testid='venue-anchors-moved'>
-      {t('venuePlan.anchorsMoved', { name, gap: toCm(gap) })}
-    </Alert>
-  ) : (
-    <Alert severity='info'>{t('venuePlan.anchorsMatched', { name })}</Alert>
-  );
-};
-
-/** Matches to start from, and what they were made of. */
-export type AnchorStart = { name: string; matches: VenueMatch[] };
-
-type Props = { plan: VenuePlan; start?: AnchorStart; onClose: () => void };
-const AlignmentDialog = ({ plan, start, onClose }: Props) => {
+/**
+ * Matches spots of the drawing with spots of the map. Starts from the applied
+ * matches, or from the anchors when they stand where the venue file has them.
+ */
+const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const saved = useSelector(getAlignment);
+  const isStale = useSelector(getNeedsReview);
   const survey = useSelector(getSurveyKey);
   const marks = useSelector(getMarks);
+  const anchors = useSelector(getVenue)?.anchors;
+  const anchorMatches = useSelector(getAnchorMatches);
+  const hasFrame = useSelector(getCellFrameOnMap) !== undefined;
+  const check = useSelector(getAnchorCheck);
   const [openedOn] = useState(survey);
-  const [matches, setMatches] = useState<VenueMatch[]>(
-    start?.matches ?? (saved?.survey === survey ? saved.matches : [])
-  );
+  const [matches, setMatches] = useState<VenueMatch[]>(() => {
+    if (saved?.survey === survey) {
+      return saved.matches;
+    }
+
+    return check && check.gap <= MOVED ? anchorMatches : [];
+  });
   const [pending, setPending] = useState<Pending>();
   const [checking, setChecking] = useState(false);
   const [overlay, setOverlay] = useState(true);
@@ -152,6 +119,7 @@ const AlignmentDialog = ({ plan, start, onClose }: Props) => {
     setConfirmed(false);
   };
   const pick = (side: Side, point: PlanPoint) => {
+    onEdit();
     setError('');
     if (
       matches.some((m) => {
@@ -178,6 +146,7 @@ const AlignmentDialog = ({ plan, start, onClose }: Props) => {
     resetPending();
   };
   const remove = (index: number) => {
+    onEdit();
     const next = matches.filter((_, i) => i !== index);
     setMatches(next.some((m) => !m.check) ? next : []);
     resetPending();
@@ -194,27 +163,7 @@ const AlignmentDialog = ({ plan, start, onClose }: Props) => {
           ? t('venuePlan.second')
           : t('venuePlan.more');
   return (
-    <Dialog
-      open
-      fullWidth
-      maxWidth='lg'
-      slotProps={{
-        paper: { sx: { height: 'min(900px, calc(100dvh - 64px))' } },
-      }}
-      onClose={onClose}
-      aria-labelledby='venue-align-title'
-    >
-      <DialogTitle id='venue-align-title' sx={{ pb: 1 }}>
-        {t('venuePlan.align')}
-        <Typography
-          component='span'
-          variant='body2'
-          color='text.secondary'
-          sx={{ ml: 2 }}
-        >
-          {plan.name}
-        </Typography>
-      </DialogTitle>
+    <>
       <DialogContent>
         <Stack spacing={1}>
           <Stack
@@ -234,12 +183,27 @@ const AlignmentDialog = ({ plan, start, onClose }: Props) => {
             </Button>
           </Stack>
           {changed && (
-            <Alert severity='warning'>{t('venuePlan.changed')}</Alert>
+            <Alert
+              severity='warning'
+              action={
+                <Button color='inherit' size='small' onClick={onRestart}>
+                  {t('venuePlan.reset')}
+                </Button>
+              }
+            >
+              {t('venuePlan.changed')}
+            </Alert>
           )}
-          {start && fit && matches === start.matches && (
+          {isStale && !changed && (
+            <Alert severity='warning'>{t('venuePlan.stale')}</Alert>
+          )}
+          {marks.length > 0 && !hasFrame && (
+            <Alert severity='info'>{t('venuePlan.noFrame')}</Alert>
+          )}
+          {anchors && (
             <AnchorNotice
-              name={start.name}
-              gap={worstAnchorGap(fit.registration, matches)}
+              anchors={anchors}
+              isUsed={matches === anchorMatches}
             />
           )}
           {error && <Alert severity='warning'>{error}</Alert>}
@@ -296,6 +260,7 @@ const AlignmentDialog = ({ plan, start, onClose }: Props) => {
                       plan={plan}
                       map={map}
                       marks={map ? marks : undefined}
+                      places={map ? undefined : anchors?.places}
                       overlay={overlay ? fit?.registration : undefined}
                       matches={matches}
                       pending={
@@ -307,6 +272,7 @@ const AlignmentDialog = ({ plan, start, onClose }: Props) => {
                   {precise && (
                     <Coordinates
                       map={map}
+                      onEdit={onEdit}
                       onPick={(point) => pick(side, point)}
                     />
                   )}
@@ -328,13 +294,41 @@ const AlignmentDialog = ({ plan, start, onClose }: Props) => {
               size='small'
               disabled={!pending && !matches.length}
               onClick={() => {
+                onEdit();
                 setMatches([]);
                 resetPending();
               }}
             >
               {t('venuePlan.reset')}
             </Button>
+            {saved && (
+              <Button
+                size='small'
+                color='inherit'
+                data-testid='venue-clear'
+                onClick={() => {
+                  dispatch(clearAlignment());
+                  onRestart();
+                }}
+              >
+                {t('venuePlan.clear')}
+              </Button>
+            )}
             <Box sx={{ flex: 1 }} />
+            {anchors && (
+              <Button
+                variant='outlined'
+                size='small'
+                data-testid='venue-align-anchors'
+                disabled={!check || matches === anchorMatches}
+                onClick={() => {
+                  setMatches(anchorMatches);
+                  resetPending();
+                }}
+              >
+                {t('venuePlan.alignAnchors')}
+              </Button>
+            )}
             <Button
               variant={checking ? 'contained' : 'outlined'}
               size='small'
@@ -365,6 +359,14 @@ const AlignmentDialog = ({ plan, start, onClose }: Props) => {
             />
           )}
           <Stack direction='row' gap={0.75} flexWrap='wrap' alignItems='center'>
+            {fit && count > 1 && (
+              <Typography variant='subtitle2' data-testid='venue-fit'>
+                {t('venuePlan.summary', {
+                  count,
+                  gap: toCm(Math.max(...fit.residuals)),
+                })}
+              </Typography>
+            )}
             {matches.map((m, i) => (
               <Chip
                 key={i}
@@ -372,9 +374,13 @@ const AlignmentDialog = ({ plan, start, onClose }: Props) => {
                 variant='outlined'
                 color={m.check ? 'warning' : 'default'}
                 label={t(
-                  m.check ? 'venuePlan.checkGap' : 'venuePlan.matchGap',
+                  m.slot === undefined
+                    ? m.check
+                      ? 'venuePlan.checkGap'
+                      : 'venuePlan.matchGap'
+                    : 'venuePlan.anchorGap',
                   {
-                    number: i + 1,
+                    number: m.slot ?? i + 1,
                     gap: fit ? toCm(residualOf(fit.registration, m)) : '—',
                   }
                 )}
@@ -422,7 +428,7 @@ const AlignmentDialog = ({ plan, start, onClose }: Props) => {
           {t('venuePlan.apply')}
         </Button>
       </DialogActions>
-    </Dialog>
+    </>
   );
 };
-export default AlignmentDialog;
+export default AlignmentEditor;
