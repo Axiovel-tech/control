@@ -29,12 +29,7 @@ jest.mock('~/error-handling', () => ({
   handleError: jest.fn(),
 }));
 
-import {
-  combineReducers,
-  configureStore,
-  type Dispatch,
-} from '@reduxjs/toolkit';
-import createSagaMiddleware from 'redux-saga';
+import { type Dispatch } from '@reduxjs/toolkit';
 
 import { adjustMissionMapping } from '~/features/mission/actions/ts-actions';
 import { _setMapping } from '~/features/mission/slice';
