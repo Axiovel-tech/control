@@ -224,6 +224,14 @@ export const supportsVirtualDrones =
 export const supportsStudioInterop = makeSupportsFeatureSelector('studio');
 
 /**
+ * Returns whether the server takes a common height reference with a pad
+ * offset and checks it on the drones; undefined until it told us.
+ */
+export const supportsShowHeightReference: AppSelector<boolean | undefined> = (
+  state
+) => getCurrentServerFeatures(state)['show_height_reference'];
+
+/**
  * Returns whether the server time is being adjusted at the moment.
  */
 export const isAdjustingServerTime: AppSelector<boolean | undefined> = (

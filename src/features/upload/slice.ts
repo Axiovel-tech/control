@@ -22,6 +22,12 @@ import {
 } from '~/features/safety/slice';
 import { SHOW_UPLOAD_JOB } from '~/features/show/constants';
 import { _clearLoadedShow } from '~/features/show/slice';
+import {
+  showHeightBecameStale,
+  showHeightDeclined,
+  showHeightDronesChecked,
+  showHeightSet,
+} from '~/features/show-height/slice';
 import type { Identifier } from '~/utils/collections';
 import { noPayload } from '~/utils/redux';
 
@@ -160,6 +166,9 @@ const historyCleaningActionMatchersByJobType = {
     clearGeofencePolygonId.type,
     setGeofenceAction.type,
     setGeofencePolygonId.type,
+    showHeightBecameStale.type,
+    showHeightDeclined.type,
+    showHeightSet.type,
     updateGeofenceSettings.type,
     updateSafetySettings.type,
   ]),
@@ -167,6 +176,32 @@ const historyCleaningActionMatchersByJobType = {
     removeParameterFromManifest.type,
     updateParametersInManifest.type,
   ]),
+};
+
+/** Marks the show upload results of the given UAVs as outdated. */
+const outdateShowUploads = (
+  state: UploadSliceState,
+  uavIds: Identifier[]
+): void => {
+  if (state.history[SHOW_UPLOAD_JOB.type] === undefined) {
+    // No history, nothing to do. We must avoid creating a new history
+    // item, because that would affect the result of the
+    // `makeUploadStatusSelectorForMissionMappingByJobType()`
+    // factory!!
+    return;
+  }
+
+  pushItemToHistory(state.history, SHOW_UPLOAD_JOB.type, {
+    result: 'success',
+    perUavErrors: {},
+    perUavStatuses: uavIds.reduce(
+      (res, id) => {
+        res[id] = 'outdated';
+        return res;
+      },
+      {} as Record<string, MaybeOutdateUAVStatus>
+    ),
+  });
 };
 
 const { actions, reducer } = createSlice({
@@ -441,14 +476,6 @@ const { actions, reducer } = createSlice({
 
   extraReducers(builder) {
     builder.addCase(notifyUAVsInMissionMappingChanged, (state, action) => {
-      if (state.history[SHOW_UPLOAD_JOB.type] === undefined) {
-        // No history, nothing to do. We must avoid creating a new history
-        // item, because that would affect the result of the
-        // `makeUploadStatusSelectorForMissionMappingByJobType()`
-        // factory!!
-        return;
-      }
-
       const uavIds = action.payload;
 
       if (uavIds === undefined) {
@@ -456,17 +483,13 @@ const { actions, reducer } = createSlice({
         return;
       }
 
-      pushItemToHistory(state.history, SHOW_UPLOAD_JOB.type, {
-        result: 'success',
-        perUavErrors: {},
-        perUavStatuses: uavIds.reduce(
-          (res, id) => {
-            res[id] = 'outdated';
-            return res;
-          },
-          {} as Record<string, MaybeOutdateUAVStatus>
-        ),
-      });
+      outdateShowUploads(state, uavIds);
+    });
+
+    builder.addCase(showHeightDronesChecked, (state, { payload }) => {
+      if (payload.changed.length > 0) {
+        outdateShowUploads(state, payload.changed);
+      }
     });
 
     builder.addMatcher(

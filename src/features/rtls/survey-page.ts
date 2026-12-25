@@ -21,11 +21,18 @@ import {
   sketchProblemKey,
   surveyTarget,
 } from './survey-frame';
-import { type RtlsSurvey, type RtlsSurveyPhase } from './survey-messages';
 import {
+  type RtlsSurvey,
+  type RtlsSurveyMacDevice,
+  type RtlsSurveyPhase,
+} from './survey-messages';
+import {
+  type PlannedInitiators,
+  plannedInitiators,
   refitSkipPairs,
   type RtlsSurveyProfile,
   skipPairsOf,
+  timeReferenceOf,
   withProfileDefaults,
   withSkipPairs,
 } from './survey-profile';
@@ -50,6 +57,22 @@ const HOLDING_PHASES: readonly RtlsSurveyPhase[] = [
   'ready',
   'committing',
 ];
+
+/** The initiators the anchors of a survey store, when all say the same. */
+export type StoredInitiators = RtlsSurveyMacDevice[] | 'unknown' | 'differ';
+
+const storedInitiators = (
+  measured: readonly RtlsSurveyAnchor[]
+): StoredInitiators => {
+  const [first, ...others] = measured.map(({ initiators }) => initiators);
+  if (first === undefined || others.includes(undefined)) {
+    return 'unknown';
+  }
+  const key = JSON.stringify(first);
+  return others.every((list) => JSON.stringify(list) === key)
+    ? first
+    : 'differ';
+};
 
 export type RtlsSurveyPage = {
   /** The online anchors of the cell, in slot order. */
@@ -90,6 +113,17 @@ export type RtlsSurveyPage = {
   measured: RtlsSurveyAnchor[];
   /** Those of them that are offline now. */
   offline: string[];
+  /** The first initiator of the measured anchors, whatever a commit writes. */
+  timeReference?: string;
+  /**
+   * What the profile plans as the others; `undefined` when it plans none, and
+   * while Retry repeats a commit that writes a list already.
+   */
+  initiators?: PlannedInitiators;
+  /** The others the measured anchors store now. */
+  currentInitiators: StoredInitiators;
+  /** The operator wants Commit to write the planned initiators. */
+  changeInitiators: boolean;
   /** The warnings now shown are acknowledged. */
   acknowledged: boolean;
   controls: RtlsSurveyControls;
@@ -258,6 +292,16 @@ export function surveyPage(
           surveyTarget(sketch, measured),
           refitSkipPairs(profile, fitBasis, measured)
         );
+  const repeatsInitiators =
+    survey?.commit?.initiators !== undefined &&
+    anchorsLeftBehind(survey).length > 0;
+  const initiators = repeatsInitiators
+    ? undefined
+    : plannedInitiators(profile, measured);
+  const changeInitiators =
+    initiators !== undefined &&
+    !initiators.tooMany &&
+    slice.changeInitiators === true;
   const acknowledged =
     slice.acknowledged !== undefined &&
     slice.acknowledged === warningsSignature(survey);
@@ -285,6 +329,10 @@ export function surveyPage(
     heldElsewhere,
     measured,
     offline,
+    timeReference: timeReferenceOf(measured),
+    initiators,
+    currentInitiators: storedInitiators(measured),
+    changeInitiators,
     acknowledged,
     controls: surveyControls({
       survey: held,
@@ -300,6 +348,8 @@ export function surveyPage(
       elsewhere: heldElsewhere,
       groupOffline: offline.length > 0,
       fitStale: sketchChanged,
+      initiatorMissing:
+        changeInitiators && (initiators?.missingSlots.length ?? 0) > 0,
     }),
     startTarget: withSkipPairs(
       surveyTarget(sketch, group),

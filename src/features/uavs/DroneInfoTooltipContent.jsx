@@ -8,11 +8,16 @@ import { StatusPill } from '@skybrush/mui-components';
 import { BatteryFormatter } from '~/components/battery';
 import BatteryIndicator from '~/components/BatteryIndicator';
 import { getBatteryFormatter } from '~/features/settings/selectors';
+import { getFloorAmslOfShow } from '~/features/show-height/held';
 import { UAVAge } from '~/model/uav';
 import { formatCoordinateArray, formatNumberSafely } from '~/utils/formatting';
 import FlightModeStatusPill from '~/views/uavs/FlightModeStatusPill';
 
-import { createSingleUAVStatusSummarySelector, getUAVById } from './selectors';
+import {
+  createSingleUAVStatusSummarySelector,
+  getDisplayedHeightByUavId,
+  getUAVById,
+} from './selectors';
 
 const localCoordinateFormatter = formatCoordinateArray;
 
@@ -74,10 +79,11 @@ const DroneInfoTooltipContent = ({
   batteryStatus,
   details,
   heading,
+  height,
+  isHeightAboveFloor,
   label,
   localPosition,
   mode,
-  position,
   text,
   textSemantics,
 }) => {
@@ -113,8 +119,11 @@ const DroneInfoTooltipContent = ({
           localCoordinateFormatter(localPosition)
         ) : (
           <div className={classes.altitudeLabel}>
-            {formatNumberSafely(position?.ahl, 1, ' m', naText)}
-            <span className='muted'>{'\u00A0'}AHL</span>
+            {formatNumberSafely(height, 1, ' m', naText)}
+            <span className='muted'>
+              {'\u00A0'}
+              {isHeightAboveFloor ? 'above floor' : 'AHL'}
+            </span>
           </div>
         )}
       </div>
@@ -133,12 +142,11 @@ DroneInfoTooltipContent.propTypes = {
   }),
   details: PropTypes.string,
   heading: PropTypes.number,
+  height: PropTypes.number,
+  isHeightAboveFloor: PropTypes.bool,
   label: PropTypes.string,
   localPosition: PropTypes.arrayOf(PropTypes.number),
   mode: PropTypes.string,
-  position: PropTypes.shape({
-    ahl: PropTypes.number,
-  }),
   text: PropTypes.string,
   textSemantics: PropTypes.string,
 };
@@ -153,11 +161,12 @@ export default connect(
       return {
         batteryFormatter: getBatteryFormatter(state),
         heading: uav?.heading,
+        height: getDisplayedHeightByUavId(state, uavId),
+        isHeightAboveFloor: getFloorAmslOfShow(state) !== undefined,
         label: uavId,
         localPosition: uav?.localPosition,
         missing: !uav,
         mode: uav?.mode,
-        position: uav?.position,
         ...statusSummarySelector(state, ownProps.id),
       };
     };

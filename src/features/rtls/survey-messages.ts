@@ -95,12 +95,25 @@ export type RtlsSurveyGate = {
   warnings: RtlsSurveyGateEntry[];
 };
 
+/** An anchor by its UWB MAC, and its device when one is known. */
+export type RtlsSurveyMacDevice = { mac?: number; device?: string };
+
 export type RtlsSurveyCommit = {
   surveyId?: number;
   /** Per anchor: `written` is `changed` or `failed`. */
   results: Record<string, { written: string; detail?: string }>;
   /** The anchors that already report the new survey ID. */
   running: string[];
+  /**
+   * The initiators the commit writes beside the time reference, in round
+   * order; absent when it leaves them as they are.
+   */
+  initiators?: string[];
+  /**
+   * Anchors of the time reference's table that were not in the survey: they
+   * keep their own initiators.
+   */
+  leftOut: RtlsSurveyMacDevice[];
 };
 
 /** The survey state object. */
@@ -287,6 +300,16 @@ const mapCommit = (value: unknown): RtlsSurveyCommit | undefined => {
     surveyId: toNumber(value.surveyId),
     results,
     running: toIds(value.running),
+    ...(Array.isArray(value.initiators)
+      ? { initiators: toIds(value.initiators) }
+      : {}),
+    leftOut: Array.isArray(value.leftOut)
+      ? value.leftOut.flatMap((raw) =>
+          isRecord(raw)
+            ? [{ mac: toNumber(raw.mac), device: toId(raw.device) }]
+            : []
+        )
+      : [],
   };
 };
 

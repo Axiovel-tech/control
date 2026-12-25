@@ -49,6 +49,8 @@ export type StoredUAV = {
   localVelocity?: VelocityXYZ;
   mode?: string;
   position?: GPSPosition;
+  /** When the server received the position; undefined from an older server. */
+  positionUpdatedAt?: number;
   velocity?: VelocityNED;
   rssi: number[];
 };

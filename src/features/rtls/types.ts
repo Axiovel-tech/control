@@ -390,10 +390,20 @@ export type RtlsAnchor = {
     east?: number;
     down?: number;
   };
+  /**
+   * Its altitude above mean sea level, metres: `ned` through the cell's
+   * origin, so absent while no tag gave the server that.
+   */
+  amsl?: number;
   /** The survey ID it stores; absent while it is not surveyed. */
   surveyId?: number;
   /** Its survey declared every anchor at one height. */
   planar?: boolean;
+  /**
+   * The UWB MACs of the initiators it stores beside A0, in round order;
+   * absent while they are not known.
+   */
+  initiators?: number[];
   /** Whether a live anchor device with the matching MAC is online. */
   active?: boolean;
   /** System id of that live anchor device, while one is online. */

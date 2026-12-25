@@ -11,12 +11,10 @@ import {
   add,
   endOfDay,
   fromUnixTime,
-  getUnixTime,
   isPast,
   isValid,
   setSeconds,
   startOfDay,
-  startOfSecond,
 } from 'date-fns';
 import type { FormApi } from 'final-form';
 import type { TFunction } from 'i18next';
@@ -32,33 +30,21 @@ import { FormHeader as Header } from '@skybrush/mui-components';
 import { HMSDurationField } from '~/components/forms/fields';
 import { callAndHandleErrors } from '~/error-handling';
 import { CommonClockId } from '~/features/clocks/types';
-import { authorizeIfAndOnlyIfHasStartTime } from '~/features/show/actions';
 import { StartMethod } from '~/features/show/enums';
-import {
-  closeStartTimeDialog,
-  setStartMethod,
-  setStartTime,
-  synchronizeShowSettings,
-} from '~/features/show/slice';
+import { closeStartTimeDialog } from '~/features/show/slice';
 import type { AppDispatch, RootState } from '~/store/reducers';
 import { formatDurationHMS } from '~/utils/formatting';
-import { parseDurationHMS } from '~/utils/parsing';
 
+import {
+  type AllowedClockIdsForStartTime,
+  createDateTimeFromParts,
+  LocalClockId,
+  type StartTimeFormValues,
+  updateStartSettings,
+} from './start-time-settings';
 import StartTimeDisplay from './StartTimeDisplay';
 import type { StartTimeSuggestion } from './StartTimeSuggestions';
 import StartTimeSuggestionsBox from './StartTimeSuggestionsBox';
-
-enum LocalClockId {
-  ABSOLUTE = '__local__',
-  RELATIVE = '__local_relative__',
-}
-
-/* Not all clock IDs are allowed for the start time; here we explicitly
- * describe which ones are allowed. */
-type AllowedClockIdsForStartTime =
-  | LocalClockId.ABSOLUTE
-  | LocalClockId.RELATIVE
-  | CommonClockId.MTC;
 
 /** Type guard for AllowedClockIdsForStartTime */
 const validateClockIdForStartTimeForm = (
@@ -71,22 +57,7 @@ const validateClockIdForStartTimeForm = (
   );
 };
 
-type StartTimeFormValues = {
-  authorizeWhenSettingStartTime: boolean;
-  clock: AllowedClockIdsForStartTime;
-  method: StartMethod;
-  timeOnClock: string;
-  utcDate: Date;
-  utcTime: Date;
-};
-
 type FormErrors = { [P in keyof StartTimeFormValues]?: ReturnType<TFunction> };
-
-function createDateTimeFromParts(date: Date, time: Date): Date {
-  const result = startOfDay(date);
-  result.setHours(time.getHours(), time.getMinutes(), time.getSeconds());
-  return result;
-}
 
 const makeFormValidator =
   (t: TFunction) =>
@@ -378,55 +349,8 @@ export default connect(
       dispatch(closeStartTimeDialog());
     },
 
-    onUpdateSettings({
-      authorizeWhenSettingStartTime,
-      clock,
-      method,
-      timeOnClock,
-      utcDate,
-      utcTime,
-    }: StartTimeFormValues): void {
-      dispatch(setStartMethod(method));
-
-      if (clock === LocalClockId.ABSOLUTE) {
-        /* Absolute start time formed from utcDate and utcTime */
-        dispatch(
-          setStartTime({
-            time: getUnixTime(createDateTimeFromParts(utcDate, utcTime)),
-            clock: undefined,
-          })
-        );
-      } else if (clock === LocalClockId.RELATIVE) {
-        /* Relative start time formed by adding timeOnClock to the current time */
-        const parsedTime = parseDurationHMS(timeOnClock);
-        dispatch(
-          setStartTime({
-            time: Number.isNaN(parsedTime)
-              ? undefined
-              : getUnixTime(
-                  startOfSecond(add(Date.now(), { seconds: parsedTime }))
-                ),
-            clock: undefined,
-          })
-        );
-      } else {
-        /* Server clock based start time formed by parsing timeOnClock */
-        const parsedTime = parseDurationHMS(timeOnClock);
-        dispatch(
-          setStartTime({
-            time: Number.isNaN(parsedTime) ? undefined : parsedTime,
-            clock,
-          })
-        );
-      }
-
-      if (authorizeWhenSettingStartTime) {
-        dispatch(authorizeIfAndOnlyIfHasStartTime());
-      }
-
-      dispatch(synchronizeShowSettings('toServer'));
-
-      dispatch(closeStartTimeDialog({ authorizeWhenSettingStartTime }));
+    onUpdateSettings(values: StartTimeFormValues): void {
+      void dispatch(updateStartSettings(values));
     },
   })
 )(StartTimeDialog);

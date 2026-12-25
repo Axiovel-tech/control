@@ -7,6 +7,8 @@ import { connect } from 'react-redux';
 
 import { DraggableDialog } from '@skybrush/mui-components';
 
+import { JOB_TYPE as SHOW_UPLOAD_JOB_TYPE } from '~/features/show/constants';
+import { isShowHeightDecided } from '~/features/show-height/selectors';
 import type { RootState } from '~/store/reducers';
 
 import {
@@ -96,7 +98,9 @@ export default connect(
     return {
       open,
       canGoBack: !isNil(backAction),
-      canStartUpload: true,
+      canStartUpload:
+        getSelectedJobTypeInUploadDialog(state) !== SHOW_UPLOAD_JOB_TYPE ||
+        isShowHeightDecided(state),
       restrictToGlobalSelection: shouldRestrictToGlobalSelection(state),
       runningJobType: getRunningUploadJobType(state),
       selectedJobType: getSelectedJobTypeInUploadDialog(state),

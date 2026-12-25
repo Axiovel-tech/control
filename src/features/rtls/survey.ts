@@ -155,8 +155,8 @@ const gateBlockKey = (
 /**
  * The i18n key of why a held fit is not committed as it is: an anchor of it
  * went offline, the sketch moved on since it was made (its gate is then of
- * another sketch) and is to be refitted or cannot be (`refitProblemKey`), or
- * its gate.
+ * another sketch) and is to be refitted or cannot be (`refitProblemKey`), a
+ * planned initiator was not measured, or its gate.
  */
 const fitBlockKey = (
   gate: RtlsSurveyGate,
@@ -165,18 +165,22 @@ const fitBlockKey = (
     groupOffline,
     fitStale,
     refitProblemKey,
+    initiatorMissing,
   }: {
     acknowledged: boolean;
     groupOffline: boolean;
     fitStale: boolean;
     refitProblemKey?: string;
+    initiatorMissing: boolean;
   }
 ): string | undefined =>
   groupOffline
     ? 'rtlsSurvey.commit.surveyAgain'
     : fitStale
       ? (refitProblemKey ?? 'rtlsSurvey.commit.refitFirst')
-      : gateBlockKey(gate, acknowledged);
+      : initiatorMissing
+        ? 'rtlsSurvey.commit.initiatorMissing'
+        : gateBlockKey(gate, acknowledged);
 
 /**
  * What the page offers for one cell, from the survey as the server last
@@ -199,6 +203,7 @@ export function surveyControls({
   elsewhere = false,
   groupOffline = false,
   fitStale = false,
+  initiatorMissing = false,
 }: Pick<RtlsSurveySliceState, 'survey' | 'pending' | 'available'> & {
   /** The warnings now shown are acknowledged. */
   acknowledged: boolean;
@@ -208,6 +213,7 @@ export function surveyControls({
   elsewhere?: boolean;
   groupOffline?: boolean;
   fitStale?: boolean;
+  initiatorMissing?: boolean;
 }): RtlsSurveyControls {
   const phase = survey?.state;
   const idle = pending === undefined;
@@ -229,6 +235,7 @@ export function surveyControls({
         groupOffline,
         fitStale,
         refitProblemKey,
+        initiatorMissing,
       }))
     : undefined;
 
@@ -262,6 +269,8 @@ export type RtlsSurveySliceState = RtlsSurveyProfiles & {
   held?: number;
   /** The warnings (`warningsSignature`) the operator acknowledged. */
   acknowledged?: string;
+  /** The operator wants the next commit to write the planned initiators. */
+  changeInitiators?: boolean;
   /**
    * The frame and placement the server last took from this client with a
    * start or a refit, and how the plan drew that frame then. The server's
@@ -339,6 +348,10 @@ const isOutdated = (
 const holdSurvey = (state: RtlsSurveySliceState, survey: RtlsSurvey): void => {
   if (!sameFit(state.survey, survey)) {
     state.acknowledged = undefined;
+  }
+  // the choice is made anew for every measurement
+  if (survey.state === 'measuring') {
+    state.changeInitiators = undefined;
   }
   applyCommit(state, survey);
   state.survey = survey;
@@ -457,6 +470,10 @@ const { actions, reducer } = createSlice({
       state.acknowledged = payload;
     },
 
+    setRtlsSurveyInitiatorChange(state, { payload }: PayloadAction<boolean>) {
+      state.changeInitiators = payload;
+    },
+
     setRtlsSurveySketch(
       state,
       {
@@ -481,6 +498,7 @@ export const {
   rtlsSurveyPushed,
   rtlsSurveyRequested,
   rtlsSurveyRequestFailed,
+  setRtlsSurveyInitiatorChange,
   setRtlsSurveySketch,
 } = actions;
 

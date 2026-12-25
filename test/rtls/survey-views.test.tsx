@@ -445,6 +445,9 @@ describe('the commit', () => {
         offline={options.offline ?? []}
         locked={options.locked ?? false}
         nameOf={nameOf}
+        currentInitiators={[]}
+        changeInitiators={false}
+        onChangeInitiators={noop}
         onCommit={noop}
         onLock={noop}
       />

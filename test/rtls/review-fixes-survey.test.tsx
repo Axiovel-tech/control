@@ -162,6 +162,9 @@ describe('1. a fit that is stale against the sketch cannot be committed', () => 
         offline={[]}
         locked={false}
         nameOf={nameOf}
+        currentInitiators={[]}
+        changeInitiators={false}
+        onChangeInitiators={noop}
         onCommit={noop}
         onLock={noop}
       />

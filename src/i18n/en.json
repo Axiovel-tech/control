@@ -789,6 +789,20 @@
       "committedLocked": "Every anchor runs the new survey, and the anchors are locked.",
       "detail": "({{- detail}})",
       "incomplete": "Not every anchor took the survey: {{anchors}}",
+      "initiatorMissing": "Survey again with every planned initiator, or leave the initiators as they are",
+      "initiators": {
+        "change": "Also change the initiators",
+        "differ": "the anchors disagree",
+        "ignored": "The server did not write the planned initiators. The anchors keep the ones they had.",
+        "leftOut": "Not in this survey: {{anchors}}. They keep their old initiators and can disturb the ranging. Wake them and survey again.",
+        "mac": "MAC {{mac}}",
+        "missing": "Planned initiators not in this survey: {{anchors}}",
+        "planned": "Initiators now: {{current}}. New: {{planned}}",
+        "repeated": "Retry writes the initiators: {{anchors}}",
+        "tooMany": "Not available: the profile has more than {{max}} initiators beside {{anchor}}.",
+        "unknown": "not known",
+        "written": "Initiators: {{anchors}}"
+      },
       "offline": "{{anchors}} offline since this survey. Refit still works; a commit needs a new survey.",
       "refitFirst": "The sketch changed since this fit: refit first",
       "result": "{{anchor}}: {{written}}",
@@ -1214,6 +1228,18 @@
         "outdoor": "The show must use an outdoor (georeferenced) environment"
       }
     },
+    "authorizationCheck": {
+      "authorizeAnyway": "Authorize anyway",
+      "title": "Authorize the start?",
+      "tooHighUncertain_one": "may stay on the ground: too high. Check its box.",
+      "tooHighUncertain_other": "may stay on the ground: too high. Check their boxes.",
+      "tooHigh_one": "will stay on the ground: too high. Check its box.",
+      "tooHigh_other": "will stay on the ground: too high. Check their boxes.",
+      "tooLowUncertain_one": "may stay on the ground: too low. Check its box.",
+      "tooLowUncertain_other": "may stay on the ground: too low. Check their boxes.",
+      "tooLow_one": "will stay on the ground: too low. Check its box.",
+      "tooLow_other": "will stay on the ground: too low. Check their boxes."
+    },
     "authorizationReq": "Authorization required before takeoff",
     "authorizeTheStart": "Authorize start of show",
     "authorized": "Show authorized to start",
@@ -1452,6 +1478,96 @@
       "dronesVisible": "Show drones"
     },
     "title": "Adapt show to venue"
+  },
+  "showHeight": {
+    "acknowledge": "I checked this. Set the height anyway.",
+    "averaging": "Averaging the heights…",
+    "confirm": "Set show height",
+    "confirmDrones": "Save the new readings",
+    "drone": {
+      "error": "{{drone}}: {{cm}} cm",
+      "farFromPlan": "{{cm}} cm off its planned height",
+      "inside_one": "{{count}} drone inside ±{{margin}} cm",
+      "inside_other": "{{count}} drones inside ±{{margin}} cm",
+      "outsideAction_one": "Check its box, then \"Read again\".",
+      "outsideAction_other": "Check their boxes, then \"Read again\".",
+      "outside_one": "{{count}} drone stands outside its take-off margin of ±{{margin}} cm",
+      "outside_other": "{{count}} drones stand outside their take-off margin of ±{{margin}} cm",
+      "row": "{{drone}}, pad at {{pad}} m: {{problem}}",
+      "tooHigh": "{{cm}} cm too high",
+      "tooLow": "{{cm}} cm too low"
+    },
+    "fewRead": "Only {{read}} of {{total}} drones were read. They set the height for the whole fleet.",
+    "groupSpread": "Drones on pads at {{pad}} m differ by {{cm}} cm in height. Check where they stand.",
+    "groupsDiffer": "The height groups differ by {{cm}} cm. Check the boxes.",
+    "lowClearance": "The show comes down to {{cm}} cm above the stage.",
+    "missing": {
+      "armed": "{{drone}} (armed)",
+      "asleep": "{{drone}} (asleep)",
+      "moving": "{{drone}} (moved while reading)",
+      "noHeight": "{{drone}} (no height)",
+      "offline": "{{drone}} (offline)",
+      "title": "Not read: {{drones}}"
+    },
+    "noFloor": {
+      "noOrigin": "Hall floor unknown: no tag reports the origin. The drones' own heights are used.",
+      "noProfile": "Hall floor unknown: no survey profile is loaded. The drones' own heights are used.",
+      "noSurvey": "Hall floor unknown: the anchors are not surveyed. The drones' own heights are used.",
+      "otherAnchors": "Hall floor unknown: the survey profile has other anchors. The drones' own heights are used.",
+      "planar": "The survey measured no heights, so the drones share no height. Upload without a show height."
+    },
+    "noReadings": "No drone in the show gives a height.",
+    "problem": {
+      "title": "Heights on the pads:",
+      "tooHigh": "Too high to take off: {{drones}}",
+      "tooLow": "Too low to take off: {{drones}}",
+      "unchecked": "Height not checked: {{drones}}"
+    },
+    "readAgain": "Read again",
+    "sideView": {
+      "allowed": "Drones may stand here (±{{cm}} cm)",
+      "floor": "Hall floor",
+      "label": "Side view of the drones on their pads",
+      "offset": "Off plan",
+      "pad": "Pad",
+      "planned": "Planned pad",
+      "stage": "Planned stage",
+      "zero": "Show height 0"
+    },
+    "singleDrone": "One drone: its height cannot be checked.",
+    "stage": {
+      "asPlanned": "The stage is at its planned height.",
+      "higher": "The stage is {{cm}} cm higher than planned, the anchors stand lower, or the tag sits higher on the drone.",
+      "lower": "The stage is {{cm}} cm lower than planned, the anchors stand higher, or the tag sits lower on the drone.",
+      "measure": "Measure the stage once with a tape. The show keeps its height above the hall floor."
+    },
+    "stageHeight": "Stage above hall floor",
+    "startOver": "Set again for all drones",
+    "step": {
+      "outdoor": "Anchors are online, but the show is marked outdoor: no show height is set.",
+      "set": "Stage {{height}} m above the hall floor",
+      "setFromDrones": "Set from the drones, hall floor unknown",
+      "stale": "No longer holds, set it again",
+      "unset": "Check the drones' heights on their pads",
+      "without": "Not used: each drone starts from its own height"
+    },
+    "tiersDiffer": "The anchor tiers disagree on the hall floor. Check the survey and its profile.",
+    "title": "Set show height",
+    "tooFar": "More than {{cm}} cm off cannot be set. Correct the stage height or the survey.",
+    "twoHeights": "Against their plan, the drones stand at two heights, {{cm}} cm apart. Lower: {{low}}. Higher: {{high}}. Check the boxes.",
+    "upload": {
+      "decline": "Upload without",
+      "set": "Show height set: stage {{height}} m above the hall floor.",
+      "setFromDrones": "Show height set from the drones, hall floor unknown.",
+      "staleFloor": "The height of the hall floor changed since the show height was set.",
+      "staleShow": "The show changed since the show height was set.",
+      "staleStage": "The stage height changed since the show height was set.",
+      "staleSurvey": "The anchors were surveyed again since the show height was set.",
+      "startedOver": "The show height is being set again for all drones.",
+      "unset": "The show height is not set.",
+      "without": "No show height: each drone takes its own pad as height 0."
+    },
+    "uploading": "An upload is running."
   },
   "sidebar": {
     "groups": {

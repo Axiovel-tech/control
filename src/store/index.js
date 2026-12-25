@@ -62,6 +62,7 @@ const persistConfig = {
     'servers',
     'session',
     'showAudio',
+    'showHeight',
     'snackbar',
     'uavs',
   ],

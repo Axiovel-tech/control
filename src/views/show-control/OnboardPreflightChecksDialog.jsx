@@ -1,4 +1,5 @@
 import CheckCircle from '@mui/icons-material/CheckCircle';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import DialogContent from '@mui/material/DialogContent';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -9,7 +10,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Switch from '@mui/material/Switch';
 import PropTypes from 'prop-types';
 import { useTranslation, withTranslation } from 'react-i18next';
-import { connect } from 'react-redux';
+import { connect, useSelector } from 'react-redux';
 
 import {
   BackgroundHint,
@@ -26,6 +27,8 @@ import {
   clearOnboardPreflightChecks,
   closeOnboardPreflightChecksDialog,
 } from '~/features/show/slice';
+import { getShowHeightProblems } from '~/features/show-height/selectors';
+import ShowHeightProblems from '~/features/show-height/ShowHeightProblems';
 import { getErrorCodeSummaryForUAVsInMission } from '~/features/uavs/selectors';
 import { getSeverityOfErrorCode } from '~/flockwave/errors';
 import { describeUAVErrorCode } from '~/flockwave/UAVErrorCode';
@@ -109,6 +112,25 @@ const PreflightCheckList = connect(
 )(PreflightCheckListPresentation);
 
 /**
+ * The drones refuse a wrong height only once a start time is set, so what the
+ * show height step found is shown next to their own checks.
+ */
+const HeightProblems = () => {
+  const { t } = useTranslation();
+  const hasProblems = useSelector(getShowHeightProblems).length > 0;
+  return hasProblems ? (
+    <Alert
+      data-testid='onboard-preflight-dialog.show-height'
+      severity='warning'
+      sx={{ mb: 1 }}
+    >
+      {t('showHeight.problem.title')}
+      <ShowHeightProblems />
+    </Alert>
+  ) : null;
+};
+
+/**
  * Presentation component for the dialog that allows the user to inspect the
  * status of the automatic onboard preflight checks (and the error codes in
  * the fleet in general).
@@ -148,6 +170,7 @@ const OnboardPreflightChecksDialog = ({
             minHeight: '240px',
           }}
         >
+          <HeightProblems />
           <PreflightCheckList />
         </Box>
         <Box className='bottom-bar' sx={{ textAlign: 'center', pt: 2 }}>
