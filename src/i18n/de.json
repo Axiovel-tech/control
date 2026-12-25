@@ -74,9 +74,6 @@
     "notConnected": "Keine Verbindung zum Server",
     "notFromGCS": "Lichter nicht über GCS gesteuert"
   },
-  "map": {
-    "resetRotation": "Rotation zurücksetzen"
-  },
   "mappingToggleButton": {
     "sortByMissionID": "Sortieren nach Mission IDs"
   },

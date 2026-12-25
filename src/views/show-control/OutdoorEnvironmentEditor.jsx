@@ -128,9 +128,7 @@ const OutdoorEnvironmentEditor = ({
         </Box>
         <Box sx={{ alignSelf: 'bottom', pt: 1 }}>
           <Tooltip
-            content={t(
-              'outdoorEnvironmentEditor.fitCoordinateSysToCurrentDrone'
-            )}
+            content={t('outdoorEnvironmentEditor.fitOriginToCurrentDrones')}
           >
             <IconButton
               disabled={
@@ -138,7 +136,7 @@ const OutdoorEnvironmentEditor = ({
               }
               edge='end'
               size='large'
-              onClick={onEstimateShowCoordinateSystem}
+              onClick={() => onEstimateShowCoordinateSystem()}
             >
               <AutoFix />
             </IconButton>
@@ -372,10 +370,9 @@ export default connect(
     onCopyCoordinateSystemToMap: () => {
       updateFlatEarthCoordinateSystem({
         position: showCoordinateSystem.origin,
-        angle: showCoordinateSystem.orientation,
       });
       showNotificationWithNavigationOption(
-        i18n.t('outdoorEnvironmentEditor.showCoordinateSystemAppliedToMap'),
+        i18n.t('outdoorEnvironmentEditor.showOriginAppliedToMap'),
         showCoordinateSystem.origin
       );
     },
@@ -383,12 +380,11 @@ export default connect(
     onSetCoordinateSystemFromMap: () => {
       updateOutdoorShowSettings({
         origin: mapCoordinateSystem.position,
-        orientation: mapCoordinateSystem.angle,
         setupMission: true,
       });
 
       showNotificationWithNavigationOption(
-        i18n.t('outdoorEnvironmentEditor.showCoordinateSystemUpdatedFromMap'),
+        i18n.t('outdoorEnvironmentEditor.showOriginUpdatedFromMap'),
         mapCoordinateSystem.position
       );
     },

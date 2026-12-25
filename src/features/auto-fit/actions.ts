@@ -7,6 +7,7 @@ import {
   updateOutdoorShowSettings,
 } from '~/features/show/actions';
 import { normalizeShowOrientation } from '~/features/show/orientation';
+import { getOutdoorShowOrientation } from '~/features/show/selectors';
 import type { AppThunk } from '~/store/reducers';
 import { createAsyncAction } from '~/utils/redux';
 import workers from '~/workers';
@@ -33,12 +34,21 @@ const doEstimate = createAsyncAction(
   }
 );
 
+type EstimationOptions = {
+  /**
+   * Whether to rotate the show as well; by default the show is only moved and
+   * its orientation is kept
+   */
+  rotate?: boolean;
+};
+
 /**
  * Action thunk that estimates the coordinate system of the show based on the
  * current positions of the active UAVs.
  */
 export const estimateShowCoordinateSystemFromActiveUAVs =
-  (): AppThunk => async (dispatch, getState) => {
+  ({ rotate = false }: EstimationOptions = {}): AppThunk =>
+  async (dispatch, getState) => {
     const state = getState();
 
     if (!canEstimateShowCoordinateSystemFromActiveUAVs(state)) {
@@ -46,7 +56,10 @@ export const estimateShowCoordinateSystemFromActiveUAVs =
     }
 
     const args: DoEsimateArgs = {
-      problem: getShowCoordinateSystemFittingProblemFromState(state),
+      problem: {
+        ...getShowCoordinateSystemFittingProblemFromState(state),
+        fixedOrientation: rotate ? undefined : getOutdoorShowOrientation(state),
+      },
       result: undefined,
     };
 
@@ -73,7 +86,9 @@ export const estimateShowCoordinateSystemFromActiveUAVs =
     dispatch(
       updateOutdoorShowSettings({
         origin,
-        orientation: String(normalizeShowOrientation(orientation.toFixed(1))),
+        orientation: rotate
+          ? normalizeShowOrientation(orientation.toFixed(1))
+          : undefined,
         setupMission: true,
       })
     );
@@ -82,14 +97,6 @@ export const estimateShowCoordinateSystemFromActiveUAVs =
     dispatch(recalculateMapping());
 
     /* Keep the origin of the map coordinate system in sync with the show
-     * coordinate system so map-local coordinates stay aligned with the venue */
-    dispatch(
-      updateFlatEarthCoordinateSystem({
-        position: origin,
-        // Normalized the same way as the show orientation above so the two
-        // coordinate systems keep the exact same angle string.
-        angle: String(normalizeShowOrientation(orientation.toFixed(1))),
-        type,
-      })
-    );
+     * coordinate system. The map does not follow the orientation of the show */
+    dispatch(updateFlatEarthCoordinateSystem({ position: origin, type }));
   };

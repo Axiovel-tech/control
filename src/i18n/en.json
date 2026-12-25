@@ -361,9 +361,6 @@
     "allOff": "All off",
     "allOn": "All on"
   },
-  "map": {
-    "resetRotation": "Reset rotation"
-  },
   "mapCachingDialog": {
     "offlineMaps": "Offline maps"
   },
@@ -439,17 +436,17 @@
     "copyShowOriginToMap": "Copy show origin to map origin",
     "fileToShow": "File ➜ Show",
     "fileToShowTooltip": "Requires show file with embedded location data",
-    "fitCoordinateSysToCurrentDrone": "Fit coordinate system to current drone positions",
+    "fitOriginToCurrentDrones": "Fit show origin to current drone positions",
     "mapToShow": "Map ➜ Show",
     "setToAverageAMSL": "Set to average AMSL of active drones",
-    "showCoordinateSystemAppliedToMap": "Show coordinate system applied to map.",
     "showCoordinateSystemUpdatedFromFile": "Show coordinate system updated from file.",
-    "showCoordinateSystemUpdatedFromMap": "Show coordinate system updated from map.",
     "showIsControlledBasedOn": "Show is controlled based on…",
     "showOrientation": "Show orientation",
     "showOrigin": "Show origin",
+    "showOriginAppliedToMap": "Show origin applied to map.",
+    "showOriginUpdatedFromMap": "Show origin updated from map.",
     "showToMap": "Show ➜ Map",
-    "warningText": "Automatic show origin and orientation calculation assumes that all drones point towards the X axis of the show <underline>or</underline> that you specified their offset relative the X axis with the setting above. Absolute takeoff headings are not supported."
+    "warningText": "Adapting the show with rotation assumes that all drones point towards the X axis of the show <underline>or</underline> that you specified their offset relative the X axis with the setting above. Absolute takeoff headings are not supported."
   },
   "parameterListSidebar": {
     "import": "Import…",
@@ -1169,7 +1166,6 @@
       "operationModes": "Operation modes",
       "optimizeForSingleUAV": "Optimize the interface for single UAV operation",
       "optimizeUIForTouch": "Optimize the interface for touchscreen devices",
-      "orientationXAxis": "Orientation (X+ axis)",
       "showMouseCoordinates": "Show mouse coordinates",
       "showScaleLine": "Show scale line"
     },
@@ -1224,12 +1220,17 @@
   "show": {
     "adaptToVenue": {
       "button": "Adapt to venue",
-      "description": "Fit show origin and orientation to the current drone positions",
-      "inProgress": "Fitting coordinate system to drone positions…",
+      "description": "Move the show onto the drones",
+      "inProgress": "Fitting show to drone positions…",
+      "moreOptions": "More options",
       "prerequisites": {
         "drones": "At least one drone with a known position must be active",
         "loaded": "A show file must be loaded",
         "outdoor": "The show must use an outdoor (georeferenced) environment"
+      },
+      "withRotation": {
+        "button": "Adapt with rotation",
+        "description": "Also rotate the show to match how the drones are placed"
       }
     },
     "authorizationReq": "Authorization required before takeoff",
@@ -1330,7 +1331,6 @@
           "boxUnselect": "Box unselect",
           "moveSelection": "Move selection",
           "pan": "Pan",
-          "rotate": "Rotate",
           "rotateSelection": "Rotate selection",
           "select": "Select",
           "toggleSelect": "Toggle select",

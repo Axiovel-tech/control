@@ -1,6 +1,10 @@
+import MoreVert from '@mui/icons-material/MoreVert';
+import IconButton from '@mui/material/IconButton';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { connect } from 'react-redux';
@@ -44,13 +48,14 @@ const PREREQUISITES: readonly Prerequisite[] = Object.freeze([
 type Props = Readonly<{
   canEstimate: boolean;
   estimating: boolean;
-  onAdaptToVenue: () => void;
+  onAdaptToVenue: (options?: { rotate?: boolean }) => void;
   status: Status;
 }>;
 
 /**
- * Button that fits the show coordinate system (origin and orientation) to the
- * current positions of the connected drones with a single click.
+ * Button that moves the show to the current positions of the connected drones
+ * with a single click. Rotating the show as well is a deliberate choice in the
+ * menu next to it.
  */
 const AdaptToVenueButton = (props: Props) => {
   const { canEstimate, estimating, onAdaptToVenue, status } = props;
@@ -61,6 +66,7 @@ const AdaptToVenueButton = (props: Props) => {
   //       in `ShowConfiguratorButton`, hence the state-based trigger target.
   const [tooltipTriggerTarget, setTooltipTriggerTarget] =
     useState<Nullable<HTMLElement>>();
+  const [menuAnchor, setMenuAnchor] = useState<Nullable<HTMLElement>>(null);
 
   const { prerequisites, prerequisitesFulfilled } =
     useConstPrerequisites(PREREQUISITES);
@@ -68,12 +74,35 @@ const AdaptToVenueButton = (props: Props) => {
   const disabled = !canEstimate || !prerequisitesFulfilled || estimating;
   const tooltipVisible = !prerequisitesFulfilled;
 
+  const closeMenu = () => {
+    setMenuAnchor(null);
+  };
+
   return (
-    <ListItem disablePadding ref={setTooltipTriggerTarget}>
+    <ListItem
+      disablePadding
+      ref={setTooltipTriggerTarget}
+      secondaryAction={
+        <IconButton
+          aria-label={t('show.adaptToVenue.moreOptions')}
+          data-testid='show-control.adapt-to-venue-menu'
+          disabled={disabled}
+          edge='end'
+          size='large'
+          onClick={(event) => {
+            setMenuAnchor(event.currentTarget);
+          }}
+        >
+          <MoreVert />
+        </IconButton>
+      }
+    >
       <ListItemButton
         data-testid='show-control.adapt-to-venue'
         disabled={disabled}
-        onClick={onAdaptToVenue}
+        onClick={() => {
+          onAdaptToVenue();
+        }}
       >
         <StatusLight
           status={estimating ? Status.WAITING : disabled ? Status.OFF : status}
@@ -97,6 +126,24 @@ const AdaptToVenueButton = (props: Props) => {
           }
         />
       </ListItemButton>
+      <Menu
+        anchorEl={menuAnchor}
+        open={Boolean(menuAnchor) && !disabled}
+        onClose={closeMenu}
+      >
+        <MenuItem
+          data-testid='show-control.adapt-with-rotation'
+          onClick={() => {
+            closeMenu();
+            onAdaptToVenue({ rotate: true });
+          }}
+        >
+          <ListItemText
+            primary={t('show.adaptToVenue.withRotation.button')}
+            secondary={t('show.adaptToVenue.withRotation.description')}
+          />
+        </MenuItem>
+      </Menu>
     </ListItem>
   );
 };

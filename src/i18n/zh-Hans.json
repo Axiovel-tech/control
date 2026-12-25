@@ -205,9 +205,6 @@
     "allOff": "全部关闭",
     "allOn": "全部开启"
   },
-  "map": {
-    "resetRotation": "重置旋转"
-  },
   "mapCachingDialog": {
     "offlineMaps": "离线地图"
   },
@@ -282,15 +279,15 @@
     "copyShowOriginToMap": "将展示原点复制到地图原点",
     "fileToShow": "文件➜显示",
     "fileToShowTooltip": "需要显示嵌入位置数据的文件",
-    "fitCoordinateSysToCurrentDrone": "将坐标系统调整到当前无人机的位置",
+    "fitOriginToCurrentDrones": "将展示原点调整到当前无人机的位置",
     "mapToShow": "地图 ➜ 显示",
     "setToAverageAMSL": "设置为活跃无人机的平均海拔高度",
-    "showCoordinateSystemAppliedToMap": "显示应用于地图的坐标系统。",
     "showCoordinateSystemUpdatedFromFile": "显示从文件更新的坐标系。",
-    "showCoordinateSystemUpdatedFromMap": "显示从地图更新的坐标系统。",
     "showIsControlledBasedOn": "表演的控制基于…",
     "showOrientation": "表演方向",
     "showOrigin": "表演原点",
+    "showOriginAppliedToMap": "展示原点已应用到地图。",
+    "showOriginUpdatedFromMap": "展示原点已从地图更新。",
     "showToMap": "显示 ➜ 地图",
     "warningText": "自动展示原点和方向计算假设所有无人机都指向展示的 X 轴 <underline>或者</underline> 你已经通过上述设置指定了它们相对于 X 轴的偏移。绝对起飞航向不受支持。"
   },
@@ -500,7 +497,6 @@
           "boxUnselect": "取消选择框",
           "moveSelection": "移动选择",
           "pan": "锅",
-          "rotate": "旋转",
           "rotateSelection": "旋转选择",
           "select": "选择",
           "toggleSelect": "切换选择",

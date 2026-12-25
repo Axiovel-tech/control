@@ -18,7 +18,6 @@ export const getFlatEarthCoordinateTransformer = createSelector(
     origin.position
       ? new FlatEarthCoordinateSystem({
           origin: origin.position,
-          orientation: origin.angle,
           type: origin.type,
         })
       : undefined
@@ -31,35 +30,9 @@ export const getMapViewCenterPosition = (state: RootState): LonLat =>
   state.map.view.position;
 
 /**
- * Selector that returns the rotation angle of the map view, cast into a
- * float.
- *
- * This is needed because we store the rotation angle of the map view as a
- * string by default to avoid rounding errors, but most components require
- * a float instead.
- */
-export const getMapViewRotationAngle = createSelector(
-  (state: RootState) => state.map.view.angle,
-  Number.parseFloat
-);
-
-/**
  * Selector that returns the zoom level of the map view.
  */
 export const getMapViewZoom = (state: RootState) => state.map.view.zoom;
-
-/**
- * Selector that returns the rotation angle of the flat Earth coordinate
- * system used on the map, cast into a float.
- *
- * This is needed because we store the rotation angle of the coordinate system
- * as a string by default to avoid rounding errors, but most components require
- * a float instead.
- */
-export const getMapOriginRotationAngle = createSelector(
-  (state: RootState) => state.map.origin.angle,
-  Number.parseFloat
-);
 
 /**
  * Selector that returns whether the current coordinate system is left-handed

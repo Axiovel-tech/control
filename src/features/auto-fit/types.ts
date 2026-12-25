@@ -7,6 +7,9 @@ export type CoordinateSystemFittingProblem = {
   uavGPSCoordinates: LonLat[];
   uavHeadings: Array<number | undefined>;
   takeoffCoordinates: Coordinate2D[];
+
+  /** Orientation of the show to keep; it is fitted as well when omitted */
+  fixedOrientation?: number;
 };
 
 export type CoordinateSystemEstimate = {

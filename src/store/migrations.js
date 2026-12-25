@@ -92,12 +92,10 @@ const migrations = {
     const { origin, view } = state.map ?? {};
     if (origin && isEqual(origin.position, [19.0622, 47.4733])) {
       origin.position = config.map.origin.position;
-      origin.angle = config.map.origin.angle;
     }
 
     if (view && isEqual(view.position, [19, 47.5]) && view.zoom === 11) {
       view.position = config.map.view.position;
-      view.angle = config.map.view.angle;
       view.zoom = config.map.view.zoom;
     }
 
