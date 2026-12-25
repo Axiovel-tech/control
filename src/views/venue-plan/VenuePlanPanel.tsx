@@ -10,13 +10,15 @@ import { getCellFrameOnMap } from '~/features/venue-plan/cell-frame';
 import { residualOf } from '~/features/venue-plan/registration';
 import {
   getAlignment,
+  getAnchorMatches,
   getNeedsReview,
+  getVenue,
   getVenuePlan,
   getVenuePlanFit,
 } from '~/features/venue-plan/selectors';
 import { clearAlignment } from '~/features/venue-plan/slice';
 
-import AlignmentDialog from './AlignmentDialog';
+import AlignmentDialog, { type AnchorStart } from './AlignmentDialog';
 import { toCm } from './format';
 import PlanDrawing from './PlanDrawing';
 import PlanFileSection from './PlanFileSection';
@@ -29,7 +31,9 @@ const VenuePlanPanel = () => {
   const saved = useSelector(getAlignment);
   const stale = useSelector(getNeedsReview);
   const frame = useSelector(getCellFrameOnMap);
-  const [open, setOpen] = useState(false);
+  const anchors = useSelector(getVenue)?.anchors;
+  const anchorMatches = useSelector(getAnchorMatches);
+  const [editing, setEditing] = useState<{ start?: AnchorStart }>();
   const checks = saved?.matches.filter((m) => m.check) ?? [];
   return (
     <Stack
@@ -50,7 +54,7 @@ const VenuePlanPanel = () => {
           {!frame && <Alert severity='info'>{t('venuePlan.noFrame')}</Alert>}
           {fit ? (
             <>
-              <Typography variant='subtitle2'>
+              <Typography variant='subtitle2' data-testid='venue-fit'>
                 {fit.residuals.length === 1
                   ? t('venuePlan.one')
                   : t('venuePlan.summary', {
@@ -75,10 +79,24 @@ const VenuePlanPanel = () => {
               {t('venuePlan.start')}
             </Typography>
           )}
+          {anchors && (
+            <Button
+              variant='contained'
+              data-testid='venue-align-anchors'
+              disabled={anchorMatches.length < 2}
+              onClick={() =>
+                setEditing({
+                  start: { name: anchors.name, matches: anchorMatches },
+                })
+              }
+            >
+              {t('venuePlan.alignAnchors')}
+            </Button>
+          )}
           <Button
-            variant='contained'
+            variant={anchors ? 'outlined' : 'contained'}
             data-testid='venue-align'
-            onClick={() => setOpen(true)}
+            onClick={() => setEditing({})}
           >
             {fit ? t('venuePlan.edit') : t('venuePlan.align')}
           </Button>
@@ -91,8 +109,12 @@ const VenuePlanPanel = () => {
               {t('venuePlan.clear')}
             </Button>
           )}
-          {open && (
-            <AlignmentDialog plan={plan} onClose={() => setOpen(false)} />
+          {editing && (
+            <AlignmentDialog
+              plan={plan}
+              start={editing.start}
+              onClose={() => setEditing(undefined)}
+            />
           )}
         </>
       ) : (

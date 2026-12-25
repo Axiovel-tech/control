@@ -22,6 +22,7 @@ import {
   getAlignment,
   getSurveyedAnchors,
   getSurveyKey,
+  worstAnchorGap,
 } from '~/features/venue-plan/selectors';
 import { applyAlignment, type VenueMatch } from '~/features/venue-plan/slice';
 import type { PlanPoint, VenuePlan } from '~/features/venue-plan/types';
@@ -106,8 +107,26 @@ const Coordinates = ({
   );
 };
 
-type Props = { plan: VenuePlan; onClose: () => void };
-const AlignmentDialog = ({ plan, onClose }: Props) => {
+/** An anchor farther than this from its place was moved, metres. */
+const MOVED = 0.2;
+
+/** Says where the matches with the anchors come from, and whether they fit. */
+const AnchorNotice = ({ name, gap }: { name: string; gap: number }) => {
+  const { t } = useTranslation();
+  return gap > MOVED ? (
+    <Alert severity='warning' data-testid='venue-anchors-moved'>
+      {t('venuePlan.anchorsMoved', { name, gap: toCm(gap) })}
+    </Alert>
+  ) : (
+    <Alert severity='info'>{t('venuePlan.anchorsMatched', { name })}</Alert>
+  );
+};
+
+/** Matches to start from, and what they were made of. */
+export type AnchorStart = { name: string; matches: VenueMatch[] };
+
+type Props = { plan: VenuePlan; start?: AnchorStart; onClose: () => void };
+const AlignmentDialog = ({ plan, start, onClose }: Props) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const saved = useSelector(getAlignment);
@@ -115,7 +134,7 @@ const AlignmentDialog = ({ plan, onClose }: Props) => {
   const marks = useSelector(getMarks);
   const [openedOn] = useState(survey);
   const [matches, setMatches] = useState<VenueMatch[]>(
-    saved?.survey === survey ? saved.matches : []
+    start?.matches ?? (saved?.survey === survey ? saved.matches : [])
   );
   const [pending, setPending] = useState<Pending>();
   const [checking, setChecking] = useState(false);
@@ -216,6 +235,12 @@ const AlignmentDialog = ({ plan, onClose }: Props) => {
           </Stack>
           {changed && (
             <Alert severity='warning'>{t('venuePlan.changed')}</Alert>
+          )}
+          {start && fit && matches === start.matches && (
+            <AnchorNotice
+              name={start.name}
+              gap={worstAnchorGap(fit.registration, matches)}
+            />
           )}
           {error && <Alert severity='warning'>{error}</Alert>}
           <Box

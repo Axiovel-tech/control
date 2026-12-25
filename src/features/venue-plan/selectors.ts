@@ -3,9 +3,9 @@ import { createSelector } from '@reduxjs/toolkit';
 import { getShowTitle } from '~/features/show/selectors';
 import type { RootState } from '~/store/reducers';
 
-import { fitRegistration } from './registration';
+import { fitRegistration, residualOf } from './registration';
 import type { VenueMatch } from './slice';
-import type { VenuePlan } from './types';
+import type { Registration, VenuePlan } from './types';
 
 export const getVenuePlan = (state: RootState) => state.venuePlan.plan;
 export const getAlignment = (state: RootState) => state.venuePlan.alignment;
@@ -100,3 +100,61 @@ export const getVenuePlanReferenceCells = createSelector(
       .filter((match) => !match.check)
       .map((match) => match.cell) ?? []
 );
+
+/**
+ * The surveyed anchors paired with their places in the venue, by slot. A slot
+ * that two cells report is left out, since nothing says which one is meant.
+ */
+export const getAnchorMatches = createSelector(
+  getVenue,
+  getSurveyedAnchors,
+  (venue, surveyed): VenueMatch[] =>
+    (venue?.anchors?.places ?? []).flatMap(({ slot, plan, height }) => {
+      const [anchor, ...others] = surveyed.filter(
+        ({ index }) => index === slot
+      );
+      if (anchor === undefined || others.length > 0) {
+        return [];
+      }
+
+      const { north, east, down } = anchor;
+      return [
+        {
+          plan,
+          cell: { north, east },
+          check: false,
+          ...(down === undefined ? {} : { floor: height + down }),
+        },
+      ];
+    })
+);
+
+const floorOf = (matches: VenueMatch[]): number | undefined => {
+  const floors = matches.flatMap(({ floor }) => floor ?? []);
+  return floors.length === 0
+    ? undefined
+    : floors.reduce((sum, floor) => sum + floor, 0) / floors.length;
+};
+
+/** Height of the cell's zero over the floor of the hall, where it is known. */
+export const getCellFloor = createSelector(
+  getAlignment,
+  (alignment) => alignment && floorOf(alignment.matches)
+);
+
+/**
+ * How far the anchor that fits worst is from its place in the venue, heights
+ * included, metres.
+ */
+export const worstAnchorGap = (
+  registration: Registration,
+  matches: VenueMatch[]
+): number => {
+  const mean = floorOf(matches) ?? 0;
+  return Math.max(
+    0,
+    ...matches.map((match) =>
+      Math.hypot(residualOf(registration, match), (match.floor ?? mean) - mean)
+    )
+  );
+};

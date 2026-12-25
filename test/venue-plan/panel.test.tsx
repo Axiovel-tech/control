@@ -31,6 +31,7 @@ test('offers one alignment action, independently of show and survey profile stat
   expect(render()).toContain('venue-plan-drawing');
   expect(render()).toContain('venue-align');
   expect(render()).not.toContain('venuePlan.locate');
+  expect(render()).not.toContain('venue-align-anchors');
   store.dispatch(
     applyAlignment({
       survey: getSurveyKey(rootStateOf(store)),

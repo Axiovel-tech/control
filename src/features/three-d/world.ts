@@ -7,6 +7,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import { getOutdoorShowToWorldCoordinateSystemTransformationObject } from '~/features/show/selectors';
 import { getCellFrameOnMap } from '~/features/venue-plan/cell-frame';
 import {
+  getCellFloor,
   getStage,
   getVenuePlan,
   getLastRegistration,
@@ -48,10 +49,11 @@ export type World = {
 const worldOfCell = (
   cellOnMap: FlatEarthCoordinateSystem,
   registration: Registration | undefined,
+  cellFloor: number | undefined,
   standing: StageFrame | undefined,
   show: FlatEarthCoordinateSystem | undefined
 ): World => {
-  const cell = placeCell(registration);
+  const cell = placeCell(registration, cellFloor);
   // heights of drones and shows count from where the drones armed
   const flight = { ...cell, floor: standing?.floor ?? 0 };
   return {
@@ -132,17 +134,18 @@ const worldOfSystem = (
 export const getWorld = createSelector(
   getCellFrameOnMap,
   getLastRegistration,
+  getCellFloor,
   getVenuePlan,
   getStage,
   getOutdoorShowToWorldCoordinateSystemTransformationObject,
   getFlatEarthCoordinateTransformer,
-  (cellOnMap, registration, plan, stage, show, map): World => {
+  (cellOnMap, registration, cellFloor, plan, stage, show, map): World => {
     const standing = plan && standingOn(plan, stage);
     if (
       cellOnMap !== undefined &&
       (registration !== undefined || plan === undefined)
     ) {
-      return worldOfCell(cellOnMap, registration, standing, show);
+      return worldOfCell(cellOnMap, registration, cellFloor, standing, show);
     }
 
     if (standing !== undefined) {

@@ -1714,6 +1714,9 @@
   },
   "venuePlan": {
     "align": "Align venue",
+    "alignAnchors": "Align with anchors",
+    "anchorsMatched": "Matched with the anchors of the venue file: {{name}}. Apply only if they still stand there.",
+    "anchorsMoved": "An anchor is {{gap}} cm from its place in the venue file ({{name}}). It was moved or swapped: do not apply this, align by hand.",
     "apply": "Apply alignment",
     "assume": "I confirm that up on the drawing points north on the map.",
     "cancel": "Cancel",

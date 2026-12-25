@@ -3,7 +3,11 @@ import isEqual from 'lodash-es/isEqual';
 
 import type { ReferencePair, Venue, VenuePlan } from './types';
 
-export type VenueMatch = ReferencePair & { check: boolean };
+export type VenueMatch = ReferencePair & {
+  check: boolean;
+  /** Height of the cell's zero over the floor of the hall, if this tells it. */
+  floor?: number;
+};
 
 export type Alignment = {
   survey: string;

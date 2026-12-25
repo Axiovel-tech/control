@@ -95,6 +95,40 @@ describe('venue packages', () => {
     expect(isVenuePackage(new ArrayBuffer(0))).toBe(false);
   });
 
+  it('reads where the anchors stand, if it says so', async () => {
+    const anchor = (slot: number, plan: number[]) => ({
+      slot,
+      plan,
+      height: 0.5,
+      tier: 'low',
+      name: `Corner ${slot}`,
+    });
+    const profile = {
+      format: 'axio-survey-profile',
+      version: 1,
+      name: 'Tripods',
+      frame: { origin: 0, xAxis: 1 },
+      tiers: ['low'],
+      anchors: [anchor(0, [1, 1]), anchor(1, [9, 1]), anchor(2, [1, 9])],
+    };
+    const withAnchors = async (content: object) =>
+      pack({ 'anchors.json': JSON.stringify(content) });
+    const { venue: read } = await parseVenuePackage(await withAnchors(profile));
+
+    expect((await parseVenuePackage(await pack())).venue.anchors).toBe(
+      undefined
+    );
+    expect(read.anchors?.name).toBe('Tripods');
+    expect(read.anchors?.places[1]).toEqual({
+      slot: 1,
+      plan: [9, 1],
+      height: 0.5,
+    });
+    expect(
+      await problemWith(await withAnchors({ ...profile, anchors: [] }))
+    ).toEqual(['missing', 'anchors.json']);
+  });
+
   it('says what is wrong with a file', async () => {
     const whole = await pack();
     const wrong = async (change: object) =>
