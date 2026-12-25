@@ -1,6 +1,6 @@
 /**
  * @file The operator's authorization of the show start. Drones that hold no
- * upload of the show as it is now, or that will refuse to take off from where
+ * upload of the show as it is now, or that may refuse to take off from where
  * they stand, do not stop it, but the operator has to know of them first.
  */
 
@@ -41,14 +41,19 @@ const describeConcerns = (state: RootState): PromptMessageLine[] => {
       : [];
   const problems = getShowHeightProblems(state);
   // a drone with an old show may well take off: it checks its old height
-  const outside = (wanted: ShowHeightProblem['kind']) =>
+  const outside = (wanted: ShowHeightProblem['kind'], isUncertain: boolean) =>
     problems
-      .flatMap(({ kind, uavIds }) => (kind === wanted ? uavIds : []))
+      .filter(({ kind }) => kind === wanted)
+      .flatMap(({ uavIds, uncertainIds }) =>
+        uavIds.filter((id) => uncertainIds.includes(id) === isUncertain)
+      )
       .filter((id) => !notUploaded.includes(id));
   const withHeight =
     isShowHeightUsed(state) && getHeldShowHeight(state) !== undefined;
-  const tooHigh = outside('tooHigh');
-  const tooLow = outside('tooLow');
+  const tooHigh = outside('tooHigh', false);
+  const maybeTooHigh = outside('tooHigh', true);
+  const tooLow = outside('tooLow', false);
+  const maybeTooLow = outside('tooLow', true);
 
   const concerns: Array<[string[], string]> = [
     [
@@ -66,8 +71,20 @@ const describeConcerns = (state: RootState): PromptMessageLine[] => {
       i18n.t('show.authorizationCheck.tooHigh', { count: tooHigh.length }),
     ],
     [
+      maybeTooHigh,
+      i18n.t('show.authorizationCheck.tooHighUncertain', {
+        count: maybeTooHigh.length,
+      }),
+    ],
+    [
       tooLow,
       i18n.t('show.authorizationCheck.tooLow', { count: tooLow.length }),
+    ],
+    [
+      maybeTooLow,
+      i18n.t('show.authorizationCheck.tooLowUncertain', {
+        count: maybeTooLow.length,
+      }),
     ],
   ];
   return concerns.flatMap(([uavIds, text]) =>

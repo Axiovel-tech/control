@@ -12,6 +12,12 @@ export const PAD_MARGIN_M = 0.15;
 /** The same, common offset included; the server takes no larger one. */
 export const MAX_PAD_OFFSET_M = 0.5;
 
+/**
+ * Past its margin by no more than this, a drone may still take off: it goes by
+ * its own reading at the start, which differs a little from Control's.
+ */
+export const UNCERTAIN_MARGIN_M = 0.03;
+
 /** Past this common offset the operator gets a notice. */
 export const FLEET_NOTICE_M = 0.1;
 

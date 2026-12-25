@@ -14,6 +14,7 @@ import { createDeepResultSelector } from '~/utils/selectors';
 import {
   type DroneHeight,
   evaluateShowHeight,
+  mayStillTakeOff,
   type PlannedPad,
   type ShowHeightEvaluation,
   standsTooHigh,
@@ -112,6 +113,8 @@ export const getOutsideDrones: AppSelector<DroneHeight[]> = createSelector(
 export type ShowHeightProblem = {
   kind: 'tooHigh' | 'tooLow' | 'unchecked';
   uavIds: string[];
+  /** Those of them that may take off all the same. */
+  uncertainIds: string[];
 };
 
 /** What is wrong with the drones on their pads while a height is set. */
@@ -122,17 +125,20 @@ export const getShowHeightProblems: AppSelector<ShowHeightProblem[]> =
     getOutsideDrones,
     getUncheckedPads,
     (isSet, outside, unchecked) => {
+      const uncertain = new Set(
+        outside.filter(mayStillTakeOff).map(({ uavId }) => uavId)
+      );
       const problems: Array<[ShowHeightProblem['kind'], PlannedPad[]]> = [
         ['tooHigh', outside.filter(standsTooHigh)],
         ['tooLow', outside.filter((drone) => !standsTooHigh(drone))],
         ['unchecked', unchecked],
       ];
       return isSet
-        ? problems.flatMap(([kind, drones]) =>
-            drones.length > 0
-              ? [{ kind, uavIds: drones.map(({ uavId }) => uavId) }]
-              : []
-          )
+        ? problems.flatMap(([kind, drones]) => {
+            const uavIds = drones.map(({ uavId }) => uavId);
+            const uncertainIds = uavIds.filter((id) => uncertain.has(id));
+            return uavIds.length > 0 ? [{ kind, uavIds, uncertainIds }] : [];
+          })
         : [];
     }
   );
