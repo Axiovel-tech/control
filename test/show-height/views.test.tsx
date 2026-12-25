@@ -59,13 +59,17 @@ import {
   confirmShowHeight,
   startShowHeightOver,
 } from '~/features/show-height/actions';
-import { _averagingFinished } from '~/features/show-height/slice';
+import {
+  _averagingFinished,
+  openShowHeightDialog,
+} from '~/features/show-height/slice';
 import ShowHeightUploadNotice from '~/features/upload/ShowHeightUploadNotice';
 import OnboardPreflightChecksDialog from '~/views/show-control/OnboardPreflightChecksDialog';
+import ShowHeightDialog from '~/views/show-control/ShowHeightDialog';
 import ShowHeightButton from '~/views/show-control/ShowHeightButton';
 
 import { readingsAbove, surveyedAnchors } from './fixtures';
-import { createStore } from './store';
+import { createStore, HASH, show } from './store';
 
 type TestStore = ReturnType<typeof createStore>;
 
@@ -118,6 +122,35 @@ describe('the drones that will refuse to take off', () => {
     const markup = render(store, PLACES['upload dialog']);
     expect(markup).toContain('data-decision="set"');
     expect(markup).toContain('MuiAlert-colorWarning');
+  });
+});
+
+describe('the show height dialog', () => {
+  const dialogWith = (...tags: number[]) => {
+    const store = createStore();
+    store.dispatch(show(HASH, [0, 0, 0.5, 0.5]));
+    store.dispatch(_setMapping(['1', '2', '3', '4']));
+    store.dispatch(openShowHeightDialog());
+    store.dispatch(_averagingFinished(readingsAbove(...tags)));
+    return render(store, <ShowHeightDialog />);
+  };
+
+  test('puts the strong notices first and says what to do', () => {
+    const markup = dialogWith(0.09, 0.09, 0.29, 0.29);
+    const places = [
+      'data-level="strong"',
+      'show-height-dialog.outside',
+      'showHeight.drone.outsideAction(2)',
+      'data-level="info"',
+    ].map((text) => markup.indexOf(text));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  test('has no row of offsets while no whole group is inside', () => {
+    const row = 'showHeight.sideView.offset';
+    expect(dialogWith(0.09, 0.09, 0.59, 0.59)).toContain(row);
+    expect(dialogWith(0.09, 0.45, 0.59, 0.95)).not.toContain(row);
   });
 });
 

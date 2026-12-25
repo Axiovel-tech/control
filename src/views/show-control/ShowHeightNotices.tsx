@@ -150,6 +150,7 @@ export const DroneHeightList = ({ drones }: { drones: DroneHeight[] }) => {
               </li>
             ))}
           </Box>
+          {t('showHeight.drone.outsideAction', { count: outside.length })}
         </Alert>
       )}
       {inside.length > 0 && (

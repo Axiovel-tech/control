@@ -32,6 +32,7 @@ export type SideViewGroup = {
   planned: number;
   /** Where its drones may stand. */
   allowed?: { from: number; to: number };
+  /** How far its drones stand from their plan, when all are inside. */
   offset?: number;
   drones: SideViewDrone[];
 };
@@ -132,7 +133,9 @@ export function sideView(
         : {
             allowed: { from: middle - PAD_MARGIN_M, to: middle + PAD_MARGIN_M },
           }),
-      offset,
+      offset: drones.every(({ state }) => state === 'inside')
+        ? offset
+        : undefined,
       drones,
     };
     left = right + GROUP_SPACE;

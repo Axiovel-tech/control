@@ -1506,6 +1506,8 @@
       "farFromPlan": "{{cm}} cm off its planned height",
       "inside_one": "{{count}} drone inside ±{{margin}} cm",
       "inside_other": "{{count}} drones inside ±{{margin}} cm",
+      "outsideAction_one": "Check its box, then \"Read again\".",
+      "outsideAction_other": "Check their boxes, then \"Read again\".",
       "outside_one": "{{count}} drone will refuse to take off (margin ±{{margin}} cm)",
       "outside_other": "{{count}} drones will refuse to take off (margin ±{{margin}} cm)",
       "row": "{{drone}}, pad at {{pad}} m: {{problem}}",

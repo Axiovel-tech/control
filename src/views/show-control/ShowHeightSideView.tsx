@@ -24,7 +24,7 @@ import {
 } from '~/features/show-height/side-view';
 
 const WIDTH = 840;
-const HEIGHT = 330;
+const HEIGHT = 300;
 /** Room for the scale, the labels of the lines, the drones' names, the groups. */
 const LEFT = 88;
 const RIGHT = 132;
@@ -334,9 +334,11 @@ const ShowHeightSideView = ({
           <tspan x={LEFT - 14} y={HEIGHT - 24}>
             {t('showHeight.sideView.pad')}
           </tspan>
-          <tspan x={LEFT - 14} y={HEIGHT - 6}>
-            {t('showHeight.sideView.offset')}
-          </tspan>
+          {groups.some(({ offset }) => offset !== undefined) && (
+            <tspan x={LEFT - 14} y={HEIGHT - 6}>
+              {t('showHeight.sideView.offset')}
+            </tspan>
+          )}
         </text>
         <g transform={`translate(${LEFT} 0)`}>
           {groups.map((group) => (

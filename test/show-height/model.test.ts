@@ -585,6 +585,25 @@ describe('side view', () => {
     expect(high.right).toBeCloseTo(600);
   });
 
+  test('says how far a group is off plan only when all of it is inside', () => {
+    const view = (...tags: number[]) => {
+      const pads = [0, 0.5, 0, 0.5];
+      const evaluation = evaluate(
+        pads,
+        tags.map((tag) => tag + TAG)
+      );
+      return sideView(plannedPads(...pads), evaluation, 0, 600).groups;
+    };
+    expect(view(0.05, 0.55, 0.05, 0.55).map(({ offset }) => offset)).toEqual([
+      expect.closeTo(0.05),
+      expect.closeTo(0.05),
+    ]);
+    expect(view(0.05, 0.55, 0.05, 0.2).map(({ offset }) => offset)).toEqual([
+      expect.closeTo(0.05),
+      undefined,
+    ]);
+  });
+
   test('shows the plan alone before the first reading', () => {
     const view = sideView(plannedPads(0, 0), undefined, undefined, 600);
     expect(view.hasFloor).toBe(false);

@@ -171,6 +171,11 @@ const ShowHeightForm = () => {
 
         {evaluation ? (
           <>
+            <HeightNotices
+              notices={evaluation.notices.filter(
+                ({ level }) => level === 'strong'
+              )}
+            />
             {uploadable ? (
               <DroneHeightList drones={evaluation.drones} />
             ) : (
@@ -181,7 +186,11 @@ const ShowHeightForm = () => {
                 {t('showHeight.tooFar', { cm: centimetres(MAX_PAD_OFFSET_M) })}
               </Alert>
             )}
-            <HeightNotices notices={evaluation.notices} />
+            <HeightNotices
+              notices={evaluation.notices.filter(
+                ({ level }) => level !== 'strong'
+              )}
+            />
             <UnreadDrones drones={evaluation.unread} />
           </>
         ) : (
