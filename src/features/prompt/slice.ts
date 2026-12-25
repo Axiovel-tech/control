@@ -24,8 +24,8 @@ const initialState: PromptSliceState = {
   schema: {},
 
   cancelButtonLabel: undefined,
-  focusCancel: undefined,
   message: undefined,
+  preferCancel: undefined,
   submitButtonLabel: undefined,
   title: undefined,
 };

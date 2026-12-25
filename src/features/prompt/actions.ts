@@ -89,7 +89,7 @@ export function showPromptDialog(
  * @param  options  additional options to pass to the dialog
  */
 export function showConfirmationDialog(
-  message: string,
+  message: NonNullable<PromptOptions['message']>,
   options: Partial<Omit<PromptOptions, 'initialValues' | 'schema'>> = {}
 ): AppThunk<Promise<PromptResponse>> {
   return async (dispatch) => {

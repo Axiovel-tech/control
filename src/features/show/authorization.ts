@@ -6,34 +6,73 @@
 
 import { setCommandsAreBroadcast } from '~/features/mission/slice';
 import { showConfirmationDialog } from '~/features/prompt/actions';
+import type { PromptMessageLine } from '~/features/prompt/types';
 import { isRtlsShowGateRefused } from '~/features/rtls/selectors';
-import { getShowHeightProblems } from '~/features/show-height/selectors';
+import {
+  getHeldShowHeight,
+  getShowHeightProblems,
+  isShowHeightUsed,
+  type ShowHeightProblem,
+} from '~/features/show-height/selectors';
 import { showNotification } from '~/features/snackbar/actions';
 import { MessageSemantics } from '~/features/snackbar/types';
-import { getUAVIdsWithoutCurrentShow } from '~/features/upload/selectors';
+import {
+  getItemsInUploadBacklog,
+  getRunningUploadJobType,
+  getUAVIdsWithoutCurrentShow,
+  getUploadItemsBeingProcessed,
+} from '~/features/upload/selectors';
 import i18n from '~/i18n';
 import type { AppThunk, RootState } from '~/store/reducers';
 
+import { JOB_TYPE } from './constants';
 import { isShowAuthorizedToStartLocally } from './selectors';
 import { setShowAuthorization, synchronizeShowSettings } from './slice';
 
-/** What is wrong with the drones, one line each. */
-const describeConcerns = (state: RootState): string[] => {
+/** What the drones that are not ready will do, and what to do about it. */
+const describeConcerns = (state: RootState): PromptMessageLine[] => {
   const notUploaded = getUAVIdsWithoutCurrentShow(state);
-  return [
-    ...(notUploaded.length > 0
+  const inUpload =
+    getRunningUploadJobType(state) === JOB_TYPE
       ? [
-          i18n.t('show.authorizationCheck.notUploaded', {
-            drones: notUploaded.join(', '),
-          }),
+          ...getUploadItemsBeingProcessed(state),
+          ...getItemsInUploadBacklog(state),
         ]
-      : []),
-    ...getShowHeightProblems(state)
-      .filter(({ kind }) => kind !== 'unchecked')
-      .map(({ kind, uavIds }) =>
-        i18n.t(`showHeight.problem.${kind}`, { drones: uavIds.join(', ') })
-      ),
+      : [];
+  const problems = getShowHeightProblems(state);
+  // a drone with an old show may well take off: it checks its old height
+  const outside = (wanted: ShowHeightProblem['kind']) =>
+    problems
+      .flatMap(({ kind, uavIds }) => (kind === wanted ? uavIds : []))
+      .filter((id) => !notUploaded.includes(id));
+  const withHeight =
+    isShowHeightUsed(state) && getHeldShowHeight(state) !== undefined;
+  const tooHigh = outside('tooHigh');
+  const tooLow = outside('tooLow');
+
+  const concerns: Array<[string[], string]> = [
+    [
+      notUploaded.filter((id) => !inUpload.includes(id)),
+      withHeight
+        ? i18n.t('show.authorizationCheck.oldShowAndHeight')
+        : i18n.t('show.authorizationCheck.oldShow'),
+    ],
+    [
+      notUploaded.filter((id) => inUpload.includes(id)),
+      i18n.t('show.authorizationCheck.uploading'),
+    ],
+    [
+      tooHigh,
+      i18n.t('show.authorizationCheck.tooHigh', { count: tooHigh.length }),
+    ],
+    [
+      tooLow,
+      i18n.t('show.authorizationCheck.tooLow', { count: tooLow.length }),
+    ],
   ];
+  return concerns.flatMap(([uavIds, text]) =>
+    uavIds.length > 0 ? [{ subject: uavIds.join(', '), text }] : []
+  );
 };
 
 /**
@@ -47,8 +86,8 @@ export const confirmAuthorization =
       return true;
     }
     const response = await dispatch(
-      showConfirmationDialog(concerns.join('\n'), {
-        focusCancel: true,
+      showConfirmationDialog(concerns, {
+        preferCancel: true,
         submitButtonLabel: i18n.t('show.authorizationCheck.authorizeAnyway'),
         title: i18n.t('show.authorizationCheck.title'),
       })

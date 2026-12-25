@@ -1248,8 +1248,14 @@
     },
     "authorizationCheck": {
       "authorizeAnyway": "Authorize anyway",
-      "notUploaded": "Upload failed, missing or outdated: {{drones}}. These drones may fly an old show or not fly at all.",
-      "title": "Authorize the start?"
+      "oldShow": "may fly an old show. Upload again.",
+      "oldShowAndHeight": "may fly an old show at another height. Upload again.",
+      "title": "Authorize the start?",
+      "tooHigh_one": "will stay on the ground: too high. Check its box.",
+      "tooHigh_other": "will stay on the ground: too high. Check their boxes.",
+      "tooLow_one": "will stay on the ground: too low. Check its box.",
+      "tooLow_other": "will stay on the ground: too low. Check their boxes.",
+      "uploading": "may fly an old show: still uploading. Wait for the upload."
     },
     "authorizationReq": "Authorization required before takeoff",
     "authorizeTheStart": "Authorize start of show",

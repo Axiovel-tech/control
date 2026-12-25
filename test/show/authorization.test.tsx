@@ -164,19 +164,25 @@ describe('authorizing the start', () => {
     expect(prompt(store).open).toBe(false);
   });
 
-  test.each<[string, (store: TestStore) => void, string]>([
-    ['failed', (s) => upload(s, ['1', '2'], ['2']), '2'],
-    ['is missing', (s) => s.dispatch(_setMapping(['1', '2', '3', '7'])), '7'],
-    ['is outdated', (s) => s.run(startShowHeightOver()), '1, 2, 3'],
-    ['still runs', (s) => startUpload(s, ['3']), '3'],
-  ])('asks first when an upload %s', async (_name, change, drones) => {
+  test.each<[string, (store: TestStore) => void, string, string]>([
+    ['failed', (s) => upload(s, ['1', '2'], ['2']), '2', 'oldShowAndHeight'],
+    [
+      'is missing',
+      (s) => s.dispatch(_setMapping(['1', '2', '3', '7'])),
+      '7',
+      'oldShowAndHeight',
+    ],
+    ['is outdated', (s) => s.run(startShowHeightOver()), '1, 2, 3', 'oldShow'],
+    ['still runs', (s) => startUpload(s, ['3']), '3', 'uploading'],
+  ])('asks first when an upload %s', async (_name, change, drones, text) => {
     change(store);
     const done = store.run(toggleShowAuthorization());
     expect(authorized(store)).toBe(false);
-    const { focusCancel, message, open } = prompt(store);
-    expect({ focusCancel, open }).toEqual({ focusCancel: true, open: true });
-    expect(message).toMatch(/^show\.authorizationCheck\.notUploaded/);
-    expect(message).toContain(`(${drones})`);
+    expect(prompt(store)).toMatchObject({
+      message: [{ subject: drones, text: `show.authorizationCheck.${text}()` }],
+      open: true,
+      preferCancel: true,
+    });
 
     store.run(cancelPromptDialog());
     await done;
@@ -193,10 +199,21 @@ describe('authorizing the start', () => {
     dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.17)));
     run(confirmShowHeight());
     void run(toggleShowAuthorization());
-    const lines = prompt(store).message?.split('\n');
-    expect(lines).toEqual([
-      expect.stringMatching(/^showHeight\.problem\.tooHigh\(1\)/),
-      expect.stringMatching(/^showHeight\.problem\.tooLow\(3\)/),
+    expect(prompt(store).message).toEqual([
+      { subject: '1', text: 'show.authorizationCheck.tooHigh(1)' },
+      { subject: '3', text: 'show.authorizationCheck.tooLow(1)' },
+    ]);
+  });
+
+  test('does not say that a drone with an old show stays down', () => {
+    const { dispatch, run } = store;
+    dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.17)));
+    run(confirmShowHeight());
+    upload(store, ['3'], ['3']);
+    void run(toggleShowAuthorization());
+    expect(prompt(store).message).toEqual([
+      { subject: '3', text: 'show.authorizationCheck.oldShowAndHeight()' },
+      { subject: '1', text: 'show.authorizationCheck.tooHigh(1)' },
     ]);
   });
 
@@ -275,7 +292,7 @@ describe('what the operator sees', () => {
   const render = ({ store }: TestStore, element: React.ReactNode) =>
     renderToStaticMarkup(<Provider store={store}>{element}</Provider>);
 
-  test('the question has its focus on Cancel', () => {
+  test('the question names the drones in bold and advises Cancel', () => {
     const store = readyStore();
     upload(store, ['2'], ['2']);
     void store.run(toggleShowAuthorization());
@@ -283,7 +300,10 @@ describe('what the operator sees', () => {
     const button = (name: string) =>
       markup.match(/<button[^>]*>/g)?.find((tag) => tag.includes(name));
     expect(button('prompt-dialog.cancel')).toMatch(/autofocus/i);
+    expect(button('prompt-dialog.cancel')).toContain('MuiButton-contained');
     expect(button('prompt-dialog.confirm')).not.toMatch(/autofocus/i);
+    expect(button('prompt-dialog.confirm')).toMatch(/MuiButton-textWarning/);
+    expect(markup).toMatch(/<strong[^>]*>2<\/strong>/);
     expect(markup).toContain('show.authorizationCheck.authorizeAnyway');
   });
 
