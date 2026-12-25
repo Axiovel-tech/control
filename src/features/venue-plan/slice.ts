@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import isEqual from 'lodash-es/isEqual';
 
-import type { ReferencePair, VenuePlan } from './types';
+import type { ReferencePair, Venue, VenuePlan } from './types';
 
 export type VenueMatch = ReferencePair & { check: boolean };
 
@@ -12,6 +13,10 @@ export type Alignment = {
 export type VenuePlanSliceState = {
   plan?: VenuePlan;
   alignment?: Alignment;
+  /** The 3D hall and the stages, when the plan came with them. */
+  venue?: Venue;
+  /** Stage chosen for each show, by the title of the show. */
+  stages?: Record<string, string>;
 };
 
 const initialState: VenuePlanSliceState = {};
@@ -23,6 +28,23 @@ const { actions, reducer } = createSlice({
     loadVenuePlan: (_, { payload }: PayloadAction<VenuePlan>) => ({
       plan: payload,
     }),
+    loadVenue(
+      { plan, alignment, venue, stages },
+      { payload }: PayloadAction<{ plan: VenuePlan; venue: Venue }>
+    ) {
+      return {
+        ...payload,
+        // a new model of the same drawing leaves its place on the map alone
+        ...(alignment && isEqual(plan, payload.plan) ? { alignment } : {}),
+        ...(stages && venue?.id === payload.venue.id ? { stages } : {}),
+      };
+    },
+    chooseStage(
+      state,
+      { payload }: PayloadAction<{ show: string; stage: string }>
+    ) {
+      state.stages = { ...state.stages, [payload.show]: payload.stage };
+    },
     removeVenuePlan: () => initialState,
     applyAlignment(state, { payload }: PayloadAction<Alignment>) {
       if (state.plan) {
@@ -37,6 +59,8 @@ const { actions, reducer } = createSlice({
 
 export const {
   loadVenuePlan,
+  loadVenue,
+  chooseStage,
   removeVenuePlan,
   applyAlignment,
   clearAlignment,

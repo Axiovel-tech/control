@@ -44,6 +44,14 @@ describe('cell frame on the map', () => {
     }
   });
 
+  test('stays the same object while the anchors are only reported again', () => {
+    const store = createVenueTestStore();
+    const before = getCellFrameOnMap(rootStateOf(store));
+    store.dispatch(setRtlsAnchors(boxAAnchors()));
+
+    expect(getCellFrameOnMap(rootStateOf(store))).toBe(before);
+  });
+
   test('starts from the lowest slot that has both halves', () => {
     const anchors = boxAAnchors().reverse();
     const store = createVenueTestStore({ anchors });

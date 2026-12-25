@@ -274,6 +274,7 @@
       "rotation": "Rotation",
       "zoom": "Zoom"
     },
+    "insecureAddress": "This address is not secure, so the browser blocks functions that Control needs. Loading .gdm shows, show music and firmware files and downloading flight logs will fail. Open Control over HTTPS, or as localhost on the computer that serves it.",
     "status": {
       "failed": "failed",
       "inProgress": "in progress",
@@ -409,22 +410,6 @@
   },
   "mappingToggleButton": {
     "sortByMissionID": "Sort by mission IDs"
-  },
-  "navigationButtonGroup": {
-    "fly": "Fly",
-    "resetZoom": "Reset zoom",
-    "rotateCamera": "Rotate camera towards drones",
-    "walk": "Walk"
-  },
-  "navigationInstructions": {
-    "altitude": "Altitude",
-    "arrows": "Arrows",
-    "flyForwardBackward": "Fly forward / backward",
-    "lookAround": "Look around",
-    "moveSideways": "Move sideways",
-    "noInstruction": "No instructions for this navigation mode",
-    "run": "Run",
-    "walkAround": "Walk around"
   },
   "notifications": {
     "connectedToServer": "Connected to Axio Server"
@@ -1195,24 +1180,21 @@
       "uavs": "UAVs"
     },
     "threeDView": {
-      "1x1": "10x10 meters",
-      "2x2": "20x20 meters",
-      "auto": "Automatic",
-      "dark": "Dark",
+      "1m": "1 m",
+      "5m": "5 m",
+      "dark": "Show night",
+      "detail": "Detail",
+      "detailAuto": "Automatic",
+      "detailHigh": "High",
+      "detailLow": "Low",
+      "detailMedium": "Medium",
       "environment": "Environment",
-      "grid": "Grid",
-      "indoor": "Indoor",
-      "light": "Light",
-      "lighting": "Lighting",
+      "grid": "Grid (halls without a 3D model)",
+      "light": "Lit",
+      "lighting": "Hall",
       "none": "No grid",
-      "outdoor": "Outdoor",
       "rendering": "Rendering",
-      "scenery": "Scenery",
-      "showAxes": "Show coordinate system axes",
-      "showHomePositions": "Show home positions",
-      "showLandingPositions": "Show landing positions",
-      "showStatistics": "Show rendering statistics (advanced)",
-      "showTrajectoriesOfSelection": "Show trajectories of selected UAVs"
+      "showStatistics": "Show rendering statistics (advanced)"
     },
     "uavs": {
       "batteryDisplayStyle": "Battery display style",
@@ -1678,6 +1660,50 @@
     "specifiedRelativeToShowOrientation": "Specified relative to show orientation",
     "unspecified": "Unspecified"
   },
+  "threeDView": {
+    "anchorOffline": "{{name}} · offline",
+    "anchorsUsed_one": "{{count}} anchor",
+    "anchorsUsed_other": "{{count}} anchors",
+    "chooseStage": "Choose the stage of this show at the top right. Until then it stands on the first one, and flight limits are not checked.",
+    "drones": "Drones",
+    "dronesHidden": "Preview of the show. The real drones are hidden.",
+    "fit": "Fit view",
+    "hallFailed": "The 3D hall could not be loaded. Import the venue again in the Venue plan panel.",
+    "layers": {
+      "showAnchors": "Anchors",
+      "showAxes": "Axes",
+      "showHomePositions": "Take-off positions",
+      "showLandingPositions": "Landing positions",
+      "showLimits": "Flight limits",
+      "showNames": "Names of all drones",
+      "showTrajectoriesOfSelection": "Paths of the selected drones",
+      "title": "What to show"
+    },
+    "limitsUnchecked": "Choose a stage at the top right. Until then drones are not checked against flight limits.",
+    "mute": "Mute the music",
+    "noPlace": "Drones appear here once the anchors are surveyed or the map has an origin.",
+    "notAligned": "Drones appear here once the venue is aligned with the anchors.",
+    "old": "position {{age}} s old",
+    "pause": "Pause",
+    "placedByShow": "Drones are drawn relative to the show. Align the venue with the anchors to see where they really are.",
+    "play": "Play",
+    "previewLocked": "No preview while the show is authorized to start or running",
+    "problem": {
+      "ceiling": "above the ceiling",
+      "keepOut": "in the keep-out {{name}}",
+      "offPlan": "{{distance}} m off plan",
+      "region": "outside the flight area",
+      "tooHigh": "too high over {{name}}",
+      "tooLow": "too low over {{name}}"
+    },
+    "settings": "3D view settings",
+    "show": "Show",
+    "showFailed": "The paths of this show could not be read, so it cannot be drawn.",
+    "showNight": "Show night",
+    "stage": "Stage",
+    "surveyChanged": "The anchors were surveyed again. Drones are drawn with the old alignment; review it in the Venue plan panel.",
+    "time": "Show time"
+  },
   "toolbox": {
     "paramUpload": "Parameter upload",
     "tooltip": "Toolbox",
@@ -1823,11 +1849,12 @@
     "duplicate": "This point is already paired. Choose another spot.",
     "east": "East (m)",
     "edit": "Review alignment",
-    "empty": "Choose a venue plan (.json) to see the room on the map. Load anchor geometry separately in RTLS Survey.",
+    "empty": "Import a venue package (.axvenue) with a 3D hall, or a plan alone (.json). Load anchor geometry separately in RTLS Survey.",
     "fileError": {
       "corners": "The walls need at least 3 corners.",
       "duplicatePillar": "Two pillars are called {{where}}.",
-      "format": "This is not a venue plan file.",
+      "format": "This is not a venue file.",
+      "incomplete": "The venue package is damaged. Copy or download it again.",
       "missing": "Missing or wrong value: {{where}}",
       "north": "Cell north cannot be (0, 0).",
       "notJson": "The file is not JSON.",
@@ -1835,7 +1862,7 @@
       "shape": "Unknown pillar shape: {{where}}",
       "size": "A pillar's size must be above zero: {{where}}",
       "unreadable": "The file could not be read.",
-      "version": "This venue plan file has a version this Control cannot read."
+      "version": "This venue file has a version this Control cannot read."
     },
     "first": "Pick a spot on either side. Then pick the same spot on the other side.",
     "fitView": "Fit to view",
@@ -1852,6 +1879,7 @@
     "noMarks": "No live references available. Use the grid or enter exact coordinates.",
     "noPlan": "Venue drawing",
     "north": "North (m)",
+    "notStored": "The 3D hall could not be stored in this browser. Free some disk space and import the venue again.",
     "one": "One match · Angle confirmed manually",
     "overlay": "Preview overlay",
     "pan": "Drag to pan · Scroll to zoom",
