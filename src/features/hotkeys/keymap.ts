@@ -98,25 +98,6 @@ const selectionKeyMap: KeyMap = {
 };
 
 const toggleOptionKeyMap: KeyMap = {
-  TOGGLE_BROADCAST_MODE_LEGACY: {
-    name: 'Toggle the broadcast mode switch (legacy version)',
-    sequence: 'mod+b',
-    group: HotkeyGroup.HIDDEN,
-    scopes: [HotkeyScope.GLOBAL],
-  },
-
-  TOGGLE_BROADCAST_MODE: {
-    name: 'Toggle the broadcast mode switch',
-    sequence: 'b',
-    scopes: [HotkeyScope.GLOBAL],
-  },
-
-  TOGGLE_PREFERRED_CHANNEL: {
-    name: 'Toggle the preferred channel switch',
-    sequence: 'c',
-    scopes: [HotkeyScope.GLOBAL],
-  },
-
   TOGGLE_DEVELOPER_MODE: {
     name: 'Toggle the developer mode switch',
     sequence: 'mod+shift+d',
@@ -131,37 +112,9 @@ const toggleOptionKeyMap: KeyMap = {
   },
 };
 
-const sendCommandKeyMap: KeyMap = {
-  SEND_FLASH_LIGHTS_COMMAND: {
-    name: 'Flash lights on selected UAVs',
-    sequence: 'w',
-    scopes: [HotkeyScope.GLOBAL],
-  },
-
-  SEND_TAKEOFF_COMMAND: {
-    name: 'Send takeoff command to selection',
-    sequence: 'mod+alt+t',
-    scopes: [HotkeyScope.GLOBAL],
-  },
-
-  SEND_LANDING_COMMAND: {
-    name: 'Send landing command to selection',
-    sequence: 'mod+alt+l',
-    scopes: [HotkeyScope.GLOBAL],
-  },
-
-  SEND_POSITION_HOLD_COMMAND: {
-    name: 'Send position hold command to selection',
-    sequence: 'mod+alt+p',
-    scopes: [HotkeyScope.GLOBAL],
-  },
-
-  SEND_RTH_COMMAND: {
-    name: 'Send return to home command to selection',
-    sequence: 'mod+alt+r',
-    scopes: [HotkeyScope.GLOBAL],
-  },
-};
+// No key sends a command to drones or changes where commands go (broadcast,
+// preferred channel): a key pressed by accident must not be able to fly, land
+// or stop anything. Commands are sent from buttons and menus only.
 
 const uavIdOverlayKeyMap: KeyMap = {
   TYPE_G: {
@@ -208,7 +161,6 @@ const uavIdOverlayKeyMap: KeyMap = {
 const keyMap: KeyMap = {
   ...selectionKeyMap,
   ...toggleOptionKeyMap,
-  ...sendCommandKeyMap,
   ...uavIdOverlayKeyMap,
   ...showConfiguratorKeyMap,
 

@@ -4,7 +4,6 @@ import { type UAVFilter } from '~/model/filtering';
 import {
   type BatteryDisplayStyle,
   type CoordinateFormat,
-  type UAVOperationConfirmationStyle,
 } from '~/model/settings';
 import { type UAVSortKey } from '~/model/sorting';
 
@@ -187,11 +186,6 @@ export type SettingsState = {
      * Whether to prefer percentages or voltages when showing the battery status
      */
     preferredBatteryDisplayStyle: BatteryDisplayStyle;
-
-    /**
-     * Whether to ask for confirmation when performing certain UAV-related operations
-     */
-    uavOperationConfirmationStyle: UAVOperationConfirmationStyle;
 
     /**
      * Maximum number of concurrent upload tasks for UAVs. May be undefined

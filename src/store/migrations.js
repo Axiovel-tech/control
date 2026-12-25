@@ -4,7 +4,7 @@ import { createNextState } from '@reduxjs/toolkit';
 import isEqual from 'lodash-es/isEqual';
 import { createMigrate } from 'redux-persist';
 
-import { BatteryThresholdType } from '~/features/safety/model';
+import { BatteryThresholdType, GeofenceAction } from '~/features/safety/model';
 import {
   DEFAULT_BATTERY_CELL_COUNT,
   LIPO_CRITICAL_VOLTAGE_THRESHOLD,
@@ -139,6 +139,18 @@ const migrations = {
       );
       layers.byId[id] = createNewLayer(id, 'venuePlan', 'Venue plan');
       layers.order.splice(gridIndex + 1, 0, id);
+    }
+  }),
+  7: createNextState((state) => {
+    // No setting skips the confirmation of drone commands any more
+    delete state.settings?.uavs?.uavOperationConfirmationStyle;
+  }),
+  8: createNextState((state) => {
+    // A geofence breach lands in place by default. The old default, Return,
+    // is stored with the mission and a show upload writes it to the drones,
+    // so it is moved once; the operator can still choose Return afterwards.
+    if (state.mission?.geofenceAction === GeofenceAction.RETURN) {
+      state.mission.geofenceAction = GeofenceAction.LAND;
     }
   }),
 };

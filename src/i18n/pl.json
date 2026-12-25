@@ -104,7 +104,6 @@
     "commands": {
       "land": "Lądowanie",
       "positionHold": "Trzymaj pozycję",
-      "powerOff": "Wyłączanie zasilania",
       "powerOn": "Włączanie zasilania",
       "reboot": "Ponowne uruchomienie",
       "returnToHome": "Powrót na startowisko",
@@ -163,9 +162,7 @@
     "holdAll": "Utrzymaj pozycję - wszystkie",
     "land": "Lądowanie",
     "landAll": "Lądowanie - wszystkie",
-    "selectionOnly": "Tylko wybrane",
-    "shutdown": "Zamknięcie",
-    "shutdownAll": "Zamknięcie - wszystkie"
+    "selectionOnly": "Tylko wybrane"
   },
   "lightControl": {
     "connectToAServer": "Połącz się z serwerem, aby sterować oświetleniem",

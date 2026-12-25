@@ -75,6 +75,35 @@
     "dm": "Degrees and minutes",
     "dms": "Degrees, minutes and seconds"
   },
+  "droneCommand": {
+    "confirm": {
+      "message": "Sends “{{command}}” to {{targets}}.",
+      "title": "{{command}}?"
+    },
+    "noTargets": {
+      "broadcast": "{{command}} not sent: Control knows no drones to send it to.",
+      "selection": "{{command}} not sent: no drone is selected. Select drones, or switch to broadcast."
+    },
+    "result": {
+      "andMore_one": "{{ids}} and {{count}} more",
+      "andMore_other": "{{ids}} and {{count}} more",
+      "failedFor": "{{command}} failed for {{failed}} of {{total}} drones: {{details}}"
+    },
+    "targets": {
+      "broadcast_one": "every drone on the network, by broadcast (Control lists {{count}} drone)",
+      "broadcast_other": "every drone on the network, by broadcast (Control lists {{count}} drones)",
+      "ids_one": "drone {{ids}}",
+      "ids_other": "{{count}} drones: {{ids}}"
+    },
+    "uploadParametersAndReboot": "Upload parameters and reboot",
+    "warning": {
+      "arm": "The propellers start spinning: keep clear of the drones.",
+      "disarm": "A flying drone refuses it.",
+      "returnToHome": "Each drone flies straight to its home position at its current height, all at the same time; nothing keeps their paths apart.",
+      "stopMotors": "The motors stop at once, in the air too: a flying drone falls.",
+      "takeoff": "The drones arm their motors and take off."
+    }
+  },
   "environmentEditorDialog": {
     "environmentSettings": "Environment settings",
     "indoor": "This show is an indoor show. You may specify the corners of the room in which the show is taking place (for visualisation purposes).",
@@ -259,12 +288,13 @@
     "commands": {
       "land": "Land",
       "positionHold": "Position hold",
-      "powerOff": "Power off",
       "powerOn": "Power on",
       "reboot": "Reboot",
       "returnToHome": "Return to home",
       "sleep": "Sleep",
-      "takeoff": "Takeoff"
+      "stopMotors": "Stop motors",
+      "takeoff": "Takeoff",
+      "wake": "Wake"
     },
     "geography": {
       "latitude": "Latitude",
@@ -330,8 +360,8 @@
     "land": "Land",
     "landAll": "Land all",
     "selectionOnly": "Selection only",
-    "shutdown": "Shut down",
-    "shutdownAll": "Shut down all"
+    "stopMotors": "Stop motors",
+    "stopMotorsAll": "Stop all motors"
   },
   "lightControl": {
     "connectToAServer": "Connect to a server to control lights",
@@ -1217,7 +1247,6 @@
       "missionSetup": "Mission setup",
       "missionSetupDescription": "Used before multi-drone missions to check whether each drone is at its prescribed takeoff position and is facing the right direction.",
       "operationSettings": "Operations",
-      "uavOperationConfirmations": "UAV operation confirmations",
       "warn": "Warn about drones not seen for at least"
     }
   },
@@ -1564,6 +1593,11 @@
     "tooltip": "Toolbox",
     "uploadInProgress": "Upload in progress"
   },
+  "twoClickConfirm": {
+    "clickAgain": "Click again: {{command}}",
+    "clickAgainWithWarning": "Click again: {{command}}. {{warning}}",
+    "commandForDrones": "{{command}} ({{n}} drones)"
+  },
   "uavErrorCode": {
     "0": "No error",
     "1": "Drone is on the ground with motors off",
@@ -1574,7 +1608,7 @@
     "130": "Autopilot communication protocol error",
     "131": "Prearm check failure",
     "132": "RC signal lost",
-    "133": "GPS signal lost or GPS error",
+    "133": "Position lost (no position estimate)",
     "134": "Battery low",
     "135": "Target not found",
     "136": "Target is too far",
@@ -1628,11 +1662,6 @@
     "75": "Drift from desired position is large",
     "8": "Motors are running while on ground",
     "9": "Drone is in sleep mode"
-  },
-  "uavOperationConfirmationStyle": {
-    "always": "Always ask for confirmation",
-    "never": "Never ask for confirmation",
-    "onlyMultiple": "Confirm when the operation may affect multiple UAVs"
   },
   "unit": {
     "degree": {
