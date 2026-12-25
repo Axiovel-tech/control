@@ -814,6 +814,7 @@
         "missing": "Planned initiators not in this survey: {{anchors}}",
         "planned": "Initiators now: {{current}}. New: {{planned}}",
         "repeated": "Retry writes the initiators: {{anchors}}",
+        "tooMany": "Not available: the profile has more than {{max}} initiators beside {{anchor}}.",
         "unknown": "not known",
         "written": "Initiators: {{anchors}}"
       },
@@ -932,7 +933,6 @@
         "format": "Choose an anchor geometry file (axio-survey-profile).",
         "frameApart": "The origin and the +x anchor must be two anchors planned at least 10 cm apart",
         "frameSlot": "{{anchor}} is missing from the anchor geometry.",
-        "initiators": "At most {{max}} initiators beside {{anchor}}",
         "json": "The file is not JSON",
         "links": "{{anchor}} keeps {{links}} links after the skipped pairs; it needs {{needed}}",
         "name": "The geometry has no name.",

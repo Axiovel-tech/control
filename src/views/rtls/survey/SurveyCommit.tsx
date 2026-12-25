@@ -23,7 +23,10 @@ import {
   type RtlsSurveyMacDevice,
 } from '~/features/rtls/survey-messages';
 import { type StoredInitiators } from '~/features/rtls/survey-page';
-import { type PlannedInitiators } from '~/features/rtls/survey-profile';
+import {
+  MAX_FURTHER_INITIATORS,
+  type PlannedInitiators,
+} from '~/features/rtls/survey-profile';
 
 import { type AnchorNamer } from './labels';
 
@@ -104,6 +107,7 @@ const Initiators = ({
                 data-testid='rtls-survey-change-initiators'
                 size='small'
                 checked={changeInitiators}
+                disabled={planned.tooMany}
                 onChange={(event) => onChangeInitiators(event.target.checked)}
               />
             }
@@ -122,6 +126,18 @@ const Initiators = ({
               planned: withTimeReference(asDevices(planned.ids)),
             })}
           </Typography>
+          {planned.tooMany && (
+            <Typography
+              variant='body2'
+              color='warning.main'
+              data-testid='rtls-survey-initiators-too-many'
+            >
+              {t('rtlsSurvey.commit.initiators.tooMany', {
+                max: MAX_FURTHER_INITIATORS,
+                anchor: t('rtlsAnchor.role.slot', { slot: 0 }),
+              })}
+            </Typography>
+          )}
         </Box>
       )}
       {written !== undefined && (!offered || controls.retry) && (

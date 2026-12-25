@@ -299,7 +299,9 @@ export function surveyPage(
     ? undefined
     : plannedInitiators(profile, measured);
   const changeInitiators =
-    initiators !== undefined && slice.changeInitiators === true;
+    initiators !== undefined &&
+    !initiators.tooMany &&
+    slice.changeInitiators === true;
   const acknowledged =
     slice.acknowledged !== undefined &&
     slice.acknowledged === warningsSignature(survey);

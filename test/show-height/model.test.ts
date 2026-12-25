@@ -1,5 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 
+import { parseSurveyProfile } from '~/features/rtls/survey-profile';
 import type { StoredUAV } from '~/features/uavs/types';
 import {
   evaluateShowHeight,
@@ -98,6 +99,20 @@ describe('hall floor', () => {
       floor: -1.5,
       tiersDiffer: false,
     });
+  });
+
+  test('is known with a profile that marks many initiators', () => {
+    const { profile } = parseSurveyProfile({
+      ...LOADED.profile,
+      anchors: LOADED.profile.anchors.map((anchor) => ({
+        ...anchor,
+        initiator: true,
+      })),
+    });
+    expect(profile).toBeDefined();
+    expect(
+      surveyHeights(surveyedAnchors(), { ...LOADED, profile: profile! }).floor
+    ).toBe(-1.5);
   });
 
   test('warns when the tiers disagree by more than 10 cm', () => {

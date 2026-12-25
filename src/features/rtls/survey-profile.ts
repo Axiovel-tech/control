@@ -67,7 +67,7 @@ const SLOTS = 8;
 const TIME_REFERENCE_SLOT = 0;
 
 /** How many initiators a commit writes at most beside the time reference. */
-const MAX_FURTHER_INITIATORS = 3;
+export const MAX_FURTHER_INITIATORS = 3;
 
 /** How far apart the origin and +x anchors must be planned, metres. */
 const FRAME_APART_M = 0.1;
@@ -173,15 +173,6 @@ const furtherInitiatorSlots = (
   anchors.flatMap(({ initiator, slot }) =>
     initiator && slot !== TIME_REFERENCE_SLOT ? [slot] : []
   );
-
-const checkInitiators = (anchors: readonly RtlsSurveyProfileAnchor[]): void => {
-  if (furtherInitiatorSlots(anchors).length > MAX_FURTHER_INITIATORS) {
-    fail('initiators', {
-      anchor: slotName(TIME_REFERENCE_SLOT),
-      max: MAX_FURTHER_INITIATORS,
-    });
-  }
-};
 
 /** The tiers must be lowest first by the mean height of their anchors. */
 const checkTierOrder = (
@@ -345,7 +336,6 @@ const readProfile = (raw: unknown): RtlsSurveyProfile => {
   const tiers = readTiers(raw.tiers);
   const anchors = readAnchors(raw.anchors, tiers);
   checkTierOrder(anchors, tiers);
-  checkInitiators(anchors);
   const frame = readFrame(raw.frame, anchors);
   const skipPairs = readSkipPairs(raw.skipPairs, anchors);
   checkLinks(anchors, skipPairs ?? []);
@@ -405,6 +395,8 @@ export type PlannedInitiators = {
   ids: string[];
   /** Planned initiators that are not among the measured anchors. */
   missingSlots: number[];
+  /** More than the anchors can store: no commit can write them. */
+  tooMany: boolean;
 };
 
 /**
@@ -423,6 +415,7 @@ export function plannedInitiators(
   return {
     ids: slots.flatMap((slot) => bySlot.get(slot)?.id ?? []),
     missingSlots: slots.filter((slot) => !bySlot.has(slot)),
+    tooMany: slots.length > MAX_FURTHER_INITIATORS,
   };
 }
 

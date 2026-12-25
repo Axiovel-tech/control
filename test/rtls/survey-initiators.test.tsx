@@ -86,6 +86,7 @@ describe('the planned initiators', () => {
     expect(plannedInitiators(profileWith([3, 0, 1]), ANCHORS)).toEqual({
       ids: ['102', '104'],
       missingSlots: [],
+      tooMany: false,
     });
   });
 
@@ -93,6 +94,7 @@ describe('the planned initiators', () => {
     expect(plannedInitiators(profileWith([0]), ANCHORS)).toEqual({
       ids: [],
       missingSlots: [],
+      tooMany: false,
     });
   });
 
@@ -105,14 +107,18 @@ describe('the planned initiators', () => {
     expect(plannedInitiators(profileWith([0, 1, 6]), ANCHORS)).toEqual({
       ids: ['102'],
       missingSlots: [6],
+      tooMany: false,
     });
   });
 
-  test('a profile with more than the anchors can hold is refused', () => {
-    expect(withInitiators([0, 1, 2, 3]).error).toBeUndefined();
-    expect(withInitiators([0, 1, 2, 3, 4]).error?.key).toBe(
-      'rtlsSurvey.profile.invalid.initiators'
+  test('a profile with more than the anchors can hold still loads', () => {
+    expect(withInitiators([0, 1, 2, 3, 4]).error).toBeUndefined();
+    expect(plannedInitiators(profileWith([0, 1, 2, 3]), ANCHORS)?.tooMany).toBe(
+      false
     );
+    expect(
+      plannedInitiators(profileWith([0, 1, 2, 3, 4]), ANCHORS)?.tooMany
+    ).toBe(true);
   });
 });
 
@@ -214,6 +220,15 @@ describe('the commit with planned initiators', () => {
     expect(
       await commit(changing(readyStore(profileWith([]))))
     ).not.toHaveProperty('initiators');
+  });
+
+  test('leaves them alone when the profile plans too many', async () => {
+    const store = changing(readyStore(profileWith([0, 1, 2, 3, 4])));
+    expect(pageOf(store)).toMatchObject({
+      changeInitiators: false,
+      controls: { canCommit: true },
+    });
+    expect(await commit(store)).not.toHaveProperty('initiators');
   });
 
   test('is held back while a planned initiator was not measured', async () => {
@@ -318,6 +333,17 @@ describe('what the crew sees', () => {
     const store = readyStore(BOX_A_PROFILE);
     expect(checkbox.exec(render(store))?.[0]).not.toContain('checked');
     expect(checkbox.exec(render(changing(store)))?.[0]).toContain('checked');
+  });
+
+  test('before the commit: why too many cannot be written', () => {
+    const markup = render(readyStore(profileWith([0, 1, 2, 3, 4])));
+    expect(/<input[^>]*type="checkbox"[^>]*>/.exec(markup)?.[0]).toContain(
+      'disabled'
+    );
+    expect(markup).toContain('rtlsSurvey.commit.initiators.tooMany(3|');
+    expect(render(readyStore(profileWith([0, 1, 2, 3])))).not.toContain(
+      'tooMany'
+    );
   });
 
   test('before the commit: a planned initiator that was not measured', () => {
