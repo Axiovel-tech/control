@@ -1,16 +1,33 @@
-import { type ShowAudioStatus } from './types';
+import { type ShowAudioStatus, type ShowAudioSyncState } from './types';
 
 /**
  * Whether the operator can stop the music of the server: while it plays or is
  * armed, and as long as a track is scheduled for a show start, which includes
  * the time after the music is committed to the show but not armed yet. Not
- * once an operator stop holds for that start.
+ * once an operator stop holds for that start. A running test can always be
+ * stopped.
  */
 export const canStopMusic = (server?: ShowAudioStatus): boolean =>
+  server?.test === true ||
   server?.state === 'armed' ||
   server?.state === 'playing' ||
   (server?.state !== 'stopped' &&
     Boolean(server?.track && server.startTime !== null));
+
+/**
+ * Whether the operator can test the audio output of the server: not while a
+ * show start is set, unless its music has finished, nor while the music of the
+ * loaded show is on its way to the server, which would end the test.
+ */
+export const canTestMusic = (
+  server: ShowAudioStatus | undefined,
+  sync: ShowAudioSyncState
+): boolean =>
+  server !== undefined &&
+  !server.test &&
+  (server.startTime === null || server.state === 'finished') &&
+  sync.status !== 'checking' &&
+  sync.status !== 'uploading';
 
 /**
  * Applies an edited playback offset and returns the text the offset field

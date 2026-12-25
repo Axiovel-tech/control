@@ -1274,6 +1274,10 @@
       "stopFailed": "Failed to stop music: {{error}}",
       "stopped": "Stopped by operator",
       "syncFailed": "Music sync failed: {{error}}",
+      "test": "Test music output",
+      "testFailed": "Failed to test the music output: {{error}}",
+      "testing": "Testing the output with this music",
+      "testingTone": "Testing the output: beeps left, then right",
       "track": "{{name}} ({{duration}})",
       "unavailable": "Music player not available",
       "uploading": "Uploading music to server… {{percent}}%"
