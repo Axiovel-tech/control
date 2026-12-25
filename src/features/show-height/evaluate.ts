@@ -4,7 +4,9 @@
  * Heights are metres, up, in the anchors' frame, whose 0 is at `ORIGIN_ALT`.
  * The show's own 0 stands at `showZero` = floor + stage + tag. A drone's
  * offset is its measured height minus its planned one; the offset the fleet
- * has in common is its median, and what is left is the drone's own error.
+ * has in common is its median, and what is left is the drone's own error. When
+ * two halves of the fleet stand apart, their middle suits neither: the half
+ * closer to the plan counts then.
  */
 
 import {
@@ -48,6 +50,13 @@ export type HeightNotice =
   | { kind: 'lowClearance'; level: 'strong'; clearance: number }
   | { kind: 'fewRead'; level: 'strong'; read: number; total: number }
   | { kind: 'singleDrone'; level: 'warning' }
+  | {
+      kind: 'twoHeights';
+      level: 'strong';
+      difference: number;
+      low: string[];
+      high: string[];
+    }
   | { kind: 'groupsDiffer'; level: 'warning'; difference: number }
   | { kind: 'groupSpread'; level: 'warning'; pad: number; difference: number }
   | { kind: 'tiersDiffer'; level: 'warning' };
@@ -92,6 +101,45 @@ export function heightGroups(pads: readonly PlannedPad[]): HeightGroup[] {
   }));
 }
 
+type RaisedDrone = { planned: PlannedPad; raised: number };
+
+/** One half of a fleet at two heights; `raised` is where most of it stands. */
+type FleetHalf = { raised: number; uavIds: string[] };
+
+/**
+ * The lower and the upper half of the drones by how far they are raised, when
+ * a gap wider than the margin lies between them.
+ */
+function twoHalves(
+  drones: readonly RaisedDrone[]
+): [FleetHalf, FleetHalf] | undefined {
+  const sorted = [...drones].sort((a, b) => a.raised - b.raised);
+  const middle = sorted.length / 2;
+  if (
+    middle < 1 ||
+    !Number.isInteger(middle) ||
+    roundMm(sorted[middle].raised - sorted[middle - 1].raised) <= PAD_MARGIN_M
+  ) {
+    return undefined;
+  }
+  // a drone far from the rest of its half says nothing about that half
+  const halfOf = (members: RaisedDrone[], nearest: number): FleetHalf => ({
+    raised:
+      median(
+        members
+          .map(({ raised }) => raised)
+          .filter((raised) => Math.abs(raised - nearest) <= PAD_MARGIN_M)
+      ) ?? nearest,
+    uavIds: [...members]
+      .sort((a, b) => a.planned.slot - b.planned.slot)
+      .map(({ planned }) => planned.uavId),
+  });
+  return [
+    halfOf(sorted.slice(0, middle), sorted[middle - 1].raised),
+    halfOf(sorted.slice(middle), sorted[middle].raised),
+  ];
+}
+
 function droneHeight(
   planned: PlannedPad,
   measured: number,
@@ -134,8 +182,20 @@ const commonOffsetNotice = (offset: number): HeightNotice => ({
 const readingNotices = (
   drones: readonly DroneHeight[],
   total: number,
-  floor: number | undefined
+  floor: number | undefined,
+  halves: [FleetHalf, FleetHalf] | undefined
 ): HeightNotice[] => [
+  ...(halves === undefined
+    ? []
+    : [
+        {
+          kind: 'twoHeights',
+          level: 'strong',
+          difference: roundMm(halves[1].raised - halves[0].raised),
+          low: halves[0].uavIds,
+          high: halves[1].uavIds,
+        } as const,
+      ]),
   ...(drones.length * 2 < total
     ? [
         {
@@ -212,6 +272,12 @@ function noticesOf(
 
 const LEVELS: HeightNoticeLevel[] = ['strong', 'warning', 'info'];
 
+/** What two halves apart say already, in other words. */
+const SAME_AS_TWO_HEIGHTS: Array<HeightNotice['kind']> = [
+  'groupsDiffer',
+  'groupSpread',
+];
+
 const mostSeriousFirst = (notices: HeightNotice[]): HeightNotice[] =>
   notices.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
 
@@ -253,12 +319,16 @@ export function evaluateShowHeight({
     const reading = readings[planned.uavId];
     return reading === undefined || reading.missing !== undefined
       ? []
-      : [{ planned, height: reading.amsl - originAmsl }];
+      : [
+          {
+            planned,
+            height: reading.amsl - originAmsl,
+            raised: reading.amsl - originAmsl - planned.pad,
+          },
+        ];
   });
-  const raised = median(
-    measured.map(({ planned, height }) => height - planned.pad)
-  );
-  if (raised === undefined || survey.planar) {
+  const middle = median(measured.map(({ raised }) => raised));
+  if (middle === undefined || survey.planar) {
     return undefined;
   }
 
@@ -267,12 +337,19 @@ export function evaluateShowHeight({
     held !== undefined
       ? held.amslReference - originAmsl
       : floor === undefined
-        ? raised
+        ? middle
         : floor + stageHeight + TAG_HEIGHT_M
+  );
+  // a height that is set stays, wherever the drones stand
+  const halves = held === undefined ? twoHalves(measured) : undefined;
+  const offsets = (halves ?? [{ raised: middle }]).map(
+    ({ raised }) => raised - showZero
   );
   const commonOffset =
     held?.commonOffset ??
-    (floor === undefined ? 0 : roundMm(raised - showZero));
+    (floor === undefined
+      ? 0
+      : roundMm(offsets.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a))));
   const drones = measured
     .map(({ planned, height }) =>
       droneHeight(planned, height, { showZero, commonOffset })
@@ -302,9 +379,16 @@ export function evaluateShowHeight({
     }),
     groups,
     notices: mostSeriousFirst([
-      ...(held === undefined ? readingNotices(drones, pads.length, floor) : []),
-      ...noticesOf(survey, commonOffset, groups, lowest),
-      ...groupSpreadNotices(groups, drones),
+      ...(held === undefined
+        ? readingNotices(drones, pads.length, floor, halves)
+        : []),
+      ...[
+        ...noticesOf(survey, commonOffset, groups, lowest),
+        ...groupSpreadNotices(groups, drones),
+      ].filter(
+        ({ kind }) =>
+          halves === undefined || !SAME_AS_TWO_HEIGHTS.includes(kind)
+      ),
     ]),
   };
 }

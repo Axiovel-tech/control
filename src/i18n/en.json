@@ -1557,6 +1557,7 @@
     },
     "tiersDiffer": "The anchor tiers disagree on the hall floor. Check the survey and its profile.",
     "title": "Set show height",
+    "twoHeights": "Against their plan, the drones stand at two heights, {{cm}} cm apart. Lower: {{low}}. Higher: {{high}}. Check the boxes.",
     "tooFar": "More than {{cm}} cm off cannot be set. Correct the stage height or the survey.",
     "upload": {
       "decline": "Upload without",

@@ -79,6 +79,12 @@ const describeNotice = (notice: HeightNotice, t: TFunction): string => {
         read: notice.read,
         total: notice.total,
       });
+    case 'twoHeights':
+      return t('showHeight.twoHeights', {
+        cm: centimetres(notice.difference),
+        low: notice.low.join(', '),
+        high: notice.high.join(', '),
+      });
     case 'singleDrone':
       return t('showHeight.singleDrone');
     case 'tiersDiffer':
