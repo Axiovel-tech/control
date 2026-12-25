@@ -23,6 +23,7 @@ import { PromptDialogType, type PromptOptions } from './types';
 type PromptDialogFormProps = Pick<
   PromptOptions,
   | 'cancelButtonLabel'
+  | 'focusCancel'
   | 'initialValues'
   | 'message'
   | 'schema'
@@ -37,6 +38,7 @@ type PromptDialogFormProps = Pick<
 
 const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
   cancelButtonLabel,
+  focusCancel,
   initialValues,
   message,
   onCancel,
@@ -50,7 +52,12 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
     <DialogContent>
       {message && (
         <Box sx={{ py: 1 }}>
-          <DialogContentText>{message}</DialogContentText>
+          <DialogContentText
+            data-testid='prompt-dialog.message'
+            sx={{ whiteSpace: 'pre-line' }}
+          >
+            {message}
+          </DialogContentText>
         </Box>
       )}
       {/* TODO: Make sure that `GENERIC` prompt dialogs always have `schema` */}
@@ -76,13 +83,18 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
         <DialogActions style={{ padding: 0 }}>
           <Button
             color='primary'
+            data-testid='prompt-dialog.confirm'
             onClick={(): void => {
               onSubmit({ formData: { confirmed: true } });
             }}
           >
             {submitButtonLabel ?? t('general.action.confirm')}
           </Button>
-          <Button onClick={onCancel}>
+          <Button
+            autoFocus={focusCancel}
+            data-testid='prompt-dialog.cancel'
+            onClick={onCancel}
+          >
             {cancelButtonLabel ?? t('general.action.cancel')}
           </Button>
         </DialogActions>

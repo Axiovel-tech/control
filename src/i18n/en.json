@@ -1246,6 +1246,11 @@
         "outdoor": "The show must use an outdoor (georeferenced) environment"
       }
     },
+    "authorizationCheck": {
+      "authorizeAnyway": "Authorize anyway",
+      "notUploaded": "Upload failed, missing or outdated: {{drones}}. These drones may fly an old show or not fly at all.",
+      "title": "Authorize the start?"
+    },
     "authorizationReq": "Authorization required before takeoff",
     "authorizeTheStart": "Authorize start of show",
     "authorized": "Show authorized to start",
@@ -1774,6 +1779,7 @@
     "retryFailedAttempts": "Retry failed attempts automatically",
     "uploadAttemptFailed": "Upload attempt failed.",
     "uploadCancelled": "Upload cancelled by user.",
+    "uploadFailedOn": "Upload finished, but failed on: {{uavs}}",
     "uploadFinishedSuccessfully": "Upload finished successfully.",
     "uploadInProgress": "Upload in progress…",
     "uploadInProgressWithEstimate": "Estimated time remaining: {{time}}",

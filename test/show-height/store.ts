@@ -8,11 +8,13 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 
 import missionReducer, { _setMapping } from '~/features/mission/slice';
+import promptReducer from '~/features/prompt/slice';
 import rtlsReducer, { setRtlsAnchors } from '~/features/rtls/slice';
 import rtlsSurveyReducer, {
   rtlsSurveyProfileLoaded,
 } from '~/features/rtls/survey';
 import safetyReducer from '~/features/safety/slice';
+import selectionReducer from '~/features/selection/slice';
 import serversReducer, { addServerFeatures } from '~/features/servers/slice';
 import { readAnnouncedFeatures } from '~/features/servers/utils';
 import settingsReducer from '~/features/settings/slice';
@@ -72,10 +74,12 @@ export const createStore = () => {
   const sagas = createSagaMiddleware();
   const store = configureStore({
     reducer: combineReducers({
+      dialogs: combineReducers({ prompt: promptReducer }),
       mission: missionReducer,
       rtls: rtlsReducer,
       rtlsSurvey: rtlsSurveyReducer,
       safety: safetyReducer,
+      selection: selectionReducer,
       servers: serversReducer,
       settings: settingsReducer,
       show: showReducer,
