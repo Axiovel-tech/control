@@ -143,6 +143,9 @@ describe('C1. a sketch that cannot be sent is a changed sketch', () => {
         offline={[]}
         locked={false}
         nameOf={(id) => id}
+        currentInitiators={[]}
+        changeInitiators={false}
+        onChangeInitiators={noop}
         onCommit={noop}
         onLock={noop}
       />

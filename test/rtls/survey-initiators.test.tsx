@@ -182,7 +182,8 @@ describe('the commit with planned initiators', () => {
 
   test('a retry repeats the commit and sends no list of its own', async () => {
     const store = changing(readyStore(BOX_A_PROFILE));
-    const incomplete = COMMIT_INCOMPLETE.body as {
+    const incomplete = COMMIT_INCOMPLETE.body as unknown as {
+      type: string;
       survey: { commit: Record<string, unknown> };
     };
     sendMessage.mockResolvedValueOnce(
