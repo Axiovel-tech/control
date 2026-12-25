@@ -8,21 +8,31 @@ import {
   type PayloadAction,
 } from '@reduxjs/toolkit';
 
+import type { FlightLogKind } from '~/model/enums';
 import type UAV from '~/model/uav';
 import { type AppDispatch, type AppSelector } from '~/store/reducers';
+
+type FlightLog = {
+  id: string;
+  timestamp?: number;
+  kind: FlightLogKind;
+  size?: number;
+  body: string;
+};
 
 // Poor man's content-addressable store for keeping the downloaded logs
 // NOTE: This is a very one-off solution, no effort has been made to generalize
 //       it. If we need a reusable version it should be cleaned up and moved to
 //       `~/utils`. (Or, rather, a proper CAS package should be included.)
 const logContents = new (class {
-  #data: Record<string, string> = {};
+  #data: Record<string, FlightLog> = {};
   #encoder = new TextEncoder();
-  write = async (item: string) => {
+  write = async (item: FlightLog) => {
+    const payload = JSON.stringify(item);
     // prettier-ignore
     const hash = (
       Array.from(new Uint8Array(
-        await window.crypto.subtle.digest('SHA-1', this.#encoder.encode(item))
+        await window.crypto.subtle.digest('SHA-1', this.#encoder.encode(payload))
       ), (byte) => byte.toString(16).padStart(2, '0')).join('')
     );
     this.#data[hash] = item;
@@ -132,7 +142,7 @@ export const initiateLogDownload =
   };
 
 export const storeDownloadedLog =
-  (uavId: UAV['id'], logId: LogId, log: string) =>
+  (uavId: UAV['id'], logId: LogId, log: FlightLog) =>
   async (dispatch: AppDispatch) => {
     const value = await logContents.write(log);
     dispatch(setLogDownloadValue(uavId, logId, value));
@@ -148,7 +158,7 @@ export const getLogDownloadState =
 export const retrieveDownloadedLog = (
   uavId: UAV['id'],
   logId: LogId
-): AppSelector<string | undefined> =>
+): AppSelector<FlightLog | undefined> =>
   createSelector(getLogDownloadState(uavId, logId), (state) => {
     if (state?.status === LogDownloadStatus.SUCCESS) {
       return logContents.read(state.value);
