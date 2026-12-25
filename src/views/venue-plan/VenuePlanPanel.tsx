@@ -14,11 +14,7 @@ import {
   getVenuePlan,
   getVenuePlanFit,
 } from '~/features/venue-plan/selectors';
-import {
-  clearAlignment,
-  loadVenuePlan,
-  removeVenuePlan,
-} from '~/features/venue-plan/slice';
+import { clearAlignment } from '~/features/venue-plan/slice';
 
 import AlignmentDialog from './AlignmentDialog';
 import { toCm } from './format';
@@ -46,11 +42,7 @@ const VenuePlanPanel = () => {
         '& > :not(.venue-preview)': { flexShrink: 0 },
       }}
     >
-      <PlanFileSection
-        plan={plan}
-        onLoad={(p) => dispatch(loadVenuePlan(p))}
-        onRemove={() => dispatch(removeVenuePlan())}
-      />
+      <PlanFileSection plan={plan} />
       {plan ? (
         <>
           <PlanDrawing plan={plan} matches={fit ? saved?.matches : undefined} />
