@@ -288,7 +288,10 @@ const createShowLoaderThunkFactory = (
  */
 export const loadShowFromFile = createShowLoaderThunkFactory(
   async (file) => {
-    const url = file && file.path ? `file://${file.path}` : undefined;
+    // Files reloaded by us carry their own path; for the ones picked by the
+    // user we have to ask Electron
+    const path = file?.path || globalThis.bridge?.getPathForFile?.(file);
+    const url = path ? `file://${path}` : undefined;
 
     if (isGdmFile(file)) {
       // No base64Blob: features that send the show file itself to the server
