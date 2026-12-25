@@ -1230,6 +1230,8 @@
     },
     "authorizationCheck": {
       "authorizeAnyway": "Authorize anyway",
+      "oldShow": "may fly an old show. Upload again.",
+      "oldShowAndHeight": "may fly an old show at another height. Upload again.",
       "title": "Authorize the start?",
       "tooHighUncertain_one": "may stay on the ground: too high. Check its box.",
       "tooHighUncertain_other": "may stay on the ground: too high. Check their boxes.",
@@ -1238,7 +1240,8 @@
       "tooLowUncertain_one": "may stay on the ground: too low. Check its box.",
       "tooLowUncertain_other": "may stay on the ground: too low. Check their boxes.",
       "tooLow_one": "will stay on the ground: too low. Check its box.",
-      "tooLow_other": "will stay on the ground: too low. Check their boxes."
+      "tooLow_other": "will stay on the ground: too low. Check their boxes.",
+      "uploading": "may fly an old show: still uploading. Wait for the upload."
     },
     "authorizationReq": "Authorization required before takeoff",
     "authorizeTheStart": "Authorize start of show",
@@ -1814,6 +1817,7 @@
     "retryFailedAttempts": "Retry failed attempts automatically",
     "uploadAttemptFailed": "Upload attempt failed.",
     "uploadCancelled": "Upload cancelled by user.",
+    "uploadFailedOn": "Upload finished, but failed on: {{uavs}}",
     "uploadFinishedSuccessfully": "Upload finished successfully.",
     "uploadInProgress": "Upload in progress…",
     "uploadInProgressWithEstimate": "Estimated time remaining: {{time}}",
