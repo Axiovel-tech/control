@@ -31,6 +31,8 @@ export type UAVSortKeyAndOrder = {
   reverse: boolean;
 };
 
+export type ThreeDDetail = 'auto' | 'low' | 'medium' | 'high';
+
 // Set of application settings.
 // This is a two-level key-value store; the first level is the
 // setting 'categories', the second level is the actual settings.
