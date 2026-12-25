@@ -5,9 +5,14 @@ import { getUAVIdToStateMapping } from '~/features/uavs/selectors';
 import { isUploadInProgress } from '~/features/upload/selectors';
 import type { AppThunk } from '~/store/reducers';
 
-import { AVERAGING_MS } from './constants';
+import { AVERAGING_MS, MAX_READING_MS } from './constants';
 import { canBeUploaded, type DroneHeight } from './evaluate';
-import { addSamples, averageSamples, type HeightSamples } from './reading';
+import {
+  addSamples,
+  averageSamples,
+  type HeightSamples,
+  isEveryDroneCalm,
+} from './reading';
 import {
   getHeldShowHeight,
   getPlannedPads,
@@ -29,25 +34,33 @@ import {
 /** Shorter than the time between two batches of reports in the store. */
 const SAMPLING_PERIOD_MS = 250;
 
-/** Averages the heights of the mission's drones; does nothing while one runs. */
+/**
+ * Reads the heights of the mission's drones until each was calm for a while,
+ * or the time is up; does nothing while a reading runs.
+ */
 export const readPadHeights =
   (): AppThunk<Promise<void>> => async (dispatch, getState) => {
     if (getShowHeightState(getState()).averagingSince !== undefined) {
       return;
     }
     const samples: HeightSamples = {};
-    const uavIds = () => getPlannedPads(getState()).map(({ uavId }) => uavId);
+    const drones = () =>
+      [
+        samples,
+        getUAVIdToStateMapping(getState()),
+        getPlannedPads(getState()).map(({ uavId }) => uavId),
+      ] as const;
     const startedAt = Date.now();
+    const elapsed = () => Date.now() - startedAt;
     dispatch(_averagingStarted(startedAt));
-    while (Date.now() - startedAt < AVERAGING_MS) {
-      addSamples(samples, getUAVIdToStateMapping(getState()), uavIds());
+    do {
+      addSamples(...drones());
       await delay(SAMPLING_PERIOD_MS);
-    }
-    dispatch(
-      _averagingFinished(
-        averageSamples(samples, getUAVIdToStateMapping(getState()), uavIds())
-      )
+    } while (
+      elapsed() < AVERAGING_MS ||
+      (elapsed() < MAX_READING_MS && !isEveryDroneCalm(...drones()))
     );
+    dispatch(_averagingFinished(averageSamples(...drones())));
   };
 
 /** Opens the dialog with fresh heights on the way. */

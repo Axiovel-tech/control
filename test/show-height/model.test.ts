@@ -17,6 +17,7 @@ import {
   addSamples,
   averageSamples,
   type HeightSamples,
+  isEveryDroneCalm,
 } from '~/features/show-height/reading';
 import { sideView } from '~/features/show-height/side-view';
 import { median } from '~/features/show-height/statistics';
@@ -446,9 +447,24 @@ describe('readings', () => {
     return averageSamples(samples, { 1: reports.at(-1) }, ['1'])['1'];
   };
 
+  /** Reports every half second from `since` on, at these heights. */
+  const every500 = (heights: number[], since = 0) =>
+    heights.map((amsl, index) => at(amsl, since + index * 500));
+
   test('average the reports and count each one once', () => {
-    expect(read([at(10, 1), at(10, 1), at(10.02, 2), at(10.04, 3)])).toEqual({
+    const reports = every500([10, 10.02, 10.04, 10.02, 10, 10.02, 10.04]);
+    expect(read([...reports, ...reports.slice(-1)])).toEqual({
       amsl: expect.closeTo(10.02),
+      samples: 7,
+    });
+  });
+
+  test('reports of less than three seconds are no reading', () => {
+    expect(read(every500([10, 10, 10, 10, 10, 10]))).toEqual({
+      missing: 'noHeight',
+    });
+    expect(read([at(10, 1000), at(10, 4000)])).toEqual({ missing: 'noHeight' });
+    expect(read([0, 2000, 4000].map((time) => at(10, time)))).toMatchObject({
       samples: 3,
     });
   });
@@ -460,19 +476,55 @@ describe('readings', () => {
   });
 
   test('a position from before the drone was moved does not count', () => {
-    const old = at(10.04, 1000, 3001);
-    const now = [3100, 3600, 4100].map((time) => at(10, time));
-    expect(read([old, ...now])).toMatchObject({ amsl: 10, samples: 3 });
+    const old = at(10.5, 1000, 3001);
+    const now = every500([10, 10, 10, 10, 10, 10, 10], 3100);
+    expect(read([old, ...now])).toMatchObject({ amsl: 10, samples: 7 });
     expect(read([old, ...now.slice(1)])).toEqual({ missing: 'noHeight' });
   });
 
-  test('a drone that is carried meanwhile gives no reading', () => {
-    expect(read([at(10, 1), at(10.02, 2), at(10.05, 3)])).toMatchObject({
-      samples: 3,
+  test('a wobble does not matter once the drone stood calm', () => {
+    const calm = [10, 10, 10, 10, 10, 10, 10];
+    expect(read(every500([10.06, 9.98, ...calm]))).toMatchObject({ amsl: 10 });
+    expect(read(every500([...calm, 10.03, 9.96]))).toMatchObject({
+      amsl: expect.closeTo(10),
     });
-    expect(read([at(10, 1), at(10.02, 2), at(10.06, 3)])).toEqual({
+    expect(read(every500([10, 10.06, 10, 10.06, 10, 10.06, 10]))).toEqual({
       missing: 'moving',
     });
+  });
+
+  test('a carried drone has no height until it stands calm in its new place', () => {
+    const before = [10, 10, 10, 10, 10, 10, 10];
+    const carried = [10.4, 11, 10.7];
+    const after = [10.3, 10.3, 10.3, 10.3, 10.3, 10.3, 10.3];
+    expect(read(every500([...before, ...carried]))).toEqual({
+      missing: 'moving',
+    });
+    expect(read(every500([...before, ...carried, ...after.slice(1)]))).toEqual({
+      missing: 'moving',
+    });
+    expect(read(every500([...before, ...carried, ...after]))).toMatchObject({
+      amsl: expect.closeTo(10.3),
+      samples: 7,
+    });
+  });
+
+  test('are complete once every drone that reports at rest was calm', () => {
+    const samples: HeightSamples = {};
+    const add = (id: string, reports: StoredUAV[]) => {
+      for (const uav of reports) {
+        addSamples(samples, { [id]: uav }, [id]);
+      }
+    };
+    const resting = { 1: at(10, 1), 2: at(10, 1), silent: drone({}) };
+    add('1', every500([10, 10, 10, 10, 10, 10, 10]));
+    expect(isEveryDroneCalm(samples, resting, ['1', 'silent'])).toBe(true);
+    add('2', every500([10, 10, 10]));
+    expect(isEveryDroneCalm(samples, resting, ['1', '2'])).toBe(false);
+    const asleep = drone({ errors: [UAVErrorCode.SLEEPING] });
+    expect(
+      isEveryDroneCalm(samples, { ...resting, 2: asleep }, ['1', '2'])
+    ).toBe(true);
   });
 
   test('leave out drones that are asleep, gone, armed or have no position', () => {

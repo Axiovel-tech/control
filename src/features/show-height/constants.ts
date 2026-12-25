@@ -36,13 +36,16 @@ export const GROUP_GAP_M = 0.05;
 /** A planned height that falls by no more than this still climbs. */
 export const CLIMB_TOLERANCE_M = 0.02;
 
-/** How long the heights at rest are averaged. */
+/** How long a drone must stand calm: its height is averaged over that time. */
 export const AVERAGING_MS = 3000;
 
-/** Fewer reports than this in that time are no reading. */
+/** A reading ends by then, whether every drone was calm or not. */
+export const MAX_READING_MS = 10_000;
+
+/** Fewer reports than this in the calm time are no reading. */
 export const MIN_SAMPLES = 3;
 
-/** Reports that lie farther apart are of a drone that is being carried. */
+/** Reports of a calm drone lie no farther apart than this. */
 export const MAX_SPREAD_M = 0.05;
 
 /** A position that was this old when the drone was last heard is no report. */

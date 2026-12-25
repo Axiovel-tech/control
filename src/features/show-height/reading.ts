@@ -1,5 +1,7 @@
 /**
- * @file The drones' heights at rest, averaged over a few seconds.
+ * @file The drones' heights at rest, averaged over a few calm seconds. The
+ * height of a drone that stands still can wobble for a while by more than a
+ * calm one may, so a reading waits for a calm stretch of every drone.
  *
  * The flight controller reports its altitude above mean sea level about
  * twice a second, cut to whole centimetres, and the store takes the reports
@@ -10,7 +12,12 @@ import type { StoredUAV } from '~/features/uavs/types';
 import { UAVAge } from '~/model/uav';
 import UAVErrorCode from '~/flockwave/UAVErrorCode';
 
-import { MAX_POSITION_AGE_MS, MAX_SPREAD_M, MIN_SAMPLES } from './constants';
+import {
+  AVERAGING_MS,
+  MAX_POSITION_AGE_MS,
+  MAX_SPREAD_M,
+  MIN_SAMPLES,
+} from './constants';
 import { roundMm, spread } from './statistics';
 
 /** Why a drone has no reading. */
@@ -70,6 +77,53 @@ export function addSamples(
   }
 }
 
+const average = (values: readonly number[]): number =>
+  values.reduce((a, b) => a + b, 0) / values.length;
+
+/**
+ * The heights of the latest calm stretch, unless the drone left that height
+ * since: it is then being carried to another place.
+ */
+function calmHeights(
+  reports: ReadonlyMap<number, number>
+): number[] | undefined {
+  const times = [...reports.keys()].sort((a, b) => a - b);
+  // the times are the keys of the map
+  const heights = times.map((time) => reports.get(time)!);
+  for (let end = times.length; end >= MIN_SAMPLES; end--) {
+    const start = Math.min(
+      times.findLastIndex((time) => times[end - 1] - time >= AVERAGING_MS),
+      end - MIN_SAMPLES
+    );
+    if (start < 0) {
+      return undefined;
+    }
+    const stretch = heights.slice(start, end);
+    if (roundMm(spread(stretch)) <= MAX_SPREAD_M) {
+      const height = average(stretch);
+      return heights
+        .slice(end)
+        .every((later) => roundMm(Math.abs(later - height)) <= MAX_SPREAD_M)
+        ? stretch
+        : undefined;
+    }
+  }
+  return undefined;
+}
+
+/** Whether no drone that reports its height at rest is still to calm down. */
+export const isEveryDroneCalm = (
+  samples: HeightSamples,
+  uavs: Uavs,
+  uavIds: readonly string[]
+): boolean =>
+  uavIds.every(
+    (id) =>
+      samples[id] === undefined ||
+      notAtRest(uavs[id]) !== undefined ||
+      calmHeights(samples[id]) !== undefined
+  );
+
 /** The average of each drone, or why it has none. */
 export function averageSamples(
   samples: HeightSamples,
@@ -78,22 +132,22 @@ export function averageSamples(
 ): Record<string, PadReading> {
   return Object.fromEntries(
     uavIds.map((id): [string, PadReading] => {
-      const heights = [...(samples[id]?.values() ?? [])];
-      const missing =
-        notAtRest(uavs[id]) ??
-        (heights.length < MIN_SAMPLES
-          ? 'noHeight'
-          : roundMm(spread(heights)) > MAX_SPREAD_M
-            ? 'moving'
-            : undefined);
+      const missing = notAtRest(uavs[id]);
+      if (missing !== undefined) {
+        return [id, { missing }];
+      }
+      const reports = samples[id] ?? new Map<number, number>();
+      const calm = calmHeights(reports);
       return [
         id,
-        missing === undefined
-          ? {
-              amsl: heights.reduce((a, b) => a + b, 0) / heights.length,
-              samples: heights.length,
-            }
-          : { missing },
+        calm !== undefined
+          ? { amsl: average(calm), samples: calm.length }
+          : {
+              missing:
+                roundMm(spread([...reports.values()])) > MAX_SPREAD_M
+                  ? 'moving'
+                  : 'noHeight',
+            },
       ];
     })
   );

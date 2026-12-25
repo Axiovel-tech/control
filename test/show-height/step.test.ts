@@ -83,6 +83,7 @@ import {
   readingsAbove,
   surveyedAnchors,
 } from './fixtures';
+import { STILL_REPORTS } from './still-reports';
 import { createStore, HASH, show } from './store';
 
 const configOf = (state: RootState, uavId: string) =>
@@ -422,42 +423,104 @@ describe('reading the heights', () => {
     jest.useRealTimers();
   });
 
-  test('averages for three seconds', async () => {
-    const { dispatch, run, state } = createStore();
-    let reports = 0;
-    const report = () => {
-      reports += 1;
-      dispatch(
-        updateUAVs({
-          1: {
-            ...new UAV('1').toJSON(),
-            age: UAVAge.ACTIVE,
-            lastUpdated: reports,
-            positionUpdatedAt: reports,
-            position: {
-              lat: 1,
-              lon: 1,
-              amsl: 98.5 + (reports % 2) * 0.02,
-            } as never,
-          },
-        })
-      );
-    };
-    report();
-    const timer = setInterval(report, 500);
-    const reading = run(readPadHeights());
-    expect(state().showHeight.averagingSince).toBeDefined();
-    await jest.advanceTimersByTimeAsync(2900);
-    expect(state().showHeight.averagingSince).toBeDefined();
-    await jest.advanceTimersByTimeAsync(400);
-    await reading;
-    clearInterval(timer);
+  type Reports = Record<string, Array<[number, number]>>;
 
-    expect(state().showHeight.averagingSince).toBeUndefined();
-    expect(state().showHeight.readings).toEqual({
-      1: { amsl: expect.closeTo(98.51), samples: expect.any(Number) },
-      2: { missing: 'offline' },
-      3: { missing: 'offline' },
+  /**
+   * Reads the drones while they report these heights (ms, cm); the reading
+   * starts `start` ms after the first report.
+   */
+  const readWhile = async (reports: Reports, start = 0) => {
+    const { dispatch, run, state } = createStore();
+    dispatch(_setMapping(Object.keys(reports)));
+    const store = (until: number) => {
+      const latest = Object.entries(reports).flatMap(([id, all]) => {
+        const report = all.findLast(([time]) => time <= until);
+        return report === undefined
+          ? []
+          : [
+              [
+                id,
+                {
+                  ...new UAV(id).toJSON(),
+                  age: UAVAge.ACTIVE,
+                  lastUpdated: report[0],
+                  positionUpdatedAt: report[0],
+                  position: { lat: 1, lon: 1, amsl: report[1] / 100 } as never,
+                },
+              ],
+            ];
+      });
+      dispatch(updateUAVs(Object.fromEntries(latest)));
+    };
+    store(start);
+    const startedAt = Date.now();
+    const timer = setInterval(() => store(start + Date.now() - startedAt), 100);
+    let duration: number | undefined;
+    void run(readPadHeights()).then(() => {
+      duration = Date.now() - startedAt;
     });
+    expect(state().showHeight.averagingSince).toBeDefined();
+    while (duration === undefined) {
+      await jest.advanceTimersByTimeAsync(250);
+    }
+    clearInterval(timer);
+    expect(state().showHeight.averagingSince).toBeUndefined();
+    return { duration, readings: state().showHeight.readings };
+  };
+
+  /** Reports every half second at these heights, cm. */
+  const every500 = (heights: number[]) =>
+    heights.map((cm, index): [number, number] => [index * 500, cm]);
+
+  test('end as soon as every drone was calm for three seconds', async () => {
+    const calm = every500(Array.from({ length: 30 }, () => 9850));
+    const { duration, readings } = await readWhile({ 1: calm, 2: calm });
+    expect(duration).toBeGreaterThanOrEqual(3000);
+    expect(duration).toBeLessThanOrEqual(3750);
+    expect(readings['1']).toMatchObject({ amsl: expect.closeTo(98.5) });
+  });
+
+  test('wait for a drone that is put down and give its new height', async () => {
+    const calm = Array.from({ length: 30 }, () => 9850);
+    const moved = calm.map((cm, index) => (index < 5 ? cm + 60 : cm + 30));
+    const { duration, readings } = await readWhile({
+      1: every500(calm),
+      2: every500(moved),
+    });
+    expect(duration).toBeGreaterThan(5000);
+    expect(duration).toBeLessThan(6500);
+    expect(readings['1']).toMatchObject({ amsl: expect.closeTo(98.5) });
+    expect(readings['2']).toMatchObject({ amsl: expect.closeTo(98.8) });
+  });
+
+  test('give up after ten seconds on a drone that is never calm', async () => {
+    const calm = Array.from({ length: 30 }, () => 9850);
+    const { duration, readings } = await readWhile({
+      1: every500(calm),
+      2: every500(calm.map((cm, index) => cm + (index % 2) * 10)),
+    });
+    expect(duration).toBeGreaterThanOrEqual(10_000);
+    expect(duration).toBeLessThan(10_500);
+    expect(readings).toMatchObject({
+      1: { amsl: expect.closeTo(98.5) },
+      2: { missing: 'moving' },
+    });
+  });
+
+  test('succeed on drones that stand still, whenever they start', async () => {
+    const failed: number[] = [];
+    let starts = 0;
+    let longest = 0;
+    // leaves the longest reading within the recording
+    for (let start = 500; start <= 89_500; start += 500) {
+      const { duration, readings } = await readWhile(STILL_REPORTS, start);
+      starts += 1;
+      longest = Math.max(longest, duration);
+      if (Object.values(readings).some(({ missing }) => missing)) {
+        failed.push(start);
+      }
+    }
+    expect({ starts, failed }).toEqual({ starts: 179, failed: [] });
+    expect(longest).toBeLessThan(10_000);
   });
 });
