@@ -8,6 +8,7 @@ import {
   reasonOf,
   setShowAudioOffset,
   stopShowAudio,
+  testShowAudio,
 } from './messages';
 import { setShowAudioServerStatus } from './slice';
 
@@ -25,6 +26,20 @@ export const stopShowMusic =
       await refreshServerStatus(dispatch);
     } catch (error) {
       showError(i18n.t('show.music.stopFailed', { error: reasonOf(error) }));
+    }
+  };
+
+/**
+ * Thunk that tests the audio output of the server with the loaded music, or
+ * with a test tone if there is none.
+ */
+export const testShowMusic =
+  (): AppThunk<Promise<void>> => async (dispatch) => {
+    try {
+      await testShowAudio(messageHub);
+      await refreshServerStatus(dispatch);
+    } catch (error) {
+      showError(i18n.t('show.music.testFailed', { error: reasonOf(error) }));
     }
   };
 

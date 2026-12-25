@@ -25,6 +25,8 @@ export type ShowAudioStatus = {
   /** Playback offset in milliseconds; positive values delay the music */
   offsetMs: number;
   device: string | null;
+  /** Whether the server is testing the audio output, outside a show */
+  test: boolean;
   error: string | null;
 };
 
