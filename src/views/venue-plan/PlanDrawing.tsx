@@ -13,12 +13,12 @@ import type {
   CellPoint,
   PlanPoint,
   Registration,
-  VenueAnchors,
   VenuePlan,
 } from '~/features/venue-plan/types';
 
 import AnchorSpots from './AnchorSpots';
 import { toM } from './format';
+import PlanAxes from './PlanAxes';
 
 export type MapMark = CellPoint & { label: string; drone?: boolean };
 type Point = PlanPoint;
@@ -27,10 +27,12 @@ type Props = {
   map?: boolean;
   overlay?: Registration;
   marks?: MapMark[];
-  /** Where the anchors stand on the plan, by the venue file. */
-  places?: VenueAnchors['places'];
+  /** Where the anchors stand on the plan, by their layout. */
+  places?: Array<{ slot: number; plan: Point }>;
   matches?: VenueMatch[];
   pending?: Point;
+  /** Height of what stands above and below it on the screen, pixels. */
+  reserved?: number;
   onPick: (point: Point) => void;
 };
 
@@ -58,6 +60,7 @@ const PlanDrawing = ({
   places = [],
   matches = [],
   pending,
+  reserved = 420,
   onPick,
 }: Props) => {
   const { t } = useTranslation();
@@ -202,7 +205,7 @@ const PlanDrawing = ({
         style={{
           display: 'block',
           width: '100%',
-          height: 'max(220px, 100dvh - 420px)',
+          height: `max(220px, 100dvh - ${reserved}px)`,
           cursor: 'crosshair',
           touchAction: 'none',
           userSelect: 'none',
@@ -340,6 +343,7 @@ const PlanDrawing = ({
             })}
           </g>
         )}
+        {!map && <PlanAxes draw={draw} unit={u} color={ink} />}
         {marks.map((m) => {
           const [cx, cy] = xy(m),
             color = m.drone ? '#ffcd72' : '#60e0d1';
@@ -378,7 +382,11 @@ const PlanDrawing = ({
               />
             )}
             {matches[i].slot === undefined &&
-              dot(at, String(i + 1), matches[i].check ? '#aa5c06' : '#2267d4')}
+              dot(
+                at,
+                String(i - matchedAnchors.length + 1),
+                matches[i].check ? '#aa5c06' : '#2267d4'
+              )}
           </g>
         ))}
         {places.length > 0 && matchedAnchors.length === 0 && (

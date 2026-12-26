@@ -5,7 +5,10 @@
 
 import JSZip from 'jszip';
 
-import { parseSurveyProfile } from '~/features/rtls/survey-profile';
+import {
+  parseSurveyProfile,
+  type RtlsSurveyProfile,
+} from '~/features/rtls/survey-profile';
 
 import {
   arrayAt,
@@ -25,7 +28,6 @@ import type {
   HeightRange,
   StageLimits,
   Venue,
-  VenueAnchors,
   VenueHall,
   VenuePlan,
   VenueStage,
@@ -37,6 +39,8 @@ export const VENUE_VERSION = 1;
 export type VenuePackage = {
   venue: Venue;
   plan: VenuePlan;
+  /** Where the anchors are planned to stand in this venue. */
+  layout?: RtlsSurveyProfile;
   /** Files of the hall by their path in the package. */
   files: Map<string, ArrayBuffer>;
 };
@@ -131,21 +135,17 @@ const parseVenue = (text: string): Venue => {
 
 const ANCHORS_FILE = 'anchors.json';
 
-/** In a venue package, a survey profile's plan is that of the venue. */
-const parseAnchors = (text: string): VenueAnchors => {
+/** Reads an anchor layout: a survey profile. */
+export const parseLayout = (
+  text: string,
+  where = ANCHORS_FILE
+): RtlsSurveyProfile => {
   const { profile, error } = parseSurveyProfile(parseJson(text));
   if (profile === undefined) {
-    throw new VenuePlanFileError('anchors', ANCHORS_FILE, error);
+    throw new VenuePlanFileError('anchors', where, error);
   }
 
-  return {
-    name: profile.name,
-    places: profile.anchors.map(({ slot, plan, height }) => ({
-      slot,
-      plan,
-      height,
-    })),
-  };
+  return profile;
 };
 
 /** Whether a file is a venue package, judging by the start of a ZIP file. */
@@ -179,9 +179,11 @@ export const parseVenuePackage = async (
 
   const venue = parseVenue(await textOf('venue.json'));
   const plan = parseVenuePlan(await textOf('plan.json'));
-  if (zip.file(ANCHORS_FILE) !== null) {
-    venue.anchors = parseAnchors(await textOf(ANCHORS_FILE));
-  }
+  // in a venue package, the plan of the anchors is that of the venue
+  const layout =
+    zip.file(ANCHORS_FILE) === null
+      ? undefined
+      : { ...parseLayout(await textOf(ANCHORS_FILE)), venue: venue.id };
 
   const { model, textures } = venue.hall;
   if (zip.file(model) === null) {
@@ -204,5 +206,5 @@ export const parseVenuePackage = async (
     )
   );
 
-  return { venue, plan, files };
+  return { venue, plan, layout, files };
 };

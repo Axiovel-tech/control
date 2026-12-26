@@ -476,6 +476,7 @@ const { actions, reducer } = createSlice({
 export const {
   acknowledgeRtlsSurveyWarnings,
   rtlsSurveyAnswered,
+  rtlsSurveyPlaceMeasured,
   rtlsSurveyProfileCleared,
   rtlsSurveyProfileLoaded,
   rtlsSurveyPushed,

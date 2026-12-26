@@ -3,7 +3,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Provider } from 'react-redux';
 
 import { setRtlsAnchors } from '~/features/rtls/slice';
-import { getSurveyKey } from '~/features/venue-plan/selectors';
+import { rtlsSurveyProfileLoaded } from '~/features/rtls/survey';
+import { planToCell } from '~/features/venue-plan/registration';
+import {
+  getAnchorMatches,
+  getSurveyKey,
+} from '~/features/venue-plan/selectors';
 import {
   applyAlignment,
   loadVenue,
@@ -12,9 +17,11 @@ import {
 import { VenueSetup } from '~/views/venue-plan/VenueSetupDialog';
 
 import {
-  BOX_A,
+  BOX_A_REGISTRATION,
   boxAAnchors,
+  boxALayout,
   createVenueTestStore,
+  hallVenue,
   rootStateOf,
   squareHall,
   type VenueTestStore,
@@ -41,24 +48,16 @@ const canApply = (html: string) => {
 };
 
 const importHall = (store: VenueTestStore, { moved = 0 } = {}) => {
+  const layout = boxALayout();
+  store.dispatch(loadVenue({ plan: squareHall(), venue: hallVenue() }));
   store.dispatch(
-    loadVenue({
-      plan: squareHall(),
-      venue: {
-        id: 'hall',
-        name: 'Hall',
-        revision: 'abc',
-        hall: { model: 'hall.glb.gz', textures: ['full'], exposure: 1 },
-        stages: [],
-        anchors: {
-          name: 'Box A',
-          places: boxAAnchors().map(({ index, ned }) => ({
-            slot: index,
-            plan: [BOX_A[index % 4][0], BOX_A[index % 4][1]],
-            height: (index === 7 ? moved : 0) - ned.down,
-          })),
-        },
-      },
+    rtlsSurveyProfileLoaded({
+      ...layout,
+      anchors: layout.anchors.map((anchor) =>
+        anchor.slot % 4 === 3
+          ? { ...anchor, plan: [anchor.plan[0], anchor.plan[1] + moved] }
+          : anchor
+      ),
     })
   );
 };
@@ -82,22 +81,36 @@ describe('venue setup', () => {
     expect(canApply(html)).toBe(false);
   });
 
-  it('starts from the anchors of the venue file, and applies nothing itself', () => {
+  it('starts from the anchors of the layout, and applies nothing itself', () => {
     const store = createVenueTestStore();
     importHall(store);
     const html = render(store);
 
     expect(html).toContain('venue-anchors-matched');
-    expect(canApply(html)).toBe(true);
+    // the same pattern turned round fits as well: a person has to look
+    expect(html).toContain('venuePlan.onSite');
+    expect(canApply(html)).toBe(false);
     expect(rootStateOf(store).venuePlan.alignment).toBeUndefined();
   });
 
-  it('warns of an anchor that was moved, and matches nothing itself', () => {
+  it('asks a person to accept anchors that are a bit off', () => {
     const store = createVenueTestStore();
-    importHall(store, { moved: 1 });
-
+    importHall(store, { moved: 0.4 });
     const html = render(store);
+
     expect(html).toContain('venue-anchors-moved');
+    expect(html).toContain('venue-tripod-3-gap');
+    expect(html).toContain('venue-accept');
+    expect(canApply(html)).toBe(false);
+  });
+
+  it('does not use anchors that are far off, but lets one correct them', () => {
+    const store = createVenueTestStore();
+    importHall(store, { moved: 2 });
+    const html = render(store);
+
+    expect(html).toContain('venue-anchors-moved');
+    expect(html).toContain('venue-tripod-3-x');
     expect(canApply(html)).toBe(false);
     expect(buttonOf(html, 'venue-align-anchors')).toContain('disabled=""');
   });
@@ -112,6 +125,31 @@ describe('venue setup', () => {
 
     expect(html).toContain('venue-anchors-few');
     expect(canApply(html)).toBe(false);
+  });
+
+  it('refuses a check point that is far off', () => {
+    const openedWithCheck = (off: number) => {
+      const store = createVenueTestStore();
+      importHall(store);
+      const { north, east } = planToCell(BOX_A_REGISTRATION, [10, 10]);
+      const check = {
+        plan: [10, 10] as [number, number],
+        cell: { north: north + off, east },
+        check: true,
+      };
+      store.dispatch(
+        applyAlignment({
+          survey: getSurveyKey(rootStateOf(store)),
+          matches: [...getAnchorMatches(rootStateOf(store)), check],
+        })
+      );
+      return render(store);
+    };
+
+    expect(openedWithCheck(0.1)).not.toContain('venuePlan.accept');
+    expect(openedWithCheck(0.4)).toContain('venuePlan.accept');
+    expect(openedWithCheck(1.5)).toContain('venue-check-failed');
+    expect(openedWithCheck(1.5)).not.toContain('venue-accept');
   });
 
   it('keeps what a person applied, until the survey changes', () => {

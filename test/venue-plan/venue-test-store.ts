@@ -8,12 +8,15 @@ import { configureStore } from '@reduxjs/toolkit';
 
 import beaconsReducer, { setBeaconState } from '~/features/beacons/slice';
 import rtlsReducer, { setRtlsAnchors } from '~/features/rtls/slice';
+import surveyReducer from '~/features/rtls/survey';
+import type { RtlsSurveyProfile } from '~/features/rtls/survey-profile';
 import uavsReducer from '~/features/uavs/slice';
 import { planToCell } from '~/features/venue-plan/registration';
 import venuePlanReducer from '~/features/venue-plan/slice';
 import type {
   PlanPoint,
   Registration,
+  Venue,
   VenuePlan,
 } from '~/features/venue-plan/types';
 import type { AppDispatch, AppThunk, RootState } from '~/store/reducers';
@@ -85,6 +88,33 @@ export const boxAAnchors = () =>
     };
   });
 
+/** The cell's zero is half a metre over the floor. */
+export const FLOOR = 0.5;
+
+/** The layout of Box A in the square hall. */
+export const boxALayout = (): RtlsSurveyProfile => ({
+  format: 'axio-survey-profile',
+  version: 1,
+  name: 'Box A',
+  venue: 'hall',
+  frame: { origin: 0, xAxis: 1 },
+  tiers: ['low', 'top'],
+  anchors: boxAAnchors().map(({ index, ned }) => ({
+    slot: index,
+    plan: [BOX_A[index % 4][0], BOX_A[index % 4][1]],
+    height: FLOOR - ned.down,
+    tier: index < 4 ? 'low' : 'top',
+  })),
+});
+
+export const hallVenue = (): Venue => ({
+  id: 'hall',
+  name: 'Hall',
+  revision: 'abc',
+  hall: { model: 'hall.glb.gz', textures: ['full'], exposure: 1 },
+  stages: [],
+});
+
 export const createVenueTestStore = ({
   anchors = boxAAnchors(),
   beacons = true,
@@ -93,6 +123,7 @@ export const createVenueTestStore = ({
     reducer: {
       beacons: beaconsReducer,
       rtls: rtlsReducer,
+      rtlsSurvey: surveyReducer,
       uavs: uavsReducer,
       venuePlan: venuePlanReducer,
     },

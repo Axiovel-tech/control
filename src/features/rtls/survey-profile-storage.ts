@@ -7,12 +7,16 @@
  */
 
 import { parseSurveyProfile, type RtlsSurveyProfile } from './survey-profile';
-import { isRecord, toNumber, toText } from './wire-values';
+import { isRecord, toNumber } from './wire-values';
 
-/** A profile loaded into a cell. */
+/** Where tripods were measured to stand, by slot, in plan coordinates. */
+export type RtlsSurveyMeasuredPlaces = Record<number, [number, number]>;
+
+/** A loaded profile: the anchor layout in use. */
 export type RtlsSurveyLoadedProfile = {
-  cell: string;
   profile: RtlsSurveyProfile;
+  /** Used instead of `plan` to place the venue, never by the survey. */
+  measured?: RtlsSurveyMeasuredPlaces;
   /**
    * The survey ID of the last commit seen when the profile was loaded: an
    * anchor that stores a later one shows where it stores itself.
@@ -34,19 +38,30 @@ const parsedOrNone = (raw: unknown): RtlsSurveyProfile[] => {
   return profile === undefined ? [] : [profile];
 };
 
+const readMeasured = (raw: unknown): RtlsSurveyMeasuredPlaces | undefined => {
+  const measured: RtlsSurveyMeasuredPlaces = {};
+  for (const [slot, place] of Object.entries(isRecord(raw) ? raw : {})) {
+    const [x, y] = Array.isArray(place) ? place.map(toNumber) : [];
+    if (x !== undefined && y !== undefined) {
+      measured[Number(slot)] = [x, y];
+    }
+  }
+  return Object.keys(measured).length === 0 ? undefined : measured;
+};
+
 const readLoaded = (raw: unknown): RtlsSurveyLoadedProfile | undefined => {
   if (!isRecord(raw)) {
     return undefined;
   }
-  const cell = toText(raw.cell);
   const [profile] = parsedOrNone(raw.profile);
-  if (cell === undefined || profile === undefined) {
+  if (profile === undefined) {
     return undefined;
   }
+  const measured = readMeasured(raw.measured);
   const committedBefore = toNumber(raw.committedBefore);
   return {
-    cell,
     profile,
+    ...(measured === undefined ? {} : { measured }),
     ...(committedBefore === undefined ? {} : { committedBefore }),
   };
 };

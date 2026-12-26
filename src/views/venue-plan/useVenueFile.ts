@@ -9,7 +9,8 @@ import { useAppDispatch } from '~/store/hooks';
 
 import { verbatim } from './format';
 
-const describeError = (error: unknown, t: TFunction): string => {
+/** Says what is wrong with a file of a venue. */
+export const describeFileError = (error: unknown, t: TFunction): string => {
   if (error instanceof VenuePlanFileError) {
     return t(`venuePlan.fileError.${error.reason}`, {
       where: error.where,
@@ -42,7 +43,7 @@ export const useVenueFile = () => {
       await dispatch(importVenueFile(file));
       return true;
     } catch (caught) {
-      setError(describeError(caught, t));
+      setError(describeFileError(caught, t));
       return false;
     } finally {
       setIsLoading(false);

@@ -3,9 +3,9 @@
  * planned to stand, read and checked here, and what the survey page takes
  * from it. Slots are the anchors' slots in their cell (A0..A7).
  *
- * Each geometry has its own metric coordinates, independent of any venue
- * drawing. Only the relative positions and the declared anchor frame
- * determine the survey sketch.
+ * The survey takes the relative positions and the declared anchor frame. A
+ * layout that names a venue is drawn in the coordinates of its plan, which
+ * is what places the venue over the surveyed anchors.
  */
 
 import { type NePoint } from './pos-view-utils';
@@ -33,7 +33,7 @@ export type RtlsSurveyProfile = {
   format: 'axio-survey-profile';
   version: 1;
   name: string;
-  /** Optional metadata from earlier files. Never used to place the venue. */
+  /** The venue whose plan coordinates `plan` is in, by its ID. */
   venue?: string;
   frame: { origin: number; xAxis: number; yPositive?: number };
   /** Height tiers, lowest first. */
