@@ -47,6 +47,8 @@ type Matrix2by2 = [[number, number], [number, number]];
  * - `uavHeadings` contains the headings of the UAVs
  * - `takeoffCoordinates` contains the takeoff coordinates in the show
  *   coordinate system, as an array of X-Y pairs
+ * - `fixedOrientation` is the orientation of the show if only its origin is to
+ *   be fitted; the headings of the UAVs do not matter in this case
  *
  * An object of this shape can be retrieved from the current state with the
  * `getShowCoordinateSystemFittingProblemFromState()` selector.
@@ -63,7 +65,8 @@ export function estimateShowCoordinateSystem(
  *
  * The initial estimate is obtained by aligning the centroid of the takeoff
  * coordinates with the centroid of the UAVs, and rotating the X axis of the
- * show coordinate system to align with the mean heading of the UAVs.
+ * show coordinate system to align with the mean heading of the UAVs unless the
+ * orientation is fixed.
  *
  * @param problem  the problem object containing the GPS positions of the UAVs
  *        in an array of longitude-latitude pairs, the headings of the UAVs,
@@ -73,7 +76,12 @@ export function estimateShowCoordinateSystem(
 function calculateInitialEstimate(
   problem: CoordinateSystemFittingProblem
 ): CoordinateSystemEstimate {
-  const { uavGPSCoordinates, uavHeadings, takeoffCoordinates } = problem;
+  const {
+    fixedOrientation,
+    uavGPSCoordinates,
+    uavHeadings,
+    takeoffCoordinates,
+  } = problem;
   const filteredHeadings = uavHeadings.filter(
     (heading): heading is number => typeof heading === 'number'
   );
@@ -85,7 +93,7 @@ function calculateInitialEstimate(
   }
 
   const uavGPSCentroid = getCentroid(uavGPSCoordinates);
-  const orientation = getMeanAngle(filteredHeadings);
+  const orientation = fixedOrientation ?? getMeanAngle(filteredHeadings);
   const gpsToLocal = new FlatEarthCoordinateSystem({
     origin: uavGPSCentroid,
     orientation: 0,
@@ -113,9 +121,9 @@ type RefineOptions = {
  * The algorithm runs multiple iterations of the ICP algorithm. In each iteration,
  * the UAVs are matched to their takeoff positions using a greedy matching
  * algorithm, and then the matched pairs are aligned (centroids are moved on
- * top of each other; the optimal rotation angle is determined by SVD). This
- * is then repeated until there is no change in the matching or until a maximum
- * number of iterations is reached.
+ * top of each other; the optimal rotation angle is determined by SVD unless the
+ * orientation of the show is fixed). This is then repeated until there is no
+ * change in the matching or until a maximum number of iterations is reached.
  *
  * @param {object} estimate  the estimate to improve on
  * @param {object} problem   the problem description
@@ -130,7 +138,7 @@ function refineEstimate(
   problem: CoordinateSystemFittingProblem,
   options: RefineOptions = {}
 ) {
-  const { takeoffCoordinates, uavGPSCoordinates } = problem;
+  const { fixedOrientation, takeoffCoordinates, uavGPSCoordinates } = problem;
   const { maxIterations = 20 } = options;
 
   let matching: Assignment;
@@ -195,53 +203,22 @@ function refineEstimate(
     }
 
     /* Filter the coordinates and calculate the centroids */
-    const numMatched = matching.length;
-    let selectedUAVCoordinates = matching.map(
+    const selectedUAVCoordinates = matching.map(
       ([index, _]) => uavCoordinates[index]
     );
-    let selectedTakeoffCoordinates = matching.map(
+    const selectedTakeoffCoordinates = matching.map(
       ([_, index]) => takeoffCoordinates[index]
     );
     const uavCenter = getCentroid(selectedUAVCoordinates);
     const takeoffCenter = getCentroid(selectedTakeoffCoordinates);
 
-    /* Subtract the centroids from the coordinates */
-    selectedUAVCoordinates = makeCentered(selectedUAVCoordinates, uavCenter);
-    selectedTakeoffCoordinates = makeCentered(
-      selectedTakeoffCoordinates,
-      takeoffCenter
-    );
-
-    /* Calculate the dot product of the centered UAV and takeoff coordinate
-     * matrices to obtain a 2x2 matrix on which the SVD will be performed */
-    const dotProduct: Matrix2by2 = [
-      [0, 0],
-      [0, 0],
-    ];
-    for (let i = 0; i < numMatched; i++) {
-      const uavCoordinate = selectedUAVCoordinates[i];
-      const takeoffCoordinate = selectedTakeoffCoordinates[i];
-      dotProduct[0][0] += uavCoordinate[0] * takeoffCoordinate[0];
-      dotProduct[0][1] += uavCoordinate[0] * takeoffCoordinate[1];
-      dotProduct[1][0] += uavCoordinate[1] * takeoffCoordinate[0];
-      dotProduct[1][1] += uavCoordinate[1] * takeoffCoordinate[1];
-    }
-
-    /* Calculate the SVD, figure out the angle to rotate the coordinate system with */
-    const svd: { u: Matrix2by2; v: Matrix2by2 } = computeSVD(dotProduct) as any;
-    const rotationMatrix: Matrix2by2 = [
-      [
-        svd.u[0][0] * svd.v[0][0] + svd.u[0][1] * svd.v[0][1],
-        svd.u[0][0] * svd.v[1][0] + svd.u[0][1] * svd.v[1][1],
-      ],
-      [
-        svd.u[1][0] * svd.v[0][0] + svd.u[1][1] * svd.v[0][1],
-        svd.u[1][0] * svd.v[1][0] + svd.u[1][1] * svd.v[1][1],
-      ],
-    ];
-    const orientationOffset = toDegrees(
-      Math.atan2(rotationMatrix[0][1], rotationMatrix[0][0])
-    );
+    const orientationOffset =
+      fixedOrientation === undefined
+        ? calculateOptimalRotation(
+            makeCentered(selectedUAVCoordinates, uavCenter),
+            makeCentered(selectedTakeoffCoordinates, takeoffCenter)
+          )
+        : 0;
     const originOffset = subtract(
       uavCenter,
       rotate(takeoffCenter, orientationOffset)
@@ -262,6 +239,47 @@ function refineEstimate(
   return estimate;
 }
 
+/**
+ * Calculates the angle, in degrees, that the coordinate system of the takeoff
+ * coordinates has to be rotated with to align it with the UAVs the best.
+ *
+ * @param uavCoordinates      the UAV coordinates, centered around the origin
+ * @param takeoffCoordinates  the corresponding takeoff coordinates, centered
+ *        around the origin
+ */
+function calculateOptimalRotation(
+  uavCoordinates: Coordinate2D[],
+  takeoffCoordinates: Coordinate2D[]
+): number {
+  /* Calculate the dot product of the centered UAV and takeoff coordinate
+   * matrices to obtain a 2x2 matrix on which the SVD will be performed */
+  const dotProduct: Matrix2by2 = [
+    [0, 0],
+    [0, 0],
+  ];
+  for (const [i, uavCoordinate] of uavCoordinates.entries()) {
+    const takeoffCoordinate = takeoffCoordinates[i];
+    dotProduct[0][0] += uavCoordinate[0] * takeoffCoordinate[0];
+    dotProduct[0][1] += uavCoordinate[0] * takeoffCoordinate[1];
+    dotProduct[1][0] += uavCoordinate[1] * takeoffCoordinate[0];
+    dotProduct[1][1] += uavCoordinate[1] * takeoffCoordinate[1];
+  }
+
+  /* Calculate the SVD, figure out the angle to rotate the coordinate system with */
+  const svd: { u: Matrix2by2; v: Matrix2by2 } = computeSVD(dotProduct) as any;
+  const rotationMatrix: Matrix2by2 = [
+    [
+      svd.u[0][0] * svd.v[0][0] + svd.u[0][1] * svd.v[0][1],
+      svd.u[0][0] * svd.v[1][0] + svd.u[0][1] * svd.v[1][1],
+    ],
+    [
+      svd.u[1][0] * svd.v[0][0] + svd.u[1][1] * svd.v[0][1],
+      svd.u[1][0] * svd.v[1][0] + svd.u[1][1] * svd.v[1][1],
+    ],
+  ];
+  return toDegrees(Math.atan2(rotationMatrix[0][1], rotationMatrix[0][0]));
+}
+
 function subtract(foo: Coordinate2D, bar: Coordinate2D): Coordinate2D {
   return [foo[0] - bar[0], foo[1] - bar[1]];
 }
@@ -276,13 +294,9 @@ function rotate(vec: Coordinate2D, angle: number): Coordinate2D {
 
 function makeCentered(
   points: Coordinate2D[],
-  centerHint: Coordinate2D | undefined
+  center: Coordinate2D
 ): Coordinate2D[] {
-  if (centerHint === undefined) {
-    centerHint = getCentroid(points);
-  }
-
-  return points.map((point) => subtract(point, centerHint));
+  return points.map((point) => subtract(point, center));
 }
 
 function convertToFlatEarth(

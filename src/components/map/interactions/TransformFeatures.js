@@ -13,16 +13,11 @@ import PropTypes from 'prop-types';
 import { createOLInteractionComponent } from '@collmot/ol-react/lib/interaction';
 
 import * as Condition from '~/components/map/conditions';
-import {
-  getCenterOfShowConfiguratorHomePositionsInWorldCoordinates,
-  isShowConfiguratorDialogOpen,
-} from '~/features/show-configurator/selectors';
-import { getCenterOfFirstPointsOfTrajectoriesInWorldCoordinates } from '~/features/show/selectors';
+import { getCenterOfShowConfiguratorHomePositionsInWorldCoordinates } from '~/features/show-configurator/selectors';
 import {
   GROSS_CONVEX_HULL_AREA_ID,
   globalIdToAreaId,
   isHomePositionId,
-  isOriginId,
 } from '~/model/identifiers';
 /**
  * TODO(vp): it would be nice to not have to import the store here.
@@ -89,10 +84,10 @@ const transformationTypeToHandler = {
  * This interaction is similar to ``ol.interaction.Translate``, but it
  * does not keep a reference to the selected features. Instead of that,
  * it needs a function that is invoked when the dragging starts. The
- * function will be called with the map object as its only argument,
- * and it must then return the features that *may* be moved by
- * the interaction; typically, you should return the current
- * selection here.
+ * function will be called with the map object and the type of the
+ * transformation, and it must then return the features that *may* be
+ * transformed that way by the interaction; typically, you should return the
+ * current selection here.
  */
 export class TransformFeaturesInteraction extends PointerInteraction {
   constructor(options) {
@@ -104,7 +99,7 @@ export class TransformFeaturesInteraction extends PointerInteraction {
         }
 
         const features = this.featureProvider_
-          ? this.featureProvider_(event.map)
+          ? this.featureProvider_(event.map, type)
           : [];
 
         this.lastFeature_ = this.featureAtPixel_(
@@ -125,15 +120,7 @@ export class TransformFeaturesInteraction extends PointerInteraction {
           if (type === 'rotate') {
             const extent = Extent.createEmpty();
             for (const feature of features) {
-              const geom = feature.getGeometry();
-              if (isOriginId(feature.getId())) {
-                Extent.extend(
-                  extent,
-                  Extent.boundingExtent([geom.getFirstCoordinate()])
-                );
-              } else {
-                Extent.extend(extent, geom.getExtent());
-              }
+              Extent.extend(extent, feature.getGeometry().getExtent());
             }
 
             this.transformation_.center = Extent.getCenter(extent);
@@ -145,21 +132,16 @@ export class TransformFeaturesInteraction extends PointerInteraction {
                 GROSS_CONVEX_HULL_AREA_ID ||
               isHomePositionId(this.lastFeature_.getId())
             ) {
-              const state = store.getState();
+              // Only the show configurator lets the user rotate these
+              const center =
+                getCenterOfShowConfiguratorHomePositionsInWorldCoordinates(
+                  store.getState()
+                );
 
-              // HACK: This is a very dubious approach, find a cleaner solution!
-              const centerOfFirstPointsInLonLat = isShowConfiguratorDialogOpen(
-                state
-              )
-                ? getCenterOfShowConfiguratorHomePositionsInWorldCoordinates(
-                    state
-                  )
-                : getCenterOfFirstPointsOfTrajectoriesInWorldCoordinates(state);
-
-              if (centerOfFirstPointsInLonLat) {
+              if (center) {
                 this.transformation_.center = mapViewCoordinateFromLonLat([
-                  centerOfFirstPointsInLonLat.lon,
-                  centerOfFirstPointsInLonLat.lat,
+                  center.lon,
+                  center.lat,
                 ]);
               }
             }

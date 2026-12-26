@@ -1,9 +1,9 @@
 import { Base64 } from 'js-base64';
 import ky from 'ky';
 import get from 'lodash-es/get';
+import isNil from 'lodash-es/isNil';
 import sum from 'lodash-es/sum';
 import throttle from 'lodash-es/throttle';
-import Point from 'ol/geom/Point';
 
 import { freeze } from '@reduxjs/toolkit';
 
@@ -31,12 +31,7 @@ import i18n from '~/i18n';
 import messageHub from '~/message-hub';
 import { MissionType } from '~/model/missions';
 import { UAVOperationConfirmationStyle } from '~/model/settings';
-import {
-  lonLatFromMapViewCoordinate,
-  mapViewCoordinateFromLonLat,
-  translateLonLatWithMapViewDelta,
-} from '~/utils/geography';
-import { toRadians } from '~/utils/math';
+import { translateLonLatWithMapViewDelta } from '~/utils/geography';
 import { createAsyncAction } from '~/utils/redux';
 import workers from '~/workers';
 
@@ -50,7 +45,6 @@ import {
   getFirstPointsOfTrajectoriesInWorldCoordinates,
   getLastPointsOfTrajectoriesInWorldCoordinates,
   getOutdoorShowAltitudeReference,
-  getOutdoorShowOrientation,
   getOutdoorShowOrigin,
   getRoomCorners,
   getShowClockReference,
@@ -161,44 +155,6 @@ export const moveOutdoorShowOriginByMapCoordinateDelta =
     );
   };
 
-/**
- * Rotates the show origin by the given angle in degrees, snapping to one
- * decimal digit.
- */
-export const rotateOutdoorShowOrientationByAngle =
-  (delta) => (dispatch, getState) => {
-    const orientation = getOutdoorShowOrientation(getState());
-    const newOrientation = orientation + delta;
-
-    if (Number.isFinite(newOrientation)) {
-      dispatch(
-        updateOutdoorShowSettings({
-          orientation: newOrientation.toFixed(1),
-          setupMission: true,
-        })
-      );
-    }
-  };
-
-/**
- * Rotates the show origin by the given angle in degrees around a given point,
- * snapping the angle to one decimal digit.
- */
-export const rotateOutdoorShowOrientationByAngleAroundPoint =
-  (angle, rotationOriginInMapCoordinates) => (dispatch, getState) => {
-    const showOriginInMapCoordinates = mapViewCoordinateFromLonLat(
-      getOutdoorShowOrigin(getState())
-    );
-    const showOriginPoint = new Point(showOriginInMapCoordinates);
-    showOriginPoint.rotate(toRadians(-angle), rotationOriginInMapCoordinates);
-    const newOrigin = lonLatFromMapViewCoordinate(
-      showOriginPoint.flatCoordinates
-    );
-
-    dispatch(setOutdoorShowOrigin(newOrigin));
-    dispatch(rotateOutdoorShowOrientationByAngle(angle));
-  };
-
 export const updateOutdoorShowSettings =
   ({ origin, orientation, takeoffHeading, setupMission }) =>
   (dispatch) => {
@@ -209,7 +165,7 @@ export const updateOutdoorShowSettings =
       changed = true;
     }
 
-    if (orientation) {
+    if (!isNil(orientation)) {
       dispatch(setOutdoorShowOrientation(orientation));
       changed = true;
     }
@@ -288,7 +244,10 @@ const createShowLoaderThunkFactory = (
  */
 export const loadShowFromFile = createShowLoaderThunkFactory(
   async (file) => {
-    const url = file && file.path ? `file://${file.path}` : undefined;
+    // Files reloaded by us carry their own path; for the ones picked by the
+    // user we have to ask Electron
+    const path = file?.path || globalThis.bridge?.getPathForFile?.(file);
+    const url = path ? `file://${path}` : undefined;
 
     if (isGdmFile(file)) {
       // No base64Blob: features that send the show file itself to the server
@@ -314,6 +273,10 @@ export const loadShowFromFile = createShowLoaderThunkFactory(
   }
 );
 
+/**
+ * Thunk that loads the show configurator's adapted version of the current show.
+ * It is still the same show so its place in the venue is kept.
+ */
 export const loadBase64EncodedShow = createShowLoaderThunkFactory(
   async (base64Blob) => {
     // TODO(ntamas): The input is an Uint8Array; it would be more efficient to
@@ -325,7 +288,7 @@ export const loadBase64EncodedShow = createShowLoaderThunkFactory(
     });
     // Pre-freeze the show data shallowly to give a hint to Redux Toolkit that
     // the show content won't change
-    return { spec: Object.freeze(spec), base64Blob };
+    return { spec: Object.freeze(spec), base64Blob, adapted: true };
   },
   {
     errorMessage: 'Failed to load show from the given base64-encoded data.',

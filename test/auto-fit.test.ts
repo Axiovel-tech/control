@@ -223,6 +223,82 @@ describe('estimateShowCoordinateSystem()', () => {
     expect(orientationErrorInDegrees(estimate.orientation)).toBeLessThan(0.1);
   });
 
+  describe('with a fixed orientation', () => {
+    const fitWithFixedOrientation = (
+      options: ProblemOptions,
+      fixedOrientation = TRUE_ORIENTATION,
+      takeoffCoordinates = grid
+    ) =>
+      estimateShowCoordinateSystem({
+        ...createProblem(takeoffCoordinates, options),
+        fixedOrientation,
+      });
+
+    test('moves the show onto the drones without rotating it', () => {
+      const estimate = fitWithFixedOrientation({});
+
+      expect(originErrorInMeters(estimate.origin)).toBeLessThan(0.05);
+      expect(estimate.orientation).toBe(TRUE_ORIENTATION);
+    });
+
+    test('is not affected by the headings', () => {
+      const estimate = fitWithFixedOrientation({
+        headingOffset: 120,
+        headingJitter: 40,
+      });
+
+      expect(originErrorInMeters(estimate.origin)).toBeLessThan(0.05);
+      expect(estimate.orientation).toBe(TRUE_ORIENTATION);
+    });
+
+    test('works without any headings', () => {
+      const problem = createProblem(grid);
+      const estimate = estimateShowCoordinateSystem({
+        ...problem,
+        uavHeadings: problem.uavHeadings.map(() => undefined),
+        fixedOrientation: TRUE_ORIENTATION,
+      });
+
+      expect(originErrorInMeters(estimate.origin)).toBeLessThan(0.05);
+      expect(estimate.orientation).toBe(TRUE_ORIENTATION);
+    });
+
+    test('keeps the orientation when the drones are placed imprecisely', () => {
+      const estimate = fitWithFixedOrientation({
+        positionJitter: 0.1,
+        seed: 1337,
+      });
+
+      expect(originErrorInMeters(estimate.origin)).toBeLessThan(0.1);
+      expect(estimate.orientation).toBe(TRUE_ORIENTATION);
+    });
+
+    test('keeps a zero orientation even if the drones stand rotated', () => {
+      const estimate = fitWithFixedOrientation({}, 0);
+
+      /* The grid is centered around the origin so the middle still matches */
+      expect(originErrorInMeters(estimate.origin)).toBeLessThan(0.1);
+      expect(estimate.orientation).toBe(0);
+    });
+
+    test('works when some takeoff positions have no drone', () => {
+      const estimate = fitWithFixedOrientation({ missingDrones: [0, 5, 11] });
+
+      expect(originErrorInMeters(estimate.origin)).toBeLessThan(0.05);
+    });
+
+    test('ignores spare drones parked away from the takeoff grid', () => {
+      const estimate = fitWithFixedOrientation({
+        extraDrones: [
+          [14, 3],
+          [15, 3],
+        ],
+      });
+
+      expect(originErrorInMeters(estimate.origin)).toBeLessThan(0.05);
+    });
+  });
+
   test('throws when there are no drones with a GPS position', () => {
     const problem = createProblem(grid);
     problem.uavGPSCoordinates = [];

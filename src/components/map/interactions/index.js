@@ -1,7 +1,7 @@
 import SelectNearestFeature from './SelectNearestFeature';
 import ShowContextMenu from './ShowContextMenu';
 import TrackNearestFeature from './TrackNearestFeature';
-import TransformFeatures from './TransformFeatures';
+import TransformFeatures, { TransformationType } from './TransformFeatures';
 
 /* eslint-disable unicorn/prefer-export-from */
 export {
@@ -9,5 +9,6 @@ export {
   ShowContextMenu,
   TrackNearestFeature,
   TransformFeatures,
+  TransformationType,
 };
 /* eslint-enable unicorn/prefer-export-from */

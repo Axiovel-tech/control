@@ -179,9 +179,6 @@
     "allOff": "Wszystko wyłączone",
     "allOn": "Wszystko włączone"
   },
-  "map": {
-    "resetRotation": "Zresetuj obrót"
-  },
   "mapCachingDialog": {
     "offlineMaps": "Mapy offline"
   },
@@ -237,13 +234,13 @@
     "coordinateSystem": "Układ współrzędnych",
     "copyMapOriginToShow": "Skopiuj początek mapy jako początek pokazu dronów",
     "copyShowOriginToMap": "Skopiuj początek pokazu jako początek mapy",
-    "fitCoordinateSysToCurrentDrone": "Dopasuj układ współrzędnych do aktualnych pozycji drona",
+    "fitOriginToCurrentDrones": "Dopasuj początek pokazu do aktualnych pozycji dronów",
     "setToAverageAMSL": "Ustaw średnią AMSL aktywnych dronów",
-    "showCoordinateSystemAppliedToMap": "Pokaż układ współrzędnych zastosowany do mapy.",
-    "showCoordinateSystemUpdatedFromMap": "Pokaż układ współrzędnych zaktualizowany na podstawie mapy.",
     "showIsControlledBasedOn": "Pokaz jest kontrolowany na podstawie …",
     "showOrientation": "Orientacja pokazu",
     "showOrigin": "Pochodzenie pokazu",
+    "showOriginAppliedToMap": "Początek pokazu zastosowany do mapy.",
+    "showOriginUpdatedFromMap": "Początek pokazu zaktualizowany na podstawie mapy.",
     "warningText": "Automatyczne obliczanie początku i orientacji pokazu zakłada, że wszystkie drony są skierowane w stronę osi X pokazu <underline>lub</underline>, że określono ich przesunięcie względem osi X za pomocą powyższego ustawienia. Bezwzględne kursy startu nie są obsługiwane."
   },
   "parameterListSidebar": {

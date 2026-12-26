@@ -185,9 +185,6 @@
     "allOff": "Tutti spenti",
     "allOn": "Tutti accesi"
   },
-  "map": {
-    "resetRotation": "Ripristina rotazione"
-  },
   "mapCachingDialog": {
     "offlineMaps": "Mappe offline"
   },
@@ -243,13 +240,13 @@
     "coordinateSystem": "Sistema di coordinate",
     "copyMapOriginToShow": "Copia l'origine della mappa all'origine dello show",
     "copyShowOriginToMap": "Copia l'origine dello show all'origine della mappa",
-    "fitCoordinateSysToCurrentDrone": "Posiziona le coordinate del sistema nella coordinate della posizione dei droni",
+    "fitOriginToCurrentDrones": "Posiziona l'origine dello show in base alle posizioni attuali dei droni",
     "setToAverageAMSL": "Imposta la media AMSL dei droni attivi",
-    "showCoordinateSystemAppliedToMap": "Coordinate dello show applicate alla mappa.",
-    "showCoordinateSystemUpdatedFromMap": "Coordinate dello show caricate dalla mappa.",
     "showIsControlledBasedOn": "Lo show é controllato basato su…",
     "showOrientation": "Orientamento show",
     "showOrigin": "Origine show",
+    "showOriginAppliedToMap": "Origine dello show applicata alla mappa.",
+    "showOriginUpdatedFromMap": "Origine dello show caricata dalla mappa.",
     "warningText": "L'origine automatica dello show e il calcolo dell'orientamento assumono che tutti i droni puntino verso l'asse X dello show <underline>o</underline> che tu hai specificato i loro offset basato sull'asse X con le impostazioni di sopra.L'orientamento assoluto di takeoff non é supportato."
   },
   "parameterListSidebar": {

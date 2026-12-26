@@ -230,9 +230,6 @@
     "allOff": "Mind ki",
     "allOn": "Mind be"
   },
-  "map": {
-    "resetRotation": "Forgatás visszaállítása"
-  },
   "mapCachingDialog": {
     "offlineMaps": "Offline térképek"
   },
@@ -289,13 +286,13 @@
     "coordinateSystem": "Koordinátarendszer",
     "copyMapOriginToShow": "Térkép origó másolása műsor origóra",
     "copyShowOriginToMap": "Műsor origó másolása térkép origóra",
-    "fitCoordinateSysToCurrentDrone": "Koordinátarendszer illesztése az aktuális drón pozíciókra",
+    "fitOriginToCurrentDrones": "Műsor origó illesztése az aktuális drón pozíciókra",
     "setToAverageAMSL": "Beállítás az aktív drónok átlagos AMSL-ére",
-    "showCoordinateSystemAppliedToMap": "A műsor koordinátarendszere alkalmazva a térképre.",
-    "showCoordinateSystemUpdatedFromMap": "A műsor koordinátarendszere frissítve a térképről.",
     "showIsControlledBasedOn": "A műsor ezalapján irányítva…",
     "showOrientation": "Műsor iránya",
     "showOrigin": "Műsor origója",
+    "showOriginAppliedToMap": "A műsor origója alkalmazva a térképre.",
+    "showOriginUpdatedFromMap": "A műsor origója frissítve a térképről.",
     "warningText": "Az automatikus műsor origó és irány számítás feltételezi, hogy az összes drón a műsor X tengelye felé mutat <underline>vagy</underline>, hogy a fenti beállítással meghatározta az eltolásukat az X tengelyhez képest. Az abszolút felszállási irányok nem támogatottak."
   },
   "parameterListSidebar": {
@@ -441,7 +438,6 @@
       "operationModes": "Üzemmódok",
       "optimizeForSingleUAV": "A felület optimalizálása egy drónos üzemmódhoz",
       "optimizeUIForTouch": "A felület optimalizálása érintőképernyős eszközökre",
-      "orientationXAxis": "Tájolás (X+ tengely)",
       "showMouseCoordinates": "Egérkoordináták megjelenítése",
       "showScaleLine": "Léptékvonal megjelenítése"
     },

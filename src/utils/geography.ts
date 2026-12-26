@@ -25,7 +25,6 @@ import {
   Polygon,
 } from 'ol/geom';
 import GeometryCollection from 'ol/geom/GeometryCollection';
-import { type GeometryFunction } from 'ol/interaction/Draw';
 import VectorLayer from 'ol/layer/Vector';
 import type Map from 'ol/Map';
 import * as Projection from 'ol/proj';
@@ -45,7 +44,6 @@ import {
   type Coordinate2D,
   createGeometryFromPoints,
   euclideanDistance2D,
-  isCoordinate2D,
   toDegrees,
   toRadians,
 } from './math';
@@ -112,64 +110,6 @@ export function bearing(first: LonLat, second: LonLat): number {
   const theta = Math.atan2(y, x);
   return ((theta * 180) / Math.PI + 360) % 360;
 }
-
-/**
- * Creates an OpenLayers geometry function used by the "draw" interaction
- * to draw a box whose sides are parallel to axes obtained by rotating the
- * principal axes with the given angle.
- *
- * @param angle - The rotation angle of the axes or
- *                a function that returns the angle when invoked
- * @returns The geometry function
- */
-export const createRotatedBoxGeometryFunction =
-  (angle: number | (() => number)): GeometryFunction =>
-  (coordinates, optGeometry) => {
-    if (
-      coordinates.length !== 2 ||
-      !isCoordinate2D(coordinates[0]) ||
-      !isCoordinate2D(coordinates[1])
-    ) {
-      throw new TypeError('Must be called with two points only');
-    }
-
-    // Get the effective angle
-    const effectiveAngle = typeof angle === 'number' ? angle : angle();
-
-    // Translate the rectangle spanned by the two coordinates
-    // such that its center is at the origin, then undo the rotation
-    // of the map
-    const [a, b] = coordinates;
-    const mid: Coordinate2D = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const newA = Coordinate.rotate(
-      [a[0] - mid[0], a[1] - mid[1]],
-      effectiveAngle
-    );
-    const newB = Coordinate.rotate(
-      [b[0] - mid[0], b[1] - mid[1]],
-      effectiveAngle
-    );
-
-    // Get the extents of the rectangle, get the four
-    // corners and then rotate and translate them back
-    const extent = Extent.boundingExtent([newA, newB]);
-    const newCoordinates = [
-      Extent.getBottomLeft(extent),
-      Extent.getBottomRight(extent),
-      Extent.getTopRight(extent),
-      Extent.getTopLeft(extent),
-      Extent.getBottomLeft(extent),
-    ].map((coordinate) =>
-      Coordinate.add(Coordinate.rotate(coordinate, -effectiveAngle), mid)
-    );
-
-    if (optGeometry) {
-      optGeometry.setCoordinates([newCoordinates]);
-      return optGeometry;
-    }
-
-    return new Polygon([newCoordinates]);
-  };
 
 /**
  * Finds a single feature with a given global ID on all layers of an

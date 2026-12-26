@@ -114,20 +114,6 @@ const MapInteractions = withMap((props: Props) => {
 
   const interactions: React.ReactNode[] = [];
 
-  // Common interactions that can be used regardless of the selected tool
-  /* Alt + Shift + drag --> Rotate view */
-  /* Alt + Shift + middle button drag --> Rotate and zoom view */
-  interactions.push(
-    <interaction.DragRotate
-      key='DragRotate'
-      condition={Condition.altShiftKeysOnly}
-    />,
-    <interaction.DragRotateAndZoom
-      key='DragRotateAndZoom'
-      condition={Condition.altShiftKeyAndMiddleMouseButton}
-    />
-  );
-
   if (selectedTool === Tool.PAN) {
     interactions.push(
       /* PAN mode | Ctrl/Cmd + Drag --> Box select features */

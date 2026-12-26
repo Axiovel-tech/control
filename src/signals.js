@@ -57,7 +57,7 @@ export function fitCoordinatesIntoMapView(coordinates, options) {
  *         conventions.
  */
 export function scrollToMapLocation(coordinate, options = {}) {
-  const { rotation, zoom, ...rest } = options;
+  const { zoom, ...rest } = options;
   const signalOptions = {
     duration: 500,
     ...rest,
@@ -72,10 +72,6 @@ export function scrollToMapLocation(coordinate, options = {}) {
         lat: coord[1],
       },
     };
-
-    if (Number.isFinite(rotation)) {
-      signalArgs.rotation = Number(rotation).toFixed(1);
-    }
 
     if (Number.isFinite(zoom)) {
       signalArgs.zoom = Number(zoom).toFixed(1);

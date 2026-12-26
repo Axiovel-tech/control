@@ -313,9 +313,18 @@ const { actions, reducer } = createSlice({
         url?: string;
         base64Blob?: string;
         gdm?: GdmShowInfo;
+        /** Whether this is an adapted version of the show already loaded */
+        adapted?: boolean;
       }>
     ) {
-      const { spec, url, base64Blob, gdm } = action.payload;
+      const { spec, url, base64Blob, gdm, adapted } = action.payload;
+
+      // The rotation belongs to the show it was set for; one left over from
+      // another show is easy to miss. Reloading the same file keeps it.
+      const isSameShow = adapted || (url && url === state.sourceUrl);
+      if (!isSameShow) {
+        state.environment.outdoor.coordinateSystem.orientation = '0';
+      }
 
       state.data = spec;
       state.base64Blob = base64Blob;
