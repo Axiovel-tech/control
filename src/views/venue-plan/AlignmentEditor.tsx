@@ -373,17 +373,20 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
               {marks.length ? t('venuePlan.marks') : t('venuePlan.noMarks')}
             </Typography>
           )}
-          {isRefuted && (
-            <Alert severity='warning' data-testid='venue-check-failed'>
-              {t('venuePlan.checkFailed', { gap: toCm(checkGap) })}
-            </Alert>
-          )}
         </Stack>
       </DialogContent>
       <DialogActions
         sx={{ px: 3, py: 1.5, borderTop: 1, borderColor: 'divider' }}
       >
-        {fit && !isRefuted && statement ? (
+        {isRefuted ? (
+          <Alert
+            severity='warning'
+            data-testid='venue-check-failed'
+            sx={{ flex: 1, py: 0 }}
+          >
+            {t('venuePlan.checkFailed', { gap: toCm(checkGap) })}
+          </Alert>
+        ) : fit && statement ? (
           <FormControlLabel
             sx={{ flex: 1 }}
             control={
