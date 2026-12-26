@@ -48,6 +48,10 @@ type ShowSliceState = {
   changedSinceLoaded: boolean;
   lastLoadAttemptFailed: boolean;
 
+  adaptToVenueDialog: {
+    open: boolean;
+  };
+
   loadShowFromCloudDialog: {
     open: boolean;
   };
@@ -133,7 +137,6 @@ const initialState: ShowSliceState = {
 
   environment: {
     editing: false,
-    estimatingCoordinateSystem: false,
     outdoor: {
       coordinateSystem: {
         orientation: '0',
@@ -169,6 +172,10 @@ const initialState: ShowSliceState = {
       },
     },
     type: EnvironmentType.OUTDOOR,
+  },
+
+  adaptToVenueDialog: {
+    open: false,
   },
 
   loadShowFromCloudDialog: {
@@ -250,6 +257,10 @@ const { actions, reducer } = createSlice({
       state.start.timeOnClock = undefined;
       state.start.method = StartMethod.RC;
     },
+
+    closeAdaptToVenueDialog: noPayload<ShowSliceState>((state) => {
+      state.adaptToVenueDialog.open = false;
+    }),
 
     closeEnvironmentEditorDialog: noPayload<ShowSliceState>((state) => {
       state.environment.editing = false;
@@ -348,21 +359,13 @@ const { actions, reducer } = createSlice({
       state.changedSinceLoaded = false;
     },
 
-    coordinateSystemEstimationPromisePending(state) {
-      state.environment.estimatingCoordinateSystem = true;
-    },
-
-    coordinateSystemEstimationPromiseFulfilled(state) {
-      state.environment.estimatingCoordinateSystem = false;
-    },
-
-    coordinateSystemEstimationPromiseRejected(state) {
-      state.environment.estimatingCoordinateSystem = false;
-    },
-
     notifyShowFileChangedSinceLoaded(state) {
       state.changedSinceLoaded = true;
     },
+
+    openAdaptToVenueDialog: noPayload<ShowSliceState>((state) => {
+      state.adaptToVenueDialog.open = true;
+    }),
 
     openEnvironmentEditorDialog: noPayload<ShowSliceState>((state) => {
       state.environment.editing = true;
@@ -582,6 +585,7 @@ export const {
   clearManualPreflightChecks,
   clearOnboardPreflightChecks,
   clearStartTimeAndMethod,
+  closeAdaptToVenueDialog,
   closeEnvironmentEditorDialog,
   closeLoadShowFromCloudDialog,
   closeManualPreflightChecksDialog,
@@ -591,6 +595,7 @@ export const {
   loadingProgress,
   loadingPromiseFulfilled,
   notifyShowFileChangedSinceLoaded,
+  openAdaptToVenueDialog,
   openEnvironmentEditorDialog,
   openLoadShowFromCloudDialog,
   openManualPreflightChecksDialog,

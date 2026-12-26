@@ -286,7 +286,6 @@
     "coordinateSystem": "Koordinátarendszer",
     "copyMapOriginToShow": "Térkép origó másolása műsor origóra",
     "copyShowOriginToMap": "Műsor origó másolása térkép origóra",
-    "fitOriginToCurrentDrones": "Műsor origó illesztése az aktuális drón pozíciókra",
     "setToAverageAMSL": "Beállítás az aktív drónok átlagos AMSL-ére",
     "showIsControlledBasedOn": "A műsor ezalapján irányítva…",
     "showOrientation": "Műsor iránya",

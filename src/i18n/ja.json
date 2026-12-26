@@ -248,7 +248,6 @@
     "coordinateSystem": "座標系",
     "copyMapOriginToShow": "マップ原点をショー原点へコピー",
     "copyShowOriginToMap": "ショー原点をマップ原点へコピー",
-    "fitOriginToCurrentDrones": "現在のドローンの位置にショー原点を合わせる",
     "setToAverageAMSL": "アクティブなドローンの平均AMSLを設定",
     "showIsControlledBasedOn": "ショーのコントロールは…",
     "showOrientation": "方位を表示",

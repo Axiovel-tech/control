@@ -118,6 +118,7 @@ const createProblem = (
     uavGPSCoordinates,
     uavHeadings,
     takeoffCoordinates,
+    slots: takeoffCoordinates.map((_coord, index) => index),
   };
 };
 

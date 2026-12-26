@@ -234,7 +234,6 @@
     "coordinateSystem": "Układ współrzędnych",
     "copyMapOriginToShow": "Skopiuj początek mapy jako początek pokazu dronów",
     "copyShowOriginToMap": "Skopiuj początek pokazu jako początek mapy",
-    "fitOriginToCurrentDrones": "Dopasuj początek pokazu do aktualnych pozycji dronów",
     "setToAverageAMSL": "Ustaw średnią AMSL aktywnych dronów",
     "showIsControlledBasedOn": "Pokaz jest kontrolowany na podstawie …",
     "showOrientation": "Orientacja pokazu",

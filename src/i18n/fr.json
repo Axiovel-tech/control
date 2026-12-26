@@ -201,7 +201,6 @@
     "coordinateSystem": "Système de coordonnées",
     "copyMapOriginToShow": "Copier l'origine de la carte en point d'origine pour le SHOW",
     "copyShowOriginToMap": "Copier le point d'origine du SHOW en point d'origine de la carte",
-    "fitOriginToCurrentDrones": "Adapter l'origine du show aux positions actuelles des drones",
     "setToAverageAMSL": "Régler sur la moyenne AMSL des drones actifs",
     "showIsControlledBasedOn": "Le spectacle est contrôlé en fonction de…",
     "showOrientation": "Voir l'orientation",
