@@ -8,7 +8,7 @@ import reducer, {
   applyAlignment,
   clearAlignment,
 } from '~/features/venue-plan/slice';
-import type { Venue } from '~/features/venue-plan/types';
+import type { PlanPoint, Venue } from '~/features/venue-plan/types';
 
 import { squareHall } from './venue-test-store';
 
@@ -29,7 +29,7 @@ test('alignment belongs to this drawing and clears separately', () => {
   expect(reducer(applied, removeVenuePlan())).toEqual({});
 });
 
-test('a new model of the same drawing keeps the alignment', () => {
+test('a new model of the same drawing keeps the alignment, new places of the anchors do not', () => {
   const venue: Venue = {
     id: 'hall',
     name: 'Hall',
@@ -47,6 +47,16 @@ test('a new model of the same drawing keeps the alignment', () => {
     venue,
     alignment,
   });
+  const anchors = {
+    name: 'Tripods',
+    places: [{ slot: 0, plan: [0, 0] as PlanPoint, height: 1 }],
+  };
+  expect(
+    reducer(
+      state,
+      loadVenue({ plan: squareHall(), venue: { ...venue, anchors } })
+    ).alignment
+  ).toBeUndefined();
   const other = squareHall('Other');
   expect(reducer(state, loadVenue({ plan: other, venue }))).toEqual({
     plan: other,

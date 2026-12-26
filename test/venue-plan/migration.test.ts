@@ -62,3 +62,25 @@ describe('store migration to version 6', () => {
     });
   });
 });
+
+describe('store migration to version 8', () => {
+  const workbenchWith = (component: string) => ({
+    _persist: { version: 7, rehydrated: false },
+    workbench: {
+      state: { content: [{ type: 'stack', content: [{ component }] }] },
+    },
+  });
+
+  it('starts again from the default layout when it holds the venue panel', async () => {
+    expect(await migrate(workbenchWith('venue-plan'), 8)).not.toHaveProperty(
+      'workbench'
+    );
+  });
+
+  it('keeps any other arrangement', async () => {
+    const state = workbenchWith('three-d-view');
+    expect(await migrate(state, 8)).toMatchObject({
+      workbench: state.workbench,
+    });
+  });
+});

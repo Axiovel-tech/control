@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
 import { createSelectionHandlerThunk } from '~/components/helpers/lists';
+import { isVenueSetupOpen } from '~/features/session/selectors';
 import { setFeatureIdForTooltip } from '~/features/session/slice';
 import { getThreeDViewSettings } from '~/features/settings/selectors';
 import { getRoomCorners, isRoomVisible } from '~/features/show/selectors';
@@ -58,6 +59,8 @@ const ThreeDView = forwardRef<ThreeDViewHandle>((_props, ref) => {
   const statisticsRef = useRef<HTMLDivElement>(null);
   const pressedAt = useRef<[number, number]>([0, 0]);
   const [viewer, setViewer] = useState<Viewer>();
+  const [isWindowVisible, setIsWindowVisible] = useState(true);
+  const isCovered = useSelector(isVenueSetupOpen);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -76,13 +79,14 @@ const ThreeDView = forwardRef<ThreeDViewHandle>((_props, ref) => {
   }, [detail, dispatch]);
 
   useEffect(
-    () =>
-      viewer &&
-      window.bridge?.onWindowVisibilityChanged((isVisible) => {
-        viewer.setSeen(isVisible);
-      }),
-    [viewer]
+    () => window.bridge?.onWindowVisibilityChanged(setIsWindowVisible),
+    []
   );
+
+  // The venue setup covers the view, and drawing would slow its import down
+  useEffect(() => {
+    viewer?.setSeen(isWindowVisible && !isCovered);
+  }, [viewer, isWindowVisible, isCovered]);
 
   useImperativeHandle(ref, () => ({ fit: () => viewer?.fit() }), [viewer]);
 

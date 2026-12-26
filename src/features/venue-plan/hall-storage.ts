@@ -39,8 +39,15 @@ export const saveHall = async (
   let isStored = true;
   try {
     isStored = (await store.keys()).some((key) => key.startsWith(kept));
-    for (const [path, data] of files) {
-      await store.setItem(keyOf(venue, path), data);
+    // together: one by one, each would wait for a frame of the 3D view
+    const writes = await Promise.allSettled(
+      [...files].map(async ([path, data]) =>
+        store.setItem(keyOf(venue, path), data)
+      )
+    );
+    const failed = writes.find((write) => write.status === 'rejected');
+    if (failed) {
+      throw failed.reason;
     }
   } catch (error) {
     if (!isStored) {
