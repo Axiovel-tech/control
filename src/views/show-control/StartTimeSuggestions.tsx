@@ -66,7 +66,7 @@ export const createStartTimeSuggestionsFn = ({
 };
 
 const defaultCreateStartTimeSuggestions = createStartTimeSuggestionsFn({
-  relativeIntervals: [15, 30, 60],
+  relativeIntervals: [30, 60],
   divisors: [5, 15, 30, 60],
 });
 
