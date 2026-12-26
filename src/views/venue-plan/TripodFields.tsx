@@ -2,12 +2,14 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import format from 'date-fns/format';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
 import { setMeasuredPlace } from '~/features/rtls/survey-profile-actions';
 import { PLANNED_OK_M } from '~/features/rtls/survey-profile-compare';
+import { getVenueLayout } from '~/features/venue-plan/anchor-layout';
 import { getTripods } from '~/features/venue-plan/selectors';
 import type { PlanPoint } from '~/features/venue-plan/types';
 import { useAppDispatch } from '~/store/hooks';
@@ -95,10 +97,19 @@ const TripodRow = ({
 const TripodFields = ({ onEdit }: { onEdit: () => void }) => {
   const { t } = useTranslation();
   const tripods = useSelector(getTripods);
+  const measuredAt = useSelector(getVenueLayout)?.measuredAt;
+  const isMeasured = tripods.some(({ measured }) => measured !== undefined);
   return (
     <Box>
       <Typography variant='caption' color='text.secondary'>
-        {t('venuePlan.tripod.hint')}
+        {t('venuePlan.tripod.hint')}{' '}
+        {isMeasured && measuredAt !== undefined && (
+          <strong>
+            {t('venuePlan.tripod.measuredAt', {
+              time: format(measuredAt, 'd MMM yyyy, HH:mm'),
+            })}
+          </strong>
+        )}
       </Typography>
       <Stack direction='row' flexWrap='wrap' columnGap={3} rowGap={1} mt={1}>
         {tripods.map((tripod) => (

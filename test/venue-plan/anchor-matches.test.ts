@@ -131,6 +131,41 @@ describe('alignment with the anchor layout', () => {
     ).toBeCloseTo(BOX_A_REGISTRATION.origin[0], 6);
   });
 
+  it('shows a mistyped place among the measured ones', () => {
+    const gapsWith = (measured: number[], wrong: number, by: number) => {
+      const store = storeWith();
+      for (const slot of measured) {
+        const [x, y] = BOX_A[slot];
+        store.dispatch(
+          rtlsSurveyPlaceMeasured({
+            slots: [slot, slot + 4],
+            place: [x + (slot === wrong ? by : 0), y],
+          })
+        );
+      }
+      return getAnchorCheck(rootStateOf(store))!;
+    };
+
+    expect(gapsWith([0, 1], 1, -0.6).gap).toBeGreaterThan(0.55);
+    expect(gapsWith([0, 1, 2], 1, -0.6).gap).toBeGreaterThan(0.55);
+    expect(gapsWith([0, 1, 2, 3], 1, -0.6).slots).toEqual([1, 5]);
+  });
+
+  it('is not misled by a measured tripod that is not surveyed', () => {
+    const store = storeWith();
+    for (const slot of [0, 3]) {
+      const [x, y] = BOX_A[slot];
+      store.dispatch(
+        rtlsSurveyPlaceMeasured({ slots: [slot, slot + 4], place: [x, y] })
+      );
+    }
+    store.dispatch(
+      setRtlsAnchors(boxAAnchors().filter(({ index }) => index % 4 < 3))
+    );
+
+    expect(getAnchorCheck(rootStateOf(store))?.gap).toBeCloseTo(0, 6);
+  });
+
   it('names none when two tripods were swapped', () => {
     const check = checkOf((anchor) => {
       const [x, y] = BOX_A[[3, 1, 2, 0][anchor.slot % 4]];

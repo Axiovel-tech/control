@@ -125,55 +125,50 @@ export const getVenuePlanReferenceCells = createSelector(
       .map((match) => match.cell) ?? []
 );
 
-/**
- * Where the anchors stand on the plan: as measured, else as planned. Two
- * measured spots place the venue better than any number of planned ones,
- * which then only check it.
- */
-export const getAnchorPlaces = createSelector(getVenueLayout, (layout) => {
-  const measured = layout?.measured ?? {};
-  const places = (layout?.profile.anchors ?? []).map(
-    ({ slot, plan, height }) => ({
+/** Where the anchors stand on the plan: as measured, else as planned. */
+export const getAnchorPlaces = createSelector(getVenueLayout, (layout) =>
+  (layout?.profile.anchors ?? []).map(({ slot, plan, height }) => {
+    const measured = layout?.measured?.[slot];
+    return {
       slot,
-      plan: measured[slot] ?? plan,
+      plan: measured ?? plan,
       height,
-    })
-  );
-  const isPlacedByMeasured =
-    groupBySpot(places.filter(({ slot }) => slot in measured)).length > 1;
-  return places.map((place) => ({
-    ...place,
-    check: isPlacedByMeasured && !(place.slot in measured),
-  }));
-});
+      isMeasured: measured !== undefined,
+    };
+  })
+);
 
 /**
  * The surveyed anchors paired with their places in the venue, by slot. A slot
  * that two cells report is left out, since nothing says which one is meant.
+ *
+ * Two measured spots place the venue better than any number of planned ones,
+ * which then only check it.
  */
 export const getAnchorMatches = createDeepResultSelector(
   getAnchorPlaces,
   getSurveyedAnchors,
-  (places, surveyed): AnchorMatch[] =>
-    places.flatMap(({ slot, plan, height, check }) => {
+  (places, surveyed): AnchorMatch[] => {
+    const pairs = places.flatMap((place) => {
       const [anchor, ...others] = surveyed.filter(
-        ({ index }) => index === slot
+        ({ index }) => index === place.slot
       );
-      if (anchor === undefined || others.length > 0) {
-        return [];
-      }
-
-      const { north, east, down } = anchor;
-      return [
-        {
-          slot,
-          plan,
-          cell: { north, east },
-          check,
-          ...(down === undefined ? {} : { floor: height + down }),
-        },
-      ];
-    })
+      return anchor === undefined || others.length > 0
+        ? []
+        : [{ ...place, anchor }];
+    });
+    const isPlacedByMeasured =
+      groupBySpot(pairs.filter(({ isMeasured }) => isMeasured)).length > 1;
+    return pairs.map(
+      ({ slot, plan, height, isMeasured, anchor: { north, east, down } }) => ({
+        slot,
+        plan,
+        cell: { north, east },
+        check: isPlacedByMeasured && !isMeasured,
+        ...(down === undefined ? {} : { floor: height + down }),
+      })
+    );
+  }
 );
 
 /** Whether the anchors stand in their places, if enough of them tell. */

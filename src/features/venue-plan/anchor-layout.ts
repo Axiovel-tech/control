@@ -4,6 +4,7 @@
  */
 
 import { createSelector } from '@reduxjs/toolkit';
+import isEqual from 'lodash-es/isEqual';
 
 import type { RtlsSurveyProfile } from '~/features/rtls/survey-profile';
 import { loadRtlsSurveyProfile } from '~/features/rtls/survey-profile-actions';
@@ -30,15 +31,24 @@ export const getVenueLayout = createSelector(
 );
 
 /**
- * Makes `layout` the one that the venue and the survey go by. An alignment
- * ends with another layout of the venue, never with the same places again.
+ * Makes `layout` the one that the venue and the survey go by. An alignment by
+ * the anchors ends when another layout of the venue puts them elsewhere.
  */
 export const loadLayout =
   (layout: RtlsSurveyProfile): AppThunk =>
   (dispatch, getState) => {
     const old = getLoadedSurveyProfile(getState());
     dispatch(loadRtlsSurveyProfile(layout));
-    if (getVenueLayout(getState()) && !isSamePlaces(old, layout)) {
+    const state = getState();
+    const isElsewhere = state.venuePlan.alignment?.matches.some(
+      ({ slot, plan }) =>
+        slot !== undefined &&
+        !isEqual(
+          plan,
+          layout.anchors.find((anchor) => anchor.slot === slot)?.plan
+        )
+    );
+    if (getVenueLayout(state) && !isSamePlaces(old, layout) && isElsewhere) {
       dispatch(clearAlignment());
     }
   };

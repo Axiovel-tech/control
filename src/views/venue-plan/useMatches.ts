@@ -66,7 +66,6 @@ export const useMatches = (plan: VenuePlan) => {
     anchorGap: usesAnchors ? check.gap : 0,
     /** The worst gap of a picked check, if there is one. */
     checkGap: checkGaps.length > 0 ? Math.max(...checkGaps) : undefined,
-    canUseAnchors,
     usesAnchors,
     /** Somebody left the anchors, whether they could be used or not. */
     byHand,

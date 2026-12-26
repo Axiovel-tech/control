@@ -1817,9 +1817,11 @@
     "tripod": {
       "gap": "{{gap}} cm",
       "hint": "Tripods as measured on site, in metres along the X and Y arrows. From two on, only the measured ones place the hall.",
+      "measuredAt": "Last typed in {{time}}.",
       "x": "X",
       "y": "Y"
     },
+    "unapplied": "The hall still lies as last applied. This is not applied yet.",
     "unchecked": "No point checked yet.",
     "undo": "Undo",
     "use": "Use",

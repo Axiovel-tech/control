@@ -74,12 +74,15 @@ export const surveyProfileReducers = {
     state: ProfileState,
     { payload: profile }: PayloadAction<RtlsSurveyProfile>
   ) {
-    const measured = isSamePlaces(state.profile?.profile, profile)
-      ? state.profile?.measured
-      : undefined;
+    const { measured, measuredAt } = isSamePlaces(
+      state.profile?.profile,
+      profile
+    )
+      ? (state.profile ?? {})
+      : {};
     state.profile = {
       profile,
-      ...(measured === undefined ? {} : { measured }),
+      ...(measured === undefined ? {} : { measured, measuredAt }),
       ...(state.committedSurveyId === undefined
         ? {}
         : { committedBefore: state.committedSurveyId }),
@@ -95,10 +98,11 @@ export const surveyProfileReducers = {
   rtlsSurveyPlaceMeasured(
     { profile }: ProfileState,
     {
-      payload: { slots, place },
+      payload: { slots, place, at },
     }: PayloadAction<{
       slots: number[];
       place?: RtlsSurveyMeasuredPlaces[number];
+      at?: number;
     }>
   ) {
     if (profile === undefined) {
@@ -113,6 +117,7 @@ export const surveyProfileReducers = {
       }
     }
     profile.measured = measured;
+    profile.measuredAt = at;
   },
 
   /**

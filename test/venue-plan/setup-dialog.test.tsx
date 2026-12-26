@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Provider } from 'react-redux';
 
 import { setRtlsAnchors } from '~/features/rtls/slice';
-import { rtlsSurveyProfileLoaded } from '~/features/rtls/survey';
+import {
+  rtlsSurveyPlaceMeasured,
+  rtlsSurveyProfileLoaded,
+} from '~/features/rtls/survey';
 import { planToCell } from '~/features/venue-plan/registration';
 import {
   getAnchorMatches,
@@ -17,6 +20,7 @@ import {
 import { VenueSetup } from '~/views/venue-plan/VenueSetupDialog';
 
 import {
+  BOX_A,
   BOX_A_REGISTRATION,
   boxAAnchors,
   boxALayout,
@@ -112,7 +116,6 @@ describe('venue setup', () => {
     expect(html).toContain('venue-anchors-moved');
     expect(html).toContain('venue-tripod-3-x');
     expect(canApply(html)).toBe(false);
-    expect(buttonOf(html, 'venue-align-anchors')).toContain('disabled=""');
   });
 
   it('does not match with anchors on two spots only', () => {
@@ -150,6 +153,29 @@ describe('venue setup', () => {
     expect(openedWithCheck(0.4)).toContain('venuePlan.accept');
     expect(openedWithCheck(1.5)).toContain('venue-check-failed');
     expect(openedWithCheck(1.5)).not.toContain('venue-accept');
+  });
+
+  it('leads back to the tripods after the anchors became unusable', () => {
+    const store = createVenueTestStore();
+    importHall(store);
+    store.dispatch(
+      applyAlignment({
+        survey: getSurveyKey(rootStateOf(store)),
+        matches: getAnchorMatches(rootStateOf(store)),
+      })
+    );
+    expect(render(store)).not.toContain('venue-unapplied');
+
+    const measure = (x: number) =>
+      store.dispatch(
+        rtlsSurveyPlaceMeasured({ slots: [1, 5], place: [x, BOX_A[1][1]] })
+      );
+    measure(BOX_A[1][0] - 0.1);
+    expect(render(store)).toContain('venue-unapplied');
+    measure(1.3);
+    const back = buttonOf(render(store), 'venue-align-anchors');
+    expect(back).toBeDefined();
+    expect(back).not.toContain('disabled=""');
   });
 
   it('keeps what a person applied, until the survey changes', () => {

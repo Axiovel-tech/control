@@ -95,6 +95,12 @@ const heightGapOf = (matches: AnchorMatch[]): number => {
 
 /** The gap of each spot, with the spot that is off when only one is for sure. */
 const judge = (spots: AnchorMatch[][]) => {
+  if (spots.length === 2) {
+    // nothing but their distance can be wrong, and the fit halves that
+    const gap = 2 * gapFrom(spots.flat(), spots.flat());
+    return { odd: undefined, gaps: [gap, gap] };
+  }
+
   const judged = spots.map((spot) => {
     const others = spots.filter((other) => other !== spot).flat();
     return {
@@ -128,17 +134,17 @@ export const checkAnchors = (
     return undefined;
   }
 
-  const placing = matches.filter(({ check }) => !check);
-  const { odd, gaps } =
-    placing.length === matches.length
-      ? judge(spots)
-      : { odd: undefined, gaps: spots.map((spot) => gapFrom(placing, spot)) };
+  const placing = spots.filter(([{ check }]) => !check);
+  const { odd, gaps } = judge(placing);
+  const gapOf = (spot: AnchorMatch[]) =>
+    gaps[placing.indexOf(spot)] ?? gapFrom(placing.flat(), spot);
+  const judged = spots.map((spot) => ({
+    slots: spot.map(({ slot }) => slot),
+    gap: gapOf(spot),
+  }));
   return {
-    gap: Math.max(...gaps),
-    spots: spots.map((spot, i) => ({
-      slots: spot.map(({ slot }) => slot),
-      gap: gaps[i],
-    })),
+    gap: Math.max(...judged.map(({ gap }) => gap)),
+    spots: judged,
     ...(odd ? { slots: odd.map(({ slot }) => slot) } : {}),
     heightGap: heightGapOf(matches),
   };

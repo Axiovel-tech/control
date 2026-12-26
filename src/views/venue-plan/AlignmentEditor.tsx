@@ -7,6 +7,7 @@ import DialogContent from '@mui/material/DialogContent';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import isEqual from 'lodash-es/isEqual';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
@@ -158,6 +159,14 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
   ]
     .filter(Boolean)
     .join(' ');
+  // of this placement only: with another one, somebody looks again
+  const confirmation = JSON.stringify([statement, fit?.registration]);
+  const isConfirmed = confirmed === confirmation;
+  const isUnapplied =
+    saved !== undefined &&
+    !isStale &&
+    matches.length > 0 &&
+    !isEqual(saved.matches, matches);
   const hint = pending
     ? pending.side === 'map'
       ? t('venuePlan.pickPlan')
@@ -206,6 +215,11 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
             <Alert severity='info'>{t('venuePlan.noFrame')}</Alert>
           )}
           {isByLayout && <AnchorNotice />}
+          {isUnapplied && (
+            <Alert severity='info' data-testid='venue-unapplied' sx={{ py: 0 }}>
+              {t('venuePlan.unapplied')}
+            </Alert>
+          )}
           {error && <Alert severity='warning'>{error}</Alert>}
           <Typography variant='body2' role='status'>
             {hint}
@@ -314,12 +328,11 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
               </Button>
             )}
             <Box sx={{ flex: 1 }} />
-            {layout && !usesAnchors && (
+            {layout && draft.byHand && (
               <Button
                 variant='outlined'
                 size='small'
                 data-testid='venue-align-anchors'
-                disabled={!draft.canUseAnchors}
                 onClick={() => change(() => draft.switchTo('anchors'))}
               >
                 {t('venuePlan.alignAnchors')}
@@ -377,9 +390,9 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
               <Checkbox
                 size='small'
                 slotProps={{ input: ACCEPT_INPUT }}
-                checked={confirmed === statement}
+                checked={isConfirmed}
                 onChange={(e) =>
-                  setConfirmed(e.target.checked ? statement : undefined)
+                  setConfirmed(e.target.checked ? confirmation : undefined)
                 }
               />
             }
@@ -403,7 +416,7 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
             Boolean(pending) ||
             checking ||
             isRefuted ||
-            (statement !== '' && confirmed !== statement)
+            (statement !== '' && !isConfirmed)
           }
           onClick={() => {
             dispatch(applyAlignment({ survey, matches }));

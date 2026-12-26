@@ -17,6 +17,8 @@ export type RtlsSurveyLoadedProfile = {
   profile: RtlsSurveyProfile;
   /** Used instead of `plan` to place the venue, never by the survey. */
   measured?: RtlsSurveyMeasuredPlaces;
+  /** When a measured place was last typed in, as a timestamp. */
+  measuredAt?: number;
   /**
    * The survey ID of the last commit seen when the profile was loaded: an
    * anchor that stores a later one shows where it stores itself.
@@ -58,10 +60,11 @@ const readLoaded = (raw: unknown): RtlsSurveyLoadedProfile | undefined => {
     return undefined;
   }
   const measured = readMeasured(raw.measured);
+  const measuredAt = toNumber(raw.measuredAt);
   const committedBefore = toNumber(raw.committedBefore);
   return {
     profile,
-    ...(measured === undefined ? {} : { measured }),
+    ...(measured === undefined ? {} : { measured, measuredAt }),
     ...(committedBefore === undefined ? {} : { committedBefore }),
   };
 };

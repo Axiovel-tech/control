@@ -32,7 +32,7 @@ export const loadRtlsSurveyProfile =
 export const setMeasuredPlace =
   (slots: number[], place?: [number, number]): AppThunk =>
   (dispatch) => {
-    dispatch(rtlsSurveyPlaceMeasured({ slots, place }));
+    dispatch(rtlsSurveyPlaceMeasured({ slots, place, at: Date.now() }));
     dispatch(store());
   };
 
