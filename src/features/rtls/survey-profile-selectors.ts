@@ -16,7 +16,7 @@ import {
 } from './survey-profile-page';
 import { getRtlsSurveyPage } from './survey-selectors';
 
-/** Selector that returns the loaded survey profile, whatever its cell. */
+/** Selector that returns the loaded survey profile. */
 export const getLoadedSurveyProfile: AppSelector<
   RtlsSurveyProfile | undefined
 > = (state) => state.rtlsSurvey.profile?.profile;
@@ -30,8 +30,8 @@ export const getPlannedSurveyAnchors: AppSelector<
 > = (state) => getLoadedSurveyProfile(state)?.anchors;
 
 /**
- * Selector that returns what the survey page of a cell shows of the profile
- * loaded into it (`surveyProfilePage`).
+ * Selector that returns what the survey page of a cell shows of the loaded
+ * profile (`surveyProfilePage`).
  */
 export const getRtlsSurveyProfilePage: AppSelector<
   RtlsSurveyProfilePage | undefined,
@@ -41,7 +41,6 @@ export const getRtlsSurveyProfilePage: AppSelector<
     (state: RootState) => state.rtlsSurvey.profile,
     (state: RootState) => state.rtlsSurvey.fittedRequest,
     getRtlsSurveyPage,
-    (_state: RootState, cell: string) => cell,
   ],
   surveyProfilePage
 );

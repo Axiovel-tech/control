@@ -32,6 +32,7 @@ import { setRtlsSurveySketch } from '~/features/rtls/survey';
 import {
   clearRtlsSurveyProfile,
   loadRtlsSurveyProfile,
+  setMeasuredPlace,
 } from '~/features/rtls/survey-profile-actions';
 import {
   getLoadedSurveyProfile,
@@ -78,11 +79,11 @@ afterEach(() => {
 describe('survey profile storage', () => {
   test('reads back what it wrote', () => {
     writeSurveyProfiles({
-      profile: { cell: CELL, profile: BOX_A_PROFILE, committedBefore: 12 },
+      profile: { profile: BOX_A_PROFILE, committedBefore: 12 },
       recentProfiles: [BOX_A_PROFILE],
     });
     expect(readSurveyProfiles()).toEqual({
-      profile: { cell: CELL, profile: BOX_A_PROFILE, committedBefore: 12 },
+      profile: { profile: BOX_A_PROFILE, committedBefore: 12 },
       recentProfiles: [BOX_A_PROFILE],
     });
   });
@@ -91,7 +92,7 @@ describe('survey profile storage', () => {
     storage.items.set(
       KEY,
       JSON.stringify({
-        profile: { cell: CELL, profile: { ...BOX_A_PROFILE, version: 2 } },
+        profile: { profile: { ...BOX_A_PROFILE, version: 2 } },
         recentProfiles: [{ name: 'junk' }, BOX_A_PROFILE, 7],
       })
     );
@@ -139,7 +140,7 @@ describe('the loaded profile', () => {
     expect(state.rtlsSurvey.recentProfiles).toEqual([]);
   });
 
-  test('loading binds it to the cell, stores it and starts the sketch again', () => {
+  test('loading stores it and starts the sketch again', () => {
     const store = createSurveyTestStore();
     store.dispatch(
       setRtlsSurveySketch({
@@ -152,11 +153,10 @@ describe('the loaded profile', () => {
         },
       })
     );
-    run(store, loadRtlsSurveyProfile(CELL, BOX_A_PROFILE));
+    run(store, loadRtlsSurveyProfile(BOX_A_PROFILE));
 
     const state = stateOf(store);
     expect(state.rtlsSurvey.profile).toEqual({
-      cell: CELL,
       profile: BOX_A_PROFILE,
     });
     expect(state.rtlsSurvey.sketches[CELL]).toEqual({
@@ -174,7 +174,7 @@ describe('the loaded profile', () => {
     const store = createSurveyTestStore();
     const { rtls, show } = store.getState();
     const { venue: _venue, ...geometry } = BOX_A_PROFILE;
-    run(store, loadRtlsSurveyProfile(CELL, geometry));
+    run(store, loadRtlsSurveyProfile(geometry));
     expect(getLoadedSurveyProfile(stateOf(store))).toEqual(geometry);
     expect(store.getState().rtls).toBe(rtls);
     expect(store.getState().show).toBe(show);
@@ -184,8 +184,28 @@ describe('the loaded profile', () => {
     expect(jest.mocked(messageHub).sendMessage.mock.calls).toHaveLength(0);
   });
 
+  test('what was measured on site stays with the same places', () => {
+    const store = createSurveyTestStore();
+    const measured = () => stateOf(store).rtlsSurvey.profile?.measured;
+    run(store, loadRtlsSurveyProfile(BOX_A_PROFILE));
+    run(store, setMeasuredPlace([0, 4], [1, 2]));
+    expect(readSurveyProfiles().profile?.measured).toEqual({
+      0: [1, 2],
+      4: [1, 2],
+    });
+
+    run(store, loadRtlsSurveyProfile(boxAProfile({ name: 'renamed' })));
+    expect(measured()).toEqual({ 0: [1, 2], 4: [1, 2] });
+    run(store, setMeasuredPlace([0, 4]));
+    expect(readSurveyProfiles().profile?.measured).toBeUndefined();
+
+    run(store, setMeasuredPlace([0, 4], [1, 2]));
+    run(store, loadRtlsSurveyProfile(boxAProfile({ venue: 'other' })));
+    expect(measured()).toBeUndefined();
+  });
+
   test('a new store starts from what was stored', () => {
-    run(createSurveyTestStore(), loadRtlsSurveyProfile(CELL, BOX_A_PROFILE));
+    run(createSurveyTestStore(), loadRtlsSurveyProfile(BOX_A_PROFILE));
     const state = stateOf(createSurveyTestStore());
     expect(getLoadedSurveyProfile(state)).toEqual(BOX_A_PROFILE);
     expect(state.rtlsSurvey.recentProfiles).toEqual([BOX_A_PROFILE]);
@@ -195,7 +215,7 @@ describe('the loaded profile', () => {
     const store = createSurveyTestStore();
     const named = (name: string) => boxAProfile({ name });
     for (const name of ['a', 'b', 'c', 'd', 'e', 'f', 'b']) {
-      run(store, loadRtlsSurveyProfile(CELL, named(name)));
+      run(store, loadRtlsSurveyProfile(named(name)));
     }
     expect(
       store.getState().rtlsSurvey.recentProfiles.map(({ name }) => name)
@@ -204,7 +224,7 @@ describe('the loaded profile', () => {
 
   test('clearing starts the sketch of its cell again, as loading does', () => {
     const store = createSurveyTestStore();
-    run(store, loadRtlsSurveyProfile(CELL, BOX_A_PROFILE));
+    run(store, loadRtlsSurveyProfile(BOX_A_PROFILE));
     store.dispatch(
       setRtlsSurveySketch({
         cell: CELL,
@@ -225,7 +245,7 @@ describe('the loaded profile', () => {
 
   test('clearing leaves the recent profiles and stores that', () => {
     const store = createSurveyTestStore();
-    run(store, loadRtlsSurveyProfile(CELL, BOX_A_PROFILE));
+    run(store, loadRtlsSurveyProfile(BOX_A_PROFILE));
     run(store, clearRtlsSurveyProfile());
     expect(getLoadedSurveyProfile(stateOf(store))).toBeUndefined();
     expect(readSurveyProfiles()).toEqual({ recentProfiles: [BOX_A_PROFILE] });
@@ -233,9 +253,9 @@ describe('the loaded profile', () => {
 
   test('outlives a change of server', () => {
     const store = createSurveyTestStore();
-    run(store, loadRtlsSurveyProfile(CELL, BOX_A_PROFILE));
+    run(store, loadRtlsSurveyProfile(BOX_A_PROFILE));
     store.dispatch(clearRtlsDevices());
-    expect(store.getState().rtlsSurvey.profile?.cell).toBe(CELL);
+    expect(getLoadedSurveyProfile(stateOf(store))).toBe(BOX_A_PROFILE);
     expect(store.getState().rtlsSurvey.recentProfiles).toHaveLength(1);
   });
 });
