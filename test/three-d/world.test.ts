@@ -44,6 +44,7 @@ describe('world of the 3D view', () => {
     const world = getWorld.resultFunc(
       undefined,
       undefined,
+      undefined,
       squareHall(),
       deck,
       show,
@@ -57,6 +58,7 @@ describe('world of the 3D view', () => {
 
   it('stands a show in the middle of a plan without stages', () => {
     const world = getWorld.resultFunc(
+      undefined,
       undefined,
       undefined,
       squareHall(),
@@ -74,6 +76,7 @@ describe('world of the 3D view', () => {
       getWorld.resultFunc(
         cellOnMap,
         registration,
+        undefined,
         squareHall(),
         deck,
         show,
@@ -96,10 +99,25 @@ describe('world of the 3D view', () => {
     ]);
   });
 
+  it('hangs the anchors as high over the floor as the alignment says', () => {
+    const { cell } = getWorld.resultFunc(
+      cellOnMap,
+      BOX_A_REGISTRATION,
+      0.5,
+      squareHall(),
+      deck,
+      show,
+      undefined
+    );
+
+    expectClose(place(cell!, [0, 0, 4]), [...BOX_A_REGISTRATION.origin, 4.5]);
+  });
+
   it('puts a show without a place on the map on its stage', () => {
     const world = getWorld.resultFunc(
       cellOnMap,
       BOX_A_REGISTRATION,
+      undefined,
       squareHall(),
       deck,
       undefined,
@@ -112,6 +130,7 @@ describe('world of the 3D view', () => {
   it('is not the plan when there is none', () => {
     const world = getWorld.resultFunc(
       cellOnMap,
+      undefined,
       undefined,
       undefined,
       undefined,

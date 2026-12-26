@@ -21,3 +21,6 @@ export const parseDecimal = (text: string): number | undefined => {
   const number = Number(trimmed);
   return trimmed === '' || !Number.isFinite(number) ? undefined : number;
 };
+
+/** For texts that hold words of a file: React escapes them already. */
+export const verbatim = { interpolation: { escapeValue: false } };

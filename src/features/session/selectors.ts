@@ -13,3 +13,7 @@ export function isBroadcast(state: RootState): boolean {
 export function isDeveloperModeEnabled(state: RootState): boolean {
   return state.session?.developerMode;
 }
+
+export function isVenueSetupOpen(state: RootState): boolean {
+  return state.session?.isVenueSetupOpen;
+}

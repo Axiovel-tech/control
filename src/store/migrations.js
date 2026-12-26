@@ -158,6 +158,13 @@ const migrations = {
       settings.showAxes = false;
     }
   }),
+  8: createNextState((state) => {
+    // The venue is set up in a dialog: an arrangement that holds the panel it
+    // had before starts again from the default layout
+    if (JSON.stringify(state.workbench)?.includes('"venue-plan"')) {
+      delete state.workbench;
+    }
+  }),
 };
 
 export default createMigrate(migrations);

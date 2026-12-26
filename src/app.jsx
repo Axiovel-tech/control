@@ -34,6 +34,7 @@ import ResponsiveLayout from './features/workbench/ResponsiveLayout';
 import Notifications from './features/snackbar/Notifications';
 import UAVDetailsDialog from './features/uavs/UAVDetailsDialog';
 import UploadDialog from './features/upload/UploadDialog';
+import VenueSetupDialog from './views/venue-plan/VenueSetupDialog';
 import {
   isWorkbenchLayoutFixed,
   shouldSidebarBeShown,
@@ -176,6 +177,7 @@ const App = ({ onFirstRender }) => (
       <ShowConfiguratorDialog />
       <UAVDetailsDialog />
       <UploadDialog />
+      <VenueSetupDialog />
 
       <Notifications />
     </>
