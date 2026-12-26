@@ -31,6 +31,8 @@ export type UAVSortKeyAndOrder = {
   reverse: boolean;
 };
 
+export type ThreeDDetail = 'auto' | 'low' | 'medium' | 'high';
+
 // Set of application settings.
 // This is a two-level key-value store; the first level is the
 // setting 'categories', the second level is the actual settings.
@@ -78,24 +80,24 @@ export type SettingsState = {
     uavListSortPreference: UAVSortKeyAndOrder;
   };
 
-  // TODO: Find / create proper enums from AFrame for some of these.
-  // (Taking into account the mappings of old values in the selectors?)
   threeD: {
-    /** Scenery to use in the 3D view */
-    scenery: 'auto' | 'indoor' | 'outdoor';
-
-    /** Lighting conditions to use in the 3D view */
+    /** Whether the hall is dark as in a show, or lit */
     lighting: 'light' | 'dark';
 
-    /**
-     * Whether to show grid lines on the ground in 3D view. Values correspond
-     * to the 'grid' setting of aframe-environment-component; currently we
-     * support 'none', '1x1' and '2x2'
-     */
-    grid: 'none' | '1x1' | '2x2';
+    /** Distance between the lines of the grid on the floor */
+    grid: 'none' | '1m' | '5m';
 
-    /** Rendering quality of the 3D view (low, medium or high) */
-    quality: 'low' | 'medium' | 'hight';
+    /** How much the 3D view may ask of the graphics card */
+    detail: ThreeDDetail;
+
+    /** Whether to show the anchors that position the drones */
+    showAnchors: boolean;
+
+    /** Whether to show where the stage lets drones fly */
+    showLimits: boolean;
+
+    /** Whether to show the names of all drones, not only of those to look at */
+    showNames: boolean;
 
     /** Whether to show the coordinate system axes */
     showAxes: boolean;

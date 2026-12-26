@@ -60,6 +60,56 @@ export type VenuePlan = {
   lines: VenuePlanLine[];
 };
 
+/** Heights over the floor of the hall, metres; a missing end is open. */
+export type HeightRange = { from?: number; to?: number };
+
+/** What the shows of a stage keep to, in plan coordinates. */
+export type StageLimits = {
+  /** Outlines that together are the area to fly in. */
+  region: PlanPoint[][];
+  /** Highest point over the floor of the hall, metres. */
+  ceiling: number;
+  keepOuts: Array<
+    HeightRange & { name: string; center: PlanPoint; radius: number }
+  >;
+  /** Areas with a floor or a ceiling of their own. */
+  zones: Array<HeightRange & { name: string; outlines: PlanPoint[][] }>;
+};
+
+/** A place in the venue that shows are made for. */
+export type VenueStage = {
+  id: string;
+  name: string;
+  /** Plan coordinates of the origin of the show. */
+  origin: PlanPoint;
+  /** Direction of show x, degrees counterclockwise from plan x. */
+  yaw: number;
+  /** Height of the show's zero over the floor of the hall, metres. */
+  floor: number;
+  limits: StageLimits;
+};
+
+export type HallTextureSize = 'full' | 'half';
+
+/** The model of a hall, whose files are kept outside the store. */
+export type VenueHall = {
+  /** Path of the compressed glTF model in the package. */
+  model: string;
+  textures: HallTextureSize[];
+  /** Exposure that shows the baked light as it was meant. */
+  exposure: number;
+};
+
+/** A venue that came as a package with a 3D hall. */
+export type Venue = {
+  id: string;
+  name: string;
+  /** Names the content of the package. */
+  revision: string;
+  hall: VenueHall;
+  stages: VenueStage[];
+};
+
 /** A spot known both on the plan and in the cell frame. */
 export type ReferencePair = {
   plan: PlanPoint;

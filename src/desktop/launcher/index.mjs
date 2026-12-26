@@ -70,6 +70,21 @@ function run(argv) {
     webContents.setBackgroundThrottling(false);
   });
 
+  // The page cannot see for itself that its window is out of sight, because the
+  // app runs without background throttling
+  app.on('browser-window-created', (_event, window) => {
+    const report = () => {
+      window.webContents.send(
+        'windowVisibilityChanged',
+        window.isVisible() && !window.isMinimized()
+      );
+    };
+
+    for (const event of ['minimize', 'restore', 'hide', 'show']) {
+      window.on(event, report);
+    }
+  });
+
   // Stop any locally spawned server processes when the app quits
   app.on('will-quit', async () => {
     // Note that this is _not_ called on Windows when the user shuts down,

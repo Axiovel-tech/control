@@ -53,11 +53,13 @@ const initialState: SettingsSliceState = {
   },
 
   threeD: {
-    scenery: 'auto',
     lighting: 'dark',
-    grid: 'none',
-    quality: 'medium',
-    showAxes: true,
+    grid: '1m',
+    detail: 'auto',
+    showAnchors: true,
+    showLimits: false,
+    showNames: false,
+    showAxes: false,
     showHomePositions: true,
     showLandingPositions: false,
     showStatistics: false,

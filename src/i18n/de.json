@@ -133,24 +133,11 @@
       "uavs": "UAVs"
     },
     "threeDView": {
-      "1x1": "10x10 Meter",
-      "2x2": "20x20 Meter",
-      "auto": "Automatisch",
-      "dark": "Dunkel",
       "environment": "Umgebung",
       "grid": "Raster",
-      "indoor": "Indoor",
-      "light": "Hell",
-      "lighting": "Beleuchtung",
       "none": "Kein Raster",
-      "outdoor": "Outdoor",
       "rendering": "Rendering",
-      "scenery": "Szenerie",
-      "showAxes": "Achsen des Koordinatensystems einblenden",
-      "showHomePositions": "Startpositionen anzeigen",
-      "showLandingPositions": "Landepositionen anzeigen",
-      "showStatistics": "Rendering-Statistik anzeigen (erweitert)",
-      "showTrajectoriesOfSelection": "Flugbahnen der ausgewählten UAVs anzeigen"
+      "showStatistics": "Rendering-Statistik anzeigen (erweitert)"
     },
     "uavs": {
       "batteryDisplayStyle": "Stil der Batterieanzeige",
@@ -213,6 +200,14 @@
     "uploadShowData": "Upload von Showdaten",
     "uploadShowDataLoading": "Bitte warten, Upload wird durchgeführt…",
     "uploadShowDataStart": "Hier klicken um Upload zu starten"
+  },
+  "threeDView": {
+    "layers": {
+      "showAxes": "Achsen des Koordinatensystems einblenden",
+      "showHomePositions": "Startpositionen anzeigen",
+      "showLandingPositions": "Landepositionen anzeigen",
+      "showTrajectoriesOfSelection": "Flugbahnen der ausgewählten UAVs anzeigen"
+    }
   },
   "toolbox": {
     "paramUpload": "Parameter-Upload",

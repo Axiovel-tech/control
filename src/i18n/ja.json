@@ -237,22 +237,6 @@
   "mappingToggleButton": {
     "sortByMissionID": "mission IDでソート"
   },
-  "navigationButtonGroup": {
-    "fly": "上昇",
-    "resetZoom": "ズームを解除",
-    "rotateCamera": "ドローンに対してカメラを向ける",
-    "walk": "移動"
-  },
-  "navigationInstructions": {
-    "altitude": "上下移動",
-    "arrows": "矢印",
-    "flyForwardBackward": "前進/後進",
-    "lookAround": "視点操作",
-    "moveSideways": "横に動く",
-    "noInstruction": "このナビゲーションモードに関する説明はありません",
-    "run": "高速移動",
-    "walkAround": "水平移動"
-  },
   "notifications": {
     "connectedToServer": "Axioサーバーに接続しました"
   },
@@ -397,24 +381,11 @@
       "uavs": "UAV"
     },
     "threeDView": {
-      "1x1": "10x10メートル",
-      "2x2": "20x20メートル",
-      "auto": "自動",
-      "dark": "ダーク",
       "environment": "環境",
       "grid": "グリッド",
-      "indoor": "屋内",
-      "light": "ライト",
-      "lighting": "灯火",
       "none": "グリッド無し",
-      "outdoor": "屋外",
       "rendering": "レンダリング",
-      "scenery": "景色",
-      "showAxes": "座標軸を表示",
-      "showHomePositions": "ホームポジションを表示",
-      "showLandingPositions": "ランディングポジションを表示",
-      "showStatistics": "レンダリング統計情報を表示（advanced）",
-      "showTrajectoriesOfSelection": "選択したUAVの軌道を表示"
+      "showStatistics": "レンダリング統計情報を表示（advanced）"
     },
     "uavs": {
       "batteryDisplayStyle": "バッテリーの表示形式",
@@ -549,6 +520,14 @@
     "specifiedByAbsoluteCompassDirection": "コンパスの絶対方位で指定",
     "specifiedRelativeToShowOrientation": "ショーの相対方位で指定",
     "unspecified": "未指定"
+  },
+  "threeDView": {
+    "layers": {
+      "showAxes": "座標軸を表示",
+      "showHomePositions": "ホームポジションを表示",
+      "showLandingPositions": "ランディングポジションを表示",
+      "showTrajectoriesOfSelection": "選択したUAVの軌道を表示"
+    }
   },
   "toolbox": {
     "paramUpload": "パラメーターアップロード",

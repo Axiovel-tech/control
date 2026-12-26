@@ -31,7 +31,6 @@ import * as Projection from 'ol/proj';
 import type RenderFeature from 'ol/render/Feature';
 import VectorSource from 'ol/source/Vector';
 import { getArea, getLength } from 'ol/sphere';
-import { type Vector3 } from 'three';
 
 import { type Feature, FeatureType } from '~/model/features';
 
@@ -43,7 +42,6 @@ import {
 } from './formatting';
 import {
   type Coordinate2D,
-  type Coordinate3D,
   createGeometryFromPoints,
   euclideanDistance2D,
   toDegrees,
@@ -557,7 +555,6 @@ export const translateLonLatWithMapViewDelta = (
  * that it doesn't break anything.
  */
 export class FlatEarthCoordinateSystem {
-  _vec: Coordinate3D = [0, 0, 0]; // dummy vector used to avoid allocations
   _origin: LonLat;
   _orientation: number;
   _ellipsoid: EllipsoidModel;
@@ -611,7 +608,6 @@ export class FlatEarthCoordinateSystem {
       throw new TypeError('invalid orientation');
     }
 
-    this._vec = [0, 0, 0]; // dummy vector used to avoid allocations
     this._origin = origin;
     this._orientation = toRadians(orientation);
     this._ellipsoid = ellipsoid;
@@ -678,33 +674,6 @@ export class FlatEarthCoordinateSystem {
    */
   toLonLatAhl(coords: [number, number, number]): [number, number, number] {
     return [...this.toLonLat([coords[0], coords[1]]), coords[2]];
-  }
-
-  /**
-   * Updates a THREE.Vector3 object from a longitude-latitude-AHL triplet.
-   *
-   * This function is designed in a way that it avoids object allocations at
-   * all costs.
-   *
-   * Note that this function also flips the Y axis if needed because Three.js
-   * is always right-handed.
-   *
-   * @param vec - The vector to update
-   * @param lon - The longitude
-   * @param lat - The latitude
-   * @param ahl - The altitude above home level
-   */
-  updateVector3FromLonLatAhl(
-    vec: Vector3,
-    lon: number,
-    lat: number,
-    ahl: number
-  ): void {
-    this._updateArrayFromLonLat(this._vec, lon, lat);
-
-    vec.x = this._vec[0];
-    vec.y = this._type === 'nwu' ? this._vec[1] : -this._vec[1];
-    vec.z = ahl;
   }
 
   /**

@@ -164,6 +164,20 @@ contextBridge.exposeInMainWorld('bridge', {
     terminate: localServerModule.terminate,
   },
 
+  /**
+   * Registers a function that is called with whether the window can be seen
+   * whenever it is minimized, hidden or shown again.
+   *
+   * @return {function} a function that removes the handler
+   */
+  onWindowVisibilityChanged(handler) {
+    const listener = (_event, isVisible) => handler(isVisible);
+    ipc.on('windowVisibilityChanged', listener);
+    return () => {
+      ipc.removeListener('windowVisibilityChanged', listener);
+    };
+  },
+
   openPath: async (path) => ipc.callMain('openPath', path),
 
   provideActions: receiveActionsFromRenderer,

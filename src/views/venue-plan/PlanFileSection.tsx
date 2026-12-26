@@ -2,38 +2,16 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  parseVenuePlan,
-  VenuePlanFileError,
-} from '~/features/venue-plan/plan-file';
 import type { VenuePlan } from '~/features/venue-plan/types';
 
-type PlanFileSectionProps = {
-  plan?: VenuePlan;
-  onLoad: (plan: VenuePlan) => void;
-  onRemove: () => void;
-};
+import { useVenueFile } from './useVenueFile';
+import VenueFileButton from './VenueFileButton';
 
-const PlanFileSection = ({ plan, onLoad, onRemove }: PlanFileSectionProps) => {
+const PlanFileSection = ({ plan }: { plan?: VenuePlan }) => {
   const { t } = useTranslation();
-  const [error, setError] = useState<string>();
-
-  const messageOf = (caught: unknown): string =>
-    caught instanceof VenuePlanFileError
-      ? t(`venuePlan.fileError.${caught.reason}`, { where: caught.where })
-      : t('venuePlan.fileError.unreadable');
-
-  const importFile = async (file: File) => {
-    try {
-      onLoad(parseVenuePlan(await file.text()));
-      setError(undefined);
-    } catch (caught) {
-      setError(messageOf(caught));
-    }
-  };
+  const { error, isLoading, load, remove } = useVenueFile();
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -46,36 +24,19 @@ const PlanFileSection = ({ plan, onLoad, onRemove }: PlanFileSectionProps) => {
         >
           {plan?.name ?? t('venuePlan.noPlan')}
         </Typography>
-        <Button
+        <VenueFileButton
           variant={plan ? 'text' : 'contained'}
-          size='small'
-          component='label'
-          data-testid='venue-plan-import'
+          disabled={isLoading}
+          onFile={load}
         >
           {plan ? t('venuePlan.replace') : t('venuePlan.import')}
-          <input
-            hidden
-            type='file'
-            accept='.json,application/json'
-            data-testid='venue-plan-import-input'
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file !== undefined) {
-                void importFile(file);
-              }
-            }}
-          />
-        </Button>
+        </VenueFileButton>
         {plan !== undefined && (
           <Button
             size='small'
             color='inherit'
             data-testid='venue-plan-remove'
-            onClick={() => {
-              setError(undefined);
-              onRemove();
-            }}
+            onClick={remove}
           >
             {t('venuePlan.remove')}
           </Button>

@@ -271,24 +271,11 @@
       "uavs": "UAVs"
     },
     "threeDView": {
-      "1x1": "10x10 mètres",
-      "2x2": "20x20 mètres",
-      "auto": "Automatique",
-      "dark": "Noir",
       "environment": "Environnement",
       "grid": "Grille",
-      "indoor": "Intérieur",
-      "light": "Lumières",
-      "lighting": "Eclairage",
       "none": "Pas de grille",
-      "outdoor": "Extérieur",
       "rendering": "Rendu",
-      "scenery": "Scène",
-      "showAxes": "Afficher les axes du système de coordonnées",
-      "showHomePositions": "Voir la position initiale",
-      "showLandingPositions": "Voir la position d'atterrissage",
-      "showStatistics": "Afficher les statistiques de rendu (avancé)",
-      "showTrajectoriesOfSelection": "Voir les trajectoires des UAV sélectionnés"
+      "showStatistics": "Afficher les statistiques de rendu (avancé)"
     },
     "uavs": {
       "batteryDisplayStyle": "Style d'affichage des batteries",
@@ -398,6 +385,14 @@
     "specifiedByAbsoluteCompassDirection": "Spécifiée par la direction absolue du compas",
     "specifiedRelativeToShowOrientation": "Spécifié par rapport à l'orientation du spectacle",
     "unspecified": "Non spécifié"
+  },
+  "threeDView": {
+    "layers": {
+      "showAxes": "Afficher les axes du système de coordonnées",
+      "showHomePositions": "Voir la position initiale",
+      "showLandingPositions": "Voir la position d'atterrissage",
+      "showTrajectoriesOfSelection": "Voir les trajectoires des UAV sélectionnés"
+    }
   },
   "toolbox": {
     "paramUpload": "Chargement des paramètres",
