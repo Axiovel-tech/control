@@ -7,9 +7,17 @@ import { HallStorageError } from '~/features/venue-plan/hall-storage';
 import { VenuePlanFileError } from '~/features/venue-plan/plan-file';
 import { useAppDispatch } from '~/store/hooks';
 
+import { verbatim } from './format';
+
 const describeError = (error: unknown, t: TFunction): string => {
   if (error instanceof VenuePlanFileError) {
-    return t(`venuePlan.fileError.${error.reason}`, { where: error.where });
+    return t(`venuePlan.fileError.${error.reason}`, {
+      where: error.where,
+      problem:
+        error.anchors &&
+        t(error.anchors.key, { ...error.anchors.detail, ...verbatim }),
+      ...verbatim,
+    });
   }
 
   return error instanceof HallStorageError
@@ -17,20 +25,25 @@ const describeError = (error: unknown, t: TFunction): string => {
     : t('venuePlan.fileError.unreadable');
 };
 
-/** Loads and removes the venue, and says what is wrong with a file. */
+/**
+ * Loads and removes the venue, and says what is wrong with a file. Loading
+ * resolves to whether the venue was taken.
+ */
 export const useVenueFile = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const [error, setError] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
 
-  const load = async (file: File) => {
+  const load = async (file: File): Promise<boolean> => {
     setIsLoading(true);
     setError(undefined);
     try {
       await dispatch(importVenueFile(file));
+      return true;
     } catch (caught) {
       setError(describeError(caught, t));
+      return false;
     } finally {
       setIsLoading(false);
     }

@@ -4,7 +4,7 @@ type VenueFileButtonProps = Pick<
   ButtonProps,
   'children' | 'color' | 'disabled' | 'variant'
 > & {
-  onFile: (file: File) => Promise<void>;
+  onFile: (file: File) => Promise<unknown>;
 };
 
 /** Picks a venue package or a plan alone. */

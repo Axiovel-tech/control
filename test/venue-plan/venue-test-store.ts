@@ -8,6 +8,7 @@ import { configureStore } from '@reduxjs/toolkit';
 
 import beaconsReducer, { setBeaconState } from '~/features/beacons/slice';
 import rtlsReducer, { setRtlsAnchors } from '~/features/rtls/slice';
+import uavsReducer from '~/features/uavs/slice';
 import { planToCell } from '~/features/venue-plan/registration';
 import venuePlanReducer from '~/features/venue-plan/slice';
 import type {
@@ -92,6 +93,7 @@ export const createVenueTestStore = ({
     reducer: {
       beacons: beaconsReducer,
       rtls: rtlsReducer,
+      uavs: uavsReducer,
       venuePlan: venuePlanReducer,
     },
   });

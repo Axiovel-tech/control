@@ -100,6 +100,19 @@ export type VenueHall = {
   exposure: number;
 };
 
+/** Where the anchors of a cell stand in the venue. */
+export type VenueAnchors = {
+  /** Says which layout or survey these places are from. */
+  name: string;
+  places: Array<{
+    /** The anchor's slot in its cell, 0 for A0. */
+    slot: number;
+    plan: PlanPoint;
+    /** Metres over the floor of the hall. */
+    height: number;
+  }>;
+};
+
 /** A venue that came as a package with a 3D hall. */
 export type Venue = {
   id: string;
@@ -108,6 +121,7 @@ export type Venue = {
   revision: string;
   hall: VenueHall;
   stages: VenueStage[];
+  anchors?: VenueAnchors;
 };
 
 /** A spot known both on the plan and in the cell frame. */
