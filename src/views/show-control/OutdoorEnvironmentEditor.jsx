@@ -13,18 +13,12 @@ import PropTypes from 'prop-types';
 import { Trans, withTranslation } from 'react-i18next';
 import { connect } from 'react-redux';
 
-import {
-  FormHeader,
-  SmallProgressIndicator,
-  Tooltip,
-} from '@skybrush/mui-components';
+import { FormHeader, Tooltip } from '@skybrush/mui-components';
 import { COORDINATE_SYSTEM_TYPE } from '@skybrush/show-format';
 
 import { Colors } from '~/components/colors';
 import CoordinateSystemFields from '~/components/CoordinateSystemFields';
 import { SimpleDistanceField } from '~/components/forms/fields';
-import { estimateShowCoordinateSystemFromActiveUAVs } from '~/features/auto-fit/actions';
-import { canEstimateShowCoordinateSystemFromActiveUAVs } from '~/features/auto-fit/selectors';
 import { updateFlatEarthCoordinateSystem } from '~/features/map/origin';
 import {
   setOutdoorShowAltitudeReferenceToAverageAMSL,
@@ -45,7 +39,6 @@ import {
 import { showSuccess } from '~/features/snackbar/actions';
 import { getAverageHeadingOfActiveUAVs } from '~/features/uavs/selectors';
 import i18n from '~/i18n';
-import AutoFix from '~/icons/AutoFix';
 import { scrollToMapLocation } from '~/signals';
 import { normalizeAngle, toLonLatFromScaledJSON } from '~/utils/geography';
 
@@ -57,13 +50,10 @@ import { TakeoffHeadingSpecEditor } from './TakeoffHeadingSpecEditor';
  */
 const OutdoorEnvironmentEditor = ({
   altitudeReference,
-  canEstimateShowCoordinateSystem,
   environmentFromLoadedShowData,
-  estimatingCoordinateSystem,
   onAltitudeReferenceTypeChanged,
   onAltitudeReferenceValueChanged,
   onCopyCoordinateSystemToMap,
-  onEstimateShowCoordinateSystem,
   onOriginChanged,
   onOrientationChanged,
   onSetAltitudeReferenceToAverageAMSL,
@@ -125,22 +115,6 @@ const OutdoorEnvironmentEditor = ({
               {t('outdoorEnvironmentEditor.showToMap')}
             </Button>
           </Box>
-        </Box>
-        <Box sx={{ alignSelf: 'bottom', pt: 1 }}>
-          <Tooltip
-            content={t('outdoorEnvironmentEditor.fitOriginToCurrentDrones')}
-          >
-            <IconButton
-              disabled={
-                !canEstimateShowCoordinateSystem || estimatingCoordinateSystem
-              }
-              edge='end'
-              size='large'
-              onClick={() => onEstimateShowCoordinateSystem()}
-            >
-              <AutoFix />
-            </IconButton>
-          </Tooltip>
         </Box>
       </Box>
 
@@ -210,13 +184,6 @@ const OutdoorEnvironmentEditor = ({
           </Tooltip>
         </Box>
       </Box>
-
-      <Box sx={{ pt: 1, mb: -1 }}>
-        <SmallProgressIndicator
-          label='Fitting coordinate system...'
-          visible={estimatingCoordinateSystem}
-        />
-      </Box>
     </>
   );
 };
@@ -226,13 +193,10 @@ OutdoorEnvironmentEditor.propTypes = {
     type: PropTypes.oneOf(Object.values(AltitudeReference)),
     value: PropTypes.number,
   }),
-  canEstimateShowCoordinateSystem: PropTypes.bool,
   environmentFromLoadedShowData: PropTypes.object,
-  estimatingCoordinateSystem: PropTypes.bool,
   onAltitudeReferenceTypeChanged: PropTypes.func,
   onAltitudeReferenceValueChanged: PropTypes.func,
   onCopyCoordinateSystemToMap: PropTypes.func,
-  onEstimateShowCoordinateSystem: PropTypes.func,
   onOriginChanged: PropTypes.func,
   onOrientationChanged: PropTypes.func,
   onSetAltitudeReferenceToAverageAMSL: PropTypes.func,
@@ -255,12 +219,7 @@ export default connect(
   // mapStateToProps
   (state) => ({
     altitudeReference: state.show.environment.outdoor.altitudeReference,
-    canEstimateShowCoordinateSystem:
-      canEstimateShowCoordinateSystemFromActiveUAVs(state),
     environmentFromLoadedShowData: getEnvironmentFromLoadedShowData(state),
-    estimatingCoordinateSystem: Boolean(
-      state.show.environment.estimatingCoordinateSystem
-    ),
     showCoordinateSystem: state.show.environment.outdoor.coordinateSystem,
     mapCoordinateSystem: state.map.origin,
     takeoffHeading: getOutdoorShowTakeoffHeadingSpecification(state),
@@ -272,7 +231,6 @@ export default connect(
       setOutdoorShowAltitudeReferenceType(event.target.value),
     onAltitudeReferenceValueChanged: (event) =>
       setOutdoorShowAltitudeReferenceValue(event.target.value),
-    onEstimateShowCoordinateSystem: estimateShowCoordinateSystemFromActiveUAVs,
 
     onOrientationChanged: (value) =>
       updateOutdoorShowSettings({

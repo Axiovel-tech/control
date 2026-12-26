@@ -263,7 +263,6 @@
     "copyShowOriginToMap": "将展示原点复制到地图原点",
     "fileToShow": "文件➜显示",
     "fileToShowTooltip": "需要显示嵌入位置数据的文件",
-    "fitOriginToCurrentDrones": "将展示原点调整到当前无人机的位置",
     "mapToShow": "地图 ➜ 显示",
     "setToAverageAMSL": "设置为活跃无人机的平均海拔高度",
     "showCoordinateSystemUpdatedFromFile": "显示从文件更新的坐标系。",

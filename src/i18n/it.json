@@ -240,7 +240,6 @@
     "coordinateSystem": "Sistema di coordinate",
     "copyMapOriginToShow": "Copia l'origine della mappa all'origine dello show",
     "copyShowOriginToMap": "Copia l'origine dello show all'origine della mappa",
-    "fitOriginToCurrentDrones": "Posiziona l'origine dello show in base alle posizioni attuali dei droni",
     "setToAverageAMSL": "Imposta la media AMSL dei droni attivi",
     "showIsControlledBasedOn": "Lo show é controllato basato su…",
     "showOrientation": "Orientamento show",

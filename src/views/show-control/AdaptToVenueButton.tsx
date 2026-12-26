@@ -1,10 +1,6 @@
-import MoreVert from '@mui/icons-material/MoreVert';
-import IconButton from '@mui/material/IconButton';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { connect } from 'react-redux';
@@ -13,13 +9,13 @@ import { StatusLight, Tooltip } from '@skybrush/mui-components';
 
 import PrerequisiteList from '~/components/PrerequisiteList';
 import { Status } from '~/components/semantics';
-import { estimateShowCoordinateSystemFromActiveUAVs } from '~/features/auto-fit/actions';
 import { canEstimateShowCoordinateSystemFromActiveUAVs } from '~/features/auto-fit/selectors';
 import {
+  getOutdoorShowOrientation,
   hasLoadedShowFile,
-  isEstimatingShowCoordinateSystem,
   isShowOutdoor,
 } from '~/features/show/selectors';
+import { openAdaptToVenueDialog } from '~/features/show/slice';
 import { getSetupStageStatuses } from '~/features/show/stages';
 import { getActiveUAVIds } from '~/features/uavs/selectors';
 import {
@@ -47,18 +43,17 @@ const PREREQUISITES: readonly Prerequisite[] = Object.freeze([
 
 type Props = Readonly<{
   canEstimate: boolean;
-  estimating: boolean;
-  onAdaptToVenue: (options?: { rotate?: boolean }) => void;
+  orientation: number;
+  onAdaptToVenue: () => void;
   status: Status;
 }>;
 
 /**
- * Button that moves the show to the current positions of the connected drones
- * with a single click. Rotating the show as well is a deliberate choice in the
- * menu next to it.
+ * Button that opens the dialog that moves the show to the current positions of
+ * the connected drones. It also points out when the show is rotated.
  */
 const AdaptToVenueButton = (props: Props) => {
-  const { canEstimate, estimating, onAdaptToVenue, status } = props;
+  const { canEstimate, onAdaptToVenue, orientation, status } = props;
 
   const { t } = useTranslation();
 
@@ -66,47 +61,22 @@ const AdaptToVenueButton = (props: Props) => {
   //       in `ShowConfiguratorButton`, hence the state-based trigger target.
   const [tooltipTriggerTarget, setTooltipTriggerTarget] =
     useState<Nullable<HTMLElement>>();
-  const [menuAnchor, setMenuAnchor] = useState<Nullable<HTMLElement>>(null);
 
   const { prerequisites, prerequisitesFulfilled } =
     useConstPrerequisites(PREREQUISITES);
 
-  const disabled = !canEstimate || !prerequisitesFulfilled || estimating;
+  const disabled = !canEstimate || !prerequisitesFulfilled;
   const tooltipVisible = !prerequisitesFulfilled;
-
-  const closeMenu = () => {
-    setMenuAnchor(null);
-  };
+  const isRotated = prerequisitesFulfilled && orientation !== 0;
 
   return (
-    <ListItem
-      disablePadding
-      ref={setTooltipTriggerTarget}
-      secondaryAction={
-        <IconButton
-          aria-label={t('show.adaptToVenue.moreOptions')}
-          data-testid='show-control.adapt-to-venue-menu'
-          disabled={disabled}
-          edge='end'
-          size='large'
-          onClick={(event) => {
-            setMenuAnchor(event.currentTarget);
-          }}
-        >
-          <MoreVert />
-        </IconButton>
-      }
-    >
+    <ListItem disablePadding ref={setTooltipTriggerTarget}>
       <ListItemButton
         data-testid='show-control.adapt-to-venue'
         disabled={disabled}
-        onClick={() => {
-          onAdaptToVenue();
-        }}
+        onClick={onAdaptToVenue}
       >
-        <StatusLight
-          status={estimating ? Status.WAITING : disabled ? Status.OFF : status}
-        />
+        <StatusLight status={disabled ? Status.OFF : status} />
         <ListItemText
           primary={
             <Tooltip
@@ -119,31 +89,16 @@ const AdaptToVenueButton = (props: Props) => {
               <span>{t('show.adaptToVenue.button')}</span>
             </Tooltip>
           }
+          slotProps={
+            isRotated ? { secondary: { color: 'warning.main' } } : undefined
+          }
           secondary={
-            estimating
-              ? t('show.adaptToVenue.inProgress')
+            isRotated
+              ? t('show.adaptToVenue.rotated', { angle: orientation })
               : t('show.adaptToVenue.description')
           }
         />
       </ListItemButton>
-      <Menu
-        anchorEl={menuAnchor}
-        open={Boolean(menuAnchor) && !disabled}
-        onClose={closeMenu}
-      >
-        <MenuItem
-          data-testid='show-control.adapt-with-rotation'
-          onClick={() => {
-            closeMenu();
-            onAdaptToVenue({ rotate: true });
-          }}
-        >
-          <ListItemText
-            primary={t('show.adaptToVenue.withRotation.button')}
-            secondary={t('show.adaptToVenue.withRotation.description')}
-          />
-        </MenuItem>
-      </Menu>
     </ListItem>
   );
 };
@@ -152,12 +107,12 @@ const ConnectedAdaptToVenueButton = connect(
   // mapStateToProps
   (state: RootState) => ({
     canEstimate: canEstimateShowCoordinateSystemFromActiveUAVs(state),
-    estimating: isEstimatingShowCoordinateSystem(state),
+    orientation: getOutdoorShowOrientation(state),
     status: getSetupStageStatuses(state).adaptToVenue,
   }),
   // mapDispatchToProps
   {
-    onAdaptToVenue: estimateShowCoordinateSystemFromActiveUAVs,
+    onAdaptToVenue: openAdaptToVenueDialog,
   }
 )(AdaptToVenueButton);
 

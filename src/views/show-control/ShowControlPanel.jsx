@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import List from '@mui/material/List';
 
+import AdaptToVenueDialog from './AdaptToVenueDialog';
 import AuthorizationButton from './AuthorizationButton';
 import EnvironmentEditorDialog from './EnvironmentEditorDialog';
 import ManualPreflightChecksDialog from './ManualPreflightChecksDialog';
@@ -26,6 +27,7 @@ const ShowControlPanel = () => (
     </Box>
 
     <EnvironmentEditorDialog />
+    <AdaptToVenueDialog />
     <StartTimeDialog />
     <TakeoffAreaSetupDialog />
     <OnboardPreflightChecksDialog />

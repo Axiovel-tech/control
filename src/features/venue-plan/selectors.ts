@@ -5,9 +5,11 @@ import type { RootState } from '~/store/reducers';
 import { createDeepResultSelector } from '~/utils/selectors';
 
 import { checkAnchors, meanFloor } from './anchor-check';
-import { fitRegistration } from './registration';
+import { getCellFrameOnMap } from './cell-frame';
+import { pillarOutline } from './geometry';
+import { fitRegistration, planToCell } from './registration';
 import type { AnchorMatch, VenueMatch } from './slice';
-import type { VenuePlan } from './types';
+import type { PlanPoint, VenuePlan } from './types';
 
 export const getVenuePlan = (state: RootState) => state.venuePlan.plan;
 export const getAlignment = (state: RootState) => state.venuePlan.alignment;
@@ -94,6 +96,25 @@ export const getLastRegistration = createSelector(
 export const getVenuePlanRegistration = createSelector(
   getVenuePlanFit,
   (fit) => fit?.registration
+);
+/** Outlines of the walls and pillars on the map, if the plan is aligned. */
+export const getVenueOutlinesOnMap = createSelector(
+  getVenuePlan,
+  getVenuePlanRegistration,
+  getCellFrameOnMap,
+  (plan, registration, cell) => {
+    if (!plan || !registration || !cell) {
+      return undefined;
+    }
+
+    const toLonLat = (point: PlanPoint) => {
+      const { north, east } = planToCell(registration, point);
+      return cell.toLonLat([north, east]);
+    };
+    return [plan.walls, ...plan.pillars.map(pillarOutline)].map((outline) =>
+      outline.map(toLonLat)
+    );
+  }
 );
 export const getVenuePlanReferenceCells = createSelector(
   getAlignment,

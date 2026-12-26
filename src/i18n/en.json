@@ -49,6 +49,37 @@
   "UAVStatus": {
     "noConnected": "There are no connected UAVs at the moment"
   },
+  "adaptToVenueDialog": {
+    "invalidAngle": "Enter the rotation in degrees",
+    "noDrones": "No drone with a known position to put the show on",
+    "preview": {
+      "after": "After",
+      "grid": "Grid {{step}} m",
+      "hint": "Click a drone to leave it out",
+      "label": "The show and the drones from above",
+      "leaveOutDrone": "Leave out {{uavId}}",
+      "north": "↑ North",
+      "now": "Now",
+      "takeoffArea": "Take-off area",
+      "useDrone": "Use {{uavId}} again",
+      "wholeShow": "Whole show"
+    },
+    "rotation": {
+      "best": "Best fit: {{angle}}°",
+      "bestUnknown": "Best fit",
+      "custom": "Other",
+      "farthest": "Farthest drone",
+      "none": "None (0°)",
+      "title": "Rotation"
+    },
+    "summary": {
+      "heightZero": "Show height zero",
+      "moves": "Show moves by",
+      "pads": "Take-off positions",
+      "padsWithDrone": "{{filled}} of {{total}} with a drone",
+      "title": "Result"
+    }
+  },
   "alerts": {
     "acknowledgeAlerts": "Click to acknowledge alerts",
     "clickToMute": "Click to mute audible alerts.",
@@ -421,7 +452,6 @@
     "copyShowOriginToMap": "Copy show origin to map origin",
     "fileToShow": "File ➜ Show",
     "fileToShowTooltip": "Requires show file with embedded location data",
-    "fitOriginToCurrentDrones": "Fit show origin to current drone positions",
     "mapToShow": "Map ➜ Show",
     "setToAverageAMSL": "Set to average AMSL of active drones",
     "showCoordinateSystemUpdatedFromFile": "Show coordinate system updated from file.",
@@ -1203,17 +1233,12 @@
     "adaptToVenue": {
       "button": "Adapt to venue",
       "description": "Move the show onto the drones",
-      "inProgress": "Fitting show to drone positions…",
-      "moreOptions": "More options",
       "prerequisites": {
         "drones": "At least one drone with a known position must be active",
         "loaded": "A show file must be loaded",
         "outdoor": "The show must use an outdoor (georeferenced) environment"
       },
-      "withRotation": {
-        "button": "Adapt with rotation",
-        "description": "Also rotate the show to match how the drones are placed"
-      }
+      "rotated": "Show rotated {{angle}}°"
     },
     "authorizationReq": "Authorization required before takeoff",
     "authorizeTheStart": "Authorize start of show",

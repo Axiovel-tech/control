@@ -2,7 +2,6 @@ import { Base64 } from 'js-base64';
 import ky from 'ky';
 import get from 'lodash-es/get';
 import isNil from 'lodash-es/isNil';
-import sum from 'lodash-es/sum';
 import throttle from 'lodash-es/throttle';
 
 import { freeze } from '@reduxjs/toolkit';
@@ -22,10 +21,7 @@ import {
 import { showConfirmationDialog } from '~/features/prompt/actions';
 import { getUAVOperationConfirmationStyle } from '~/features/settings/selectors';
 import { showError, showSuccess } from '~/features/snackbar/actions';
-import {
-  getActiveUAVIds,
-  getCurrentGPSPositionByUavId,
-} from '~/features/uavs/selectors';
+import { getAverageAMSLOfActiveUAVs } from '~/features/uavs/selectors';
 import { clearUploadHistoryForJobType } from '~/features/upload/slice';
 import i18n from '~/i18n';
 import messageHub from '~/message-hub';
@@ -430,23 +426,9 @@ export const setOutdoorShowAltitudeReferenceValue =
 
 export const setOutdoorShowAltitudeReferenceToAverageAMSL =
   () => (dispatch, getState) => {
-    const state = getState();
-
-    // This will include drones that are sleeping, but that's okay.
-    // See discussion in https://github.com/skybrush-io/live/issues/80
-    const activeUAVIds = getActiveUAVIds(state);
-    const altitudes = [];
-
-    for (const uavId of activeUAVIds) {
-      const pos = getCurrentGPSPositionByUavId(state, uavId);
-      if (pos && typeof pos.amsl === 'number' && Number.isFinite(pos.amsl)) {
-        altitudes.push(pos.amsl);
-      }
-    }
-
-    if (altitudes.length > 0) {
-      const avgAltitude = sum(altitudes) / altitudes.length;
-      dispatch(setOutdoorShowAltitudeReferenceValue(avgAltitude.toFixed(1)));
+    const averageAMSL = getAverageAMSLOfActiveUAVs(getState());
+    if (averageAMSL !== undefined) {
+      dispatch(setOutdoorShowAltitudeReferenceValue(averageAMSL.toFixed(1)));
     }
   };
 
