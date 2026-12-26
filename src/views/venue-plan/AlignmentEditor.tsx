@@ -95,13 +95,14 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
   const anchorMatches = useSelector(getAnchorMatches);
   const hasFrame = useSelector(getCellFrameOnMap) !== undefined;
   const check = useSelector(getAnchorCheck);
+  const canUseAnchors = check !== undefined && check.gap <= MOVED;
   const [openedOn] = useState(survey);
   const [matches, setMatches] = useState<VenueMatch[]>(() => {
     if (saved?.survey === survey) {
       return saved.matches;
     }
 
-    return check && check.gap <= MOVED ? anchorMatches : [];
+    return canUseAnchors ? anchorMatches : [];
   });
   const [pending, setPending] = useState<Pending>();
   const [checking, setChecking] = useState(false);
@@ -320,7 +321,7 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
                 variant='outlined'
                 size='small'
                 data-testid='venue-align-anchors'
-                disabled={!check || matches === anchorMatches}
+                disabled={!canUseAnchors || matches === anchorMatches}
                 onClick={() => {
                   setMatches(anchorMatches);
                   resetPending();

@@ -99,6 +99,7 @@ describe('venue setup', () => {
     const html = render(store);
     expect(html).toContain('venue-anchors-moved');
     expect(canApply(html)).toBe(false);
+    expect(buttonOf(html, 'venue-align-anchors')).toContain('disabled=""');
   });
 
   it('does not match with anchors on two spots only', () => {
