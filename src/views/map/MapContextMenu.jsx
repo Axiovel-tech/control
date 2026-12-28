@@ -17,7 +17,6 @@ import {
   updateFeatureAttributes,
 } from '~/features/map-features/slice';
 import { setFlatEarthCoordinateSystemOrigin } from '~/features/map/origin';
-import { addNewWaypointMissionItem } from '~/features/mission/actions';
 import { getGeofencePolygonId } from '~/features/mission/selectors';
 import {
   clearGeofencePolygonId,
@@ -29,8 +28,6 @@ import { openUAVDetailsDialog } from '~/features/uavs/details';
 import { getSelectedUAVIds } from '~/features/uavs/selectors';
 import { hasFeature } from '~/utils/configuration';
 
-const hasMapFeatures = hasFeature('mapFeatures');
-const hasMissionEditor = hasFeature('missionEditor');
 const hasGeofence = hasFeature('geofence');
 const hasShowControl = hasFeature('showControl');
 
@@ -53,12 +50,11 @@ const MapContextMenuContainer = connect(
   }),
   // mapDispatchToProps
   {
-    addPointToMission: hasMissionEditor ? addNewWaypointMissionItem : null,
     clearGeofencePolygonId: hasGeofence ? clearGeofencePolygonId : null,
-    cutFeature: hasMapFeatures ? cutFeature : null,
-    editFeature: hasMapFeatures ? showFeatureEditorDialog : null,
+    cutFeature: cutFeature,
+    editFeature: showFeatureEditorDialog,
     openUAVDetailsDialog,
-    removeFeaturesByIds: hasMapFeatures ? removeFeaturesByIds : null,
+    removeFeaturesByIds: removeFeaturesByIds,
     setGeofencePolygonId: hasGeofence ? setGeofencePolygonId : null,
     setMapCoordinateSystemOrigin: setFlatEarthCoordinateSystemOrigin,
     setShowCoordinateSystemOrigin: hasShowControl

@@ -17,17 +17,16 @@ import {
   ShowContextMenu,
   TrackNearestFeature,
   TransformFeatures,
+  TransformationType,
 } from '~/components/map/interactions';
 import { snapEndToStart } from '~/components/map/interactions/utils';
 import { MapLayers as MapLayersPresentation } from '~/components/map/layers';
 import { styles as mapStyles, toolClasses } from '~/components/map/Map';
-import MapRotationTextBox from '~/components/map/MapRotationTextBox';
 import {
   isDrawingTool,
   Tool,
   toolToDrawInteractionProps,
 } from '~/components/map/tools';
-import ToolbarDivider from '~/components/ToolbarDivider';
 import { handleError } from '~/error-handling';
 import {
   addFeature,
@@ -66,20 +65,16 @@ import {
   createFeaturesFromOpenLayers,
   handleFeatureUpdatesInOpenLayers,
   isFeatureModifiable,
+  isFeatureRotatable,
   isFeatureTransformable,
 } from '~/model/openlayers';
-import {
-  getMapViewCenterPosition,
-  getMapViewRotationAngle,
-  getMapViewZoom,
-} from '~/selectors/map';
+import { getMapViewCenterPosition, getMapViewZoom } from '~/selectors/map';
 import { getVisibleLayersInOrder } from '~/selectors/ordered';
 import {
   findFeaturesById,
   lonLatFromMapViewCoordinate,
   mapViewCoordinateFromLonLat,
 } from '~/utils/geography';
-import { toDegrees } from '~/utils/math';
 import { forwardCollectionChanges } from '~/utils/openlayers';
 
 import DrawingToolbar from './DrawingToolbar';
@@ -157,17 +152,7 @@ const MapViewInteractions = withMap((props) => {
   const interactions = [];
 
   // Common interactions that can be used regardless of the selected tool
-  /* Alt + Shift + drag --> Rotate view */
-  /* Alt + Shift + middle button drag --> Rotate and zoom view */
   interactions.push(
-    <interaction.DragRotate
-      key='DragRotate'
-      condition={Condition.altShiftKeysOnly}
-    />,
-    <interaction.DragRotateAndZoom
-      key='DragRotateAndZoom'
-      condition={Condition.altShiftKeyAndMiddleMouseButton}
-    />,
     /* Custom "interaction" that is responsible for managing the tooltip that
      * shows the properties of the nearest UAV. */
     <TrackNearestFeature
@@ -259,7 +244,7 @@ const MapViewInteractions = withMap((props) => {
       /* DRAW mode | Click --> Draw a new feature | Esc -> Abort drawing */
       <interaction.AbortableDraw
         key='Draw'
-        {...toolToDrawInteractionProps(selectedTool, props.map)}
+        {...toolToDrawInteractionProps(selectedTool)}
         abortCondition={Condition.escapeKeyDown}
         onDrawEnd={onDrawEnded}
       />
@@ -336,7 +321,6 @@ class MapViewPresentation extends React.Component {
   static propTypes = {
     dispatch: PropTypes.func.isRequired,
 
-    angle: PropTypes.number,
     geofencePolygonId: PropTypes.string,
     position: PropTypes.arrayOf(PropTypes.number),
     selectedTool: PropTypes.string,
@@ -370,15 +354,13 @@ class MapViewPresentation extends React.Component {
   }
 
   render() {
-    const { angle, geofencePolygonId, position, selectedTool, zoom } =
-      this.props;
+    const { geofencePolygonId, position, selectedTool, zoom } = this.props;
     const view = (
       <View
         center={mapViewCoordinateFromLonLat(position)}
-        rotation={(-angle * Math.PI) / 180}
         zoom={zoom}
         maxZoom={24}
-        constrainRotation={false}
+        enableRotation={false}
       />
     );
 
@@ -404,8 +386,6 @@ class MapViewPresentation extends React.Component {
               left={<DrawingToolbar drawingTools={config.map.drawingTools} />}
               top={
                 <>
-                  <MapRotationTextBox resetDuration={500} fieldWidth='75px' />
-                  <ToolbarDivider orientation='vertical' />
                   {/* NOTE: Margin is calibrated such that the vertical      */}
                   {/*       drawing toolbar will not cover any of the drones */}
                   <FitAllFeaturesButton duration={500} margin={80} />
@@ -452,15 +432,18 @@ class MapViewPresentation extends React.Component {
    * Returns the selected features that can be transformed with a standard
    * transformation interaction in an array. The selection includes not
    * only user-defined features but anything that can be transformed (e.g.,
-   * home position objects).
+   * home position objects). Only a few of them can also be rotated.
    *
    * @param  {BaseMap} map  the map
+   * @param  {string}  type  the type of the transformation
    * @return {ol.Feature[]} the selected OpenLayers features
    */
-  _getSelectedTransformableFeatures = (map) => {
+  _getSelectedTransformableFeatures = (map, type) => {
     return filter(
       findFeaturesById(map, this.props.selection),
-      isFeatureTransformable
+      type === TransformationType.ROTATE
+        ? isFeatureRotatable
+        : isFeatureTransformable
     );
   };
 
@@ -641,12 +624,10 @@ class MapViewPresentation extends React.Component {
     if (view) {
       const position = lonLatFromMapViewCoordinate(view.getCenter());
       const zoom = view.getZoom();
-      const angle = toDegrees(-view.getRotation());
 
       this.props.dispatch(
         updateMapViewSettings({
           position,
-          angle,
           zoom,
         })
       );
@@ -701,7 +682,6 @@ class MapViewPresentation extends React.Component {
 const MapView = connect(
   // mapStateToProps
   (state) => ({
-    angle: getMapViewRotationAngle(state),
     position: getMapViewCenterPosition(state),
     zoom: getMapViewZoom(state),
 

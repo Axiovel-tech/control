@@ -1,8 +1,6 @@
-import Build from '@mui/icons-material/Build';
-import Functions from '@mui/icons-material/Functions';
+import Architecture from '@mui/icons-material/Architecture';
 import HelpOutline from '@mui/icons-material/HelpOutline';
 import Tune from '@mui/icons-material/Tune';
-import VpnKey from '@mui/icons-material/VpnKey';
 import Divider from '@mui/material/Divider';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
@@ -12,19 +10,11 @@ import type React from 'react';
 import { useTranslation } from 'react-i18next';
 import { connect } from 'react-redux';
 
-import { showFirmwareUpdateDialog } from '~/features/firmware-update/actions';
-import { showLicenseInfoDialog } from '~/features/license-info/slice';
-import { showMapCachingDialog } from '~/features/map-caching/slice';
-import { getActiveUAVIdsBeingAveraged } from '~/features/measurement/selectors';
-import { showAveragingDialog } from '~/features/measurement/slice';
 import { showParameterUploadDialog } from '~/features/parameters/actions';
 import { JOB_TYPE as PARAMETER_UPLOAD_JOB_TYPE } from '~/features/parameters/constants';
-import { isConnected } from '~/features/servers/selectors';
 import { isDeveloperModeEnabled } from '~/features/session/selectors';
+import { openVenueSetup } from '~/features/session/slice';
 import { getRunningUploadJobType } from '~/features/upload/selectors';
-import { showVersionCheckDialog } from '~/features/version-check/slice';
-import MapCloudOff from '~/icons/MapCloudOff';
-import Pro from '~/icons/Pro';
 import type { RootState } from '~/store/reducers';
 
 import { isHelpAvailable, showHelp } from '~/utils/help';
@@ -32,32 +22,18 @@ import ToolboxDevMenuItems from './ToolboxDevMenuItems';
 
 type ToolboxMenuPresentationProps = Readonly<{
   devMode: boolean;
-  isConnected: boolean;
-  firmwareUpdateRunning: boolean;
-  numberOfAveragingInProgress: number;
   runningUploadJobType?: string;
   requestClose: () => void;
-  showAveragingDialog: () => void;
-  showFirmwareUpdateDialog: () => void;
-  showLicenseInfoDialog: () => void;
-  showMapCachingDialog: () => void;
+  openVenueSetup: () => void;
   showParameterUploadDialog: () => void;
-  showVersionCheckDialog: () => void;
 }> &
   MenuProps;
 
 const ToolboxMenuPresentation = ({
   devMode,
-  firmwareUpdateRunning,
-  isConnected,
-  numberOfAveragingInProgress,
   runningUploadJobType,
-  showAveragingDialog,
-  showFirmwareUpdateDialog,
-  showLicenseInfoDialog,
-  showMapCachingDialog,
+  openVenueSetup,
   showParameterUploadDialog,
-  showVersionCheckDialog: _showVersionCheckDialog,
   requestClose,
   ...rest
 }: ToolboxMenuPresentationProps): React.JSX.Element => {
@@ -70,50 +46,14 @@ const ToolboxMenuPresentation = ({
 
   return (
     <Menu {...rest}>
-      <MenuItem onClick={createClickListener(showAveragingDialog)}>
-        <ListItemIcon>
-          <Functions />
-        </ListItemIcon>
-        <ListItemText
-          primary={t('toolbox.coordinateAveraging')}
-          secondary={
-            numberOfAveragingInProgress > 0
-              ? t('toolbox.averagingInProgress', {
-                  number: numberOfAveragingInProgress,
-                })
-              : undefined
-          }
-        />
-      </MenuItem>
       <MenuItem
-        data-testid='toolbox.flight-firmware-update'
-        onClick={createClickListener(showFirmwareUpdateDialog)}
+        data-testid='toolbox-venue-setup'
+        onClick={createClickListener(openVenueSetup)}
       >
         <ListItemIcon>
-          <Build />
+          <Architecture />
         </ListItemIcon>
-        <ListItemText
-          primary={
-            <>
-              {t('toolbox.firmwareUpdate')}
-              <Pro style={{ verticalAlign: 'middle', marginLeft: 8 }} />
-            </>
-          }
-          secondary={firmwareUpdateRunning && t('toolbox.uploadInProgress')}
-        />
-      </MenuItem>
-      <MenuItem onClick={createClickListener(showMapCachingDialog)}>
-        <ListItemIcon>
-          <MapCloudOff />
-        </ListItemIcon>
-        <ListItemText
-          primary={
-            <>
-              {t('toolbox.offlineMaps')}
-              <Pro style={{ verticalAlign: 'middle', marginLeft: 8 }} />
-            </>
-          }
-        />
+        <ListItemText primary={t('venuePlan.setup')} />
       </MenuItem>
       <MenuItem onClick={createClickListener(showParameterUploadDialog)}>
         <ListItemIcon>
@@ -127,16 +67,7 @@ const ToolboxMenuPresentation = ({
           }
         />
       </MenuItem>
-      <Divider />
-      <MenuItem
-        disabled={!isConnected}
-        onClick={createClickListener(showLicenseInfoDialog)}
-      >
-        <ListItemIcon>
-          <VpnKey />
-        </ListItemIcon>
-        <ListItemText primary={t('toolbox.licenseInfo')} />
-      </MenuItem>
+      {isHelpAvailable && <Divider />}
       {isHelpAvailable && (
         <MenuItem onClick={createClickListener(showHelp)}>
           <ListItemIcon>
@@ -145,11 +76,6 @@ const ToolboxMenuPresentation = ({
           <ListItemText primary={t('help')} />
         </MenuItem>
       )}
-      {/*
-        <MenuItem onClick={createClickListener(showVersionCheckDialog)}>
-          Version check
-        </MenuItem>
-        */}
       {devMode && (
         <ToolboxDevMenuItems createClickListener={createClickListener} />
       )}
@@ -161,18 +87,11 @@ export default connect(
   // mapStateToProps
   (state: RootState) => ({
     devMode: isDeveloperModeEnabled(state),
-    firmwareUpdateRunning: state.firmwareUpdate.running,
-    isConnected: isConnected(state),
-    numberOfAveragingInProgress: getActiveUAVIdsBeingAveraged(state).length,
     runningUploadJobType: getRunningUploadJobType(state),
   }),
   // mapDispatchToProps
   {
-    showAveragingDialog,
-    showFirmwareUpdateDialog,
-    showLicenseInfoDialog,
-    showMapCachingDialog,
+    openVenueSetup,
     showParameterUploadDialog,
-    showVersionCheckDialog,
   }
 )(ToolboxMenuPresentation);

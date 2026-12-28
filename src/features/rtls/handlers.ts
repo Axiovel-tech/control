@@ -11,15 +11,22 @@ import isNil from 'lodash-es/isNil';
 
 import { type AppDispatch } from '~/store/reducers';
 
+import { mapCellSettings, mapCellState } from './cell-settings';
 import {
+  setRtlsAnchorLock,
+  setRtlsCellSettings,
+  setRtlsCellSurvey,
   setRtlsAnchors,
   setRtlsDevicesFromStatus,
   setRtlsOtaJob,
   updateRtlsPositions,
   updateRtlsStats,
 } from './slice';
+import { mapRtlsAnchorStats } from './handlers-anchor';
+import { mapAnchorTable, mapCellSurvey } from './handlers-survey';
 import {
   type RtlsAnchor,
+  type RtlsAnchorLock,
   type RtlsDevice,
   type RtlsDeviceStats,
   type RtlsFlightController,
@@ -27,14 +34,7 @@ import {
   type RtlsPosEstimate,
   type RtlsTwrPeer,
 } from './types';
-
-type AnyRecord = Record<string, unknown>;
-
-const toNumber = (value: unknown): number | undefined =>
-  typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-
-const toString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
+import { type AnyRecord, isRecord, toNumber, toText } from './wire-values';
 
 /**
  * Maps the server's inter-anchor TWR list (X-RTLS-INF `twr`) into the device
@@ -51,6 +51,8 @@ const mapTwrPeers = (value: unknown): RtlsTwrPeer[] | undefined => {
       peerMac: toNumber(row.peerMac),
       distanceM: toNumber(row.distanceM),
       ageMs: toNumber(row.ageMs),
+      madM: toNumber(row.madM),
+      count: toNumber(row.count),
     };
   });
 };
@@ -74,7 +76,7 @@ const mapFlightController = (
   const { reason, state, systemId: rawSystemId } = (value ?? {}) as AnyRecord;
   const systemId = toSystemId(rawSystemId);
   if (state === 'ambiguous') {
-    return { state, systemId, reason: toString(reason) };
+    return { state, systemId, reason: toText(reason) };
   }
   if ((state === 'live' || state === 'remembered') && systemId !== undefined) {
     return { state, systemId };
@@ -101,21 +103,21 @@ export function mapRtlsDeviceStatus(
 
   const result: Omit<RtlsDevice, 'id'> = { online };
 
-  const name = toString(raw.name);
+  const name = toText(raw.name);
   if (name !== undefined) {
     result.name = name;
   }
 
-  const role = toString(raw.role);
+  const role = toText(raw.role);
   if (role !== undefined) {
     result.role = role;
   }
 
-  // Always assigned: the device update merges per-field, and a stale cell
-  // would name a tag's flagged anchors from the wrong anchor table.
-  result.cell = toString(raw.cell);
+  // Always assigned: the device update merges per-field, and a tag moved to
+  // another cell must not keep the old one.
+  result.cell = toText(raw.cell);
 
-  const address = toString(raw.address);
+  const address = toText(raw.address);
   if (address !== undefined) {
     result.address = address;
   }
@@ -125,7 +127,7 @@ export function mapRtlsDeviceStatus(
     result.age = age;
   }
 
-  const firmwareVersion = toString(raw.firmwareVersion);
+  const firmwareVersion = toText(raw.firmwareVersion);
   if (firmwareVersion !== undefined) {
     result.firmwareVersion = firmwareVersion;
   }
@@ -140,7 +142,7 @@ export function mapRtlsDeviceStatus(
     result.paramCount = paramCount;
   }
 
-  const otaStatus = toString(raw.otaStatus);
+  const otaStatus = toText(raw.otaStatus);
   if (otaStatus !== undefined) {
     result.otaStatus = otaStatus;
   }
@@ -154,13 +156,16 @@ export function mapRtlsDeviceStatus(
   // Always assigned for the same reason: the server clears the tag's
   // flight-controller claim and the drone it names by dropping the keys, and
   // a stale pairing that outlives the snapshot would mis-attribute the tag.
-  result.uav = toString(raw.uav);
+  result.uav = toText(raw.uav);
   result.flightController = mapFlightController(raw.flightController);
 
-  const twr = mapTwrPeers(raw.twr);
-  if (twr !== undefined) {
-    result.twr = twr;
-  }
+  // Always assigned: a device that rebooted (or was rediscovered) must not
+  // keep a pre-reboot measurement the server no longer reports.
+  result.twr = mapTwrPeers(raw.twr);
+
+  // Always assigned: the server drops both while the device is offline
+  result.cellSettings = mapCellState(raw.cellSettings);
+  result.cellSettingsDetail = toText(raw.cellSettingsDetail);
 
   return result;
 }
@@ -199,7 +204,7 @@ export function mapRtlsAnchors(value: unknown): RtlsAnchor[] {
   const result: RtlsAnchor[] = [];
   for (const raw of value) {
     const row = (raw ?? {}) as AnyRecord;
-    const id = toString(row.id);
+    const id = toText(row.id);
     if (id === undefined) {
       continue;
     }
@@ -207,7 +212,7 @@ export function mapRtlsAnchors(value: unknown): RtlsAnchor[] {
     const ned = (row.ned ?? {}) as AnyRecord;
     result.push({
       id,
-      cell: toString(row.cell),
+      cell: toText(row.cell),
       index: toNumber(row.index),
       mac: toNumber(row.mac),
       ned: {
@@ -215,6 +220,8 @@ export function mapRtlsAnchors(value: unknown): RtlsAnchor[] {
         east: toNumber(ned.east),
         down: toNumber(ned.down),
       },
+      surveyId: toNumber(row.surveyId),
+      planar: row.planar === true,
       active: typeof row.active === 'boolean' ? row.active : undefined,
       systemId: toNumber(row.systemId),
     });
@@ -223,17 +230,78 @@ export function mapRtlsAnchors(value: unknown): RtlsAnchor[] {
   return result;
 }
 
+/**
+ * Maps the server's `anchorLock`, the only source of the aggregate lock.
+ * `undefined` when the value carries no `locked` flag: a server without the
+ * lock, whose clients show no lock UI.
+ */
+export function mapAnchorLock(value: unknown): RtlsAnchorLock | undefined {
+  if (!isRecord(value) || typeof value.locked !== 'boolean') {
+    return undefined;
+  }
+  const gate = value.showGate;
+  return {
+    locked: value.locked,
+    lockedCount: toNumber(value.lockedCount) ?? 0,
+    anchorCount: toNumber(value.anchorCount) ?? 0,
+    showGate:
+      isRecord(gate) &&
+      typeof gate.required === 'boolean' &&
+      typeof gate.refused === 'boolean'
+        ? { required: gate.required, refused: gate.refused }
+        : undefined,
+  };
+}
+
+type RtlsInformationAction = ReturnType<
+  | typeof setRtlsDevicesFromStatus
+  | typeof setRtlsAnchors
+  | typeof setRtlsAnchorLock
+  | typeof setRtlsCellSettings
+  | typeof setRtlsCellSurvey
+>;
+
+/**
+ * The actions an X-RTLS-INF body (pushed, answered, or polled by the saga)
+ * applies: the device registry wholesale, then the site anchor list, the
+ * anchor lock, the cell settings and the cell's survey when the body carries
+ * them.
+ */
+export function rtlsInformationActions(
+  body: AnyRecord
+): RtlsInformationAction[] {
+  const status = body?.status as Record<string, AnyRecord> | undefined;
+  const actions: RtlsInformationAction[] = [
+    setRtlsDevicesFromStatus(buildRtlsDeviceStatusMap(status)),
+  ];
+  // Only an explicit anchor list may replace the stored one: an X-RTLS-INF
+  // from a server that predates the anchors field must not wipe the
+  // anchors off the debug position view.
+  if (Array.isArray(body?.anchors)) {
+    actions.push(setRtlsAnchors(mapRtlsAnchors(body.anchors)));
+  }
+  // Likewise only an explicit lock state replaces the stored one
+  const lock = mapAnchorLock(body?.anchorLock);
+  if (lock !== undefined) {
+    actions.push(setRtlsAnchorLock(lock));
+  }
+  const cell = mapCellSettings(body?.cellSettings);
+  if (cell !== undefined) {
+    actions.push(setRtlsCellSettings(cell));
+  }
+  const survey = mapCellSurvey(body?.survey);
+  if (survey !== undefined) {
+    actions.push(setRtlsCellSurvey(survey));
+  }
+  return actions;
+}
+
 export function handleRtlsInformationMessage(
   body: AnyRecord,
   dispatch: AppDispatch
 ): void {
-  const status = body?.status as Record<string, AnyRecord> | undefined;
-  dispatch(setRtlsDevicesFromStatus(buildRtlsDeviceStatusMap(status)));
-  // Only an explicit anchor list may replace the stored one: an X-RTLS-INF
-  // from a server that predates the anchors field must not wipe the
-  // configured cell geometry off the debug position view.
-  if (Array.isArray(body?.anchors)) {
-    dispatch(setRtlsAnchors(mapRtlsAnchors(body.anchors)));
+  for (const action of rtlsInformationActions(body)) {
+    dispatch(action);
   }
 }
 
@@ -254,13 +322,14 @@ export function mapRtlsDeviceStats(
     fixAgeMs: toNumber(raw.fixAgeMs),
     clockPpm: toNumber(raw.clockPpm),
     anchorMask: toNumber(raw.anchorMask),
-    geometryState: toNumber(raw.geometryState),
-    geometryReason: toNumber(raw.geometryReason),
-    geometryResidualM: toNumber(raw.geometryResidualM),
-    geometryDriftM: toNumber(raw.geometryDriftM),
-    geometryDistancesM: Array.isArray(raw.geometryDistancesM)
-      ? raw.geometryDistancesM.map((value: unknown) => toNumber(value) ?? null)
+    surveyId: toNumber(raw.surveyId),
+    anchorsUsed: toNumber(raw.anchorsUsed),
+    anchorsExcluded: toNumber(raw.anchorsExcluded),
+    anchorTable: Array.isArray(raw.anchorTable)
+      ? mapAnchorTable(raw.anchorTable)
       : undefined,
+    rangeDeviationM: toNumber(raw.rangeDeviationM),
+    rangeDeviationInitiatorMac: toNumber(raw.rangeDeviationInitiatorMac),
     uwbRssiDbm: toNumber(raw.uwbRssiDbm),
     nlosMask: toNumber(raw.nlosMask),
     outvotedMask: toNumber(raw.outvotedMask),
@@ -270,6 +339,7 @@ export function mapRtlsDeviceStats(
     imuTemperaturesC: Array.isArray(raw.imuTemperaturesC)
       ? raw.imuTemperaturesC.map((value: unknown) => toNumber(value) ?? null)
       : undefined,
+    ...mapRtlsAnchorStats(raw),
   };
 }
 
@@ -374,12 +444,14 @@ export function mapRtlsOtaJob(raw: AnyRecord | undefined): RtlsOtaJob {
   }
 
   return {
-    id: toString(raw.id),
-    image: toString(raw.image),
-    status: toString(raw.status),
+    id: toText(raw.id),
+    image: toText(raw.image),
+    status: toText(raw.status),
     progress: toNumber(raw.progress),
-    version: toString(raw.version),
-    error: toString(raw.error),
+    version: toText(raw.version),
+    error: toText(raw.error),
+    species: toText(raw.species),
+    speciesSource: toText(raw.speciesSource),
   };
 }
 
@@ -391,7 +463,7 @@ export function handleRtlsOtaMessage(
   body: AnyRecord,
   dispatch: AppDispatch
 ): void {
-  const id = toString(body?.id);
+  const id = toText(body?.id);
   if (id === undefined) {
     return;
   }

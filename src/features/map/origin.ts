@@ -13,14 +13,14 @@ import { type Origin, OriginType } from './types';
  * The state of the origin (home position) and the global flat Earth coordinate
  * system of the map.
  *
- * The flat Earth coordinate system is at the given position and its zero
- * degree heading points towards the heading given in the `angle` property.
+ * The flat Earth coordinate system is at the given position and its X axis
+ * always points north. Only the show can be rotated; the grid stays straight
+ * so a rotated show is seen as such.
  */
 type MapOriginSliceState = Origin;
 
 const initialState: MapOriginSliceState = defaults(config.map.origin, {
   position: config.map.view.position,
-  angle: config.map.view.angle,
   type: OriginType.NWU,
 });
 
@@ -35,14 +35,10 @@ const { reducer, actions } = createSlice({
       state,
       action: PayloadAction<Partial<Origin>>
     ) {
-      const { angle, position, type } = action.payload;
+      const { position, type } = action.payload;
 
       if (position !== undefined) {
         state.position = position;
-      }
-
-      if (angle !== undefined) {
-        state.angle = angle;
       }
 
       if (type !== undefined) {
@@ -58,12 +54,6 @@ export function setFlatEarthCoordinateSystemOrigin(
   position: Origin['position']
 ): PayloadAction<{ position?: Origin['position'] }> {
   return updateFlatEarthCoordinateSystem({ position });
-}
-
-export function setFlatEarthCoordinateSystemOrientation(
-  angle: Origin['angle']
-): PayloadAction<{ angle?: Origin['angle'] }> {
-  return updateFlatEarthCoordinateSystem({ angle });
 }
 
 export function setFlatEarthCoordinateSystemType(

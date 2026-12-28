@@ -37,6 +37,13 @@ export type UAVBattery = {
 };
 
 /**
+ * `UAV-INF` status with Axiovel's `armed`: the autopilot's own arming state.
+ * The server leaves it out while it does not know (no or stale heartbeat, a
+ * sleeping flight controller, an older server).
+ */
+type AxiovelUAVStatusInfo = UAVStatusInfo & { armed?: unknown };
+
+/**
  * Representation of a single UAV.
  */
 export default class UAV {
@@ -50,12 +57,18 @@ export default class UAV {
   _mostSevereError: UAVErrorCode;
   _position?: GPSPosition;
   age?: UAVAge;
+  armed?: boolean;
   battery: UAVBattery;
   gpsFix: GPSFix;
   heading?: number;
   lastUpdated?: number;
   light: number /* RGB565 */;
   localPosition?: Coordinate3D;
+  /**
+   * When the position last changed, on the clock of this computer. The server
+   * repeats the last position in every update, also when no new one comes.
+   */
+  positionChangedAt?: number;
   localVelocity?: VelocityXYZ;
   mode?: string;
   velocity?: VelocityNED;
@@ -82,6 +95,7 @@ export default class UAV {
     this._mostSevereError = 0;
     this._position = undefined;
 
+    this.armed = undefined;
     this.battery = {
       voltage: undefined,
       percentage: undefined,
@@ -97,6 +111,7 @@ export default class UAV {
     this.lastUpdated = undefined;
     this.light = 0xffff; /* white in RGB565 */
     this.localPosition = undefined;
+    this.positionChangedAt = undefined;
     this.localVelocity = undefined;
     this.mode = undefined;
     this.velocity = undefined;
@@ -233,6 +248,7 @@ export default class UAV {
   set position(value) {
     if (!shallowEqual(this._position, value)) {
       this._position = value;
+      this.positionChangedAt = Date.now();
     }
   }
 
@@ -244,8 +260,9 @@ export default class UAV {
    * @returns Whether the status information has been updated
    */
 
-  handleUAVStatusInfo = (status: UAVStatusInfo): boolean => {
+  handleUAVStatusInfo = (status: AxiovelUAVStatusInfo): boolean => {
     const {
+      armed,
       timestamp,
       position,
       positionXYZ,
@@ -308,6 +325,13 @@ export default class UAV {
         velocityXYZ[1] / 1e3,
         velocityXYZ[2] / 1e3,
       ];
+      updated = true;
+    }
+
+    // every status carries the whole state, so a missing `armed` is unknown
+    const armedState = typeof armed === 'boolean' ? armed : undefined;
+    if (this.armed !== armedState) {
+      this.armed = armedState;
       updated = true;
     }
 
@@ -389,6 +413,7 @@ export default class UAV {
     return {
       id: this._id,
       age: this.age,
+      armed: this.armed,
       battery: { ...this.battery },
       debugString: this.debugString,
       errors: [...this._errors],

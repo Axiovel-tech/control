@@ -1,18 +1,17 @@
 /**
  * @file One merged row of an RTLS role panel: status light, name, paired-drone
- * pill, per-role telemetry (inter-anchor TWR for anchors; for tags the solve
- * rate and percentage on the header line, the rest behind "show more") and an
- * actions slot — the single
+ * pill, per-role telemetry on the header line (a tag's solve rate and
+ * percentage; an anchor's slot, state, ranging figures, warnings, input and
+ * battery), the rest behind "show more", and an actions slot — the single
  * place a device's state is shown, so the tag/anchor panels need no separate
  * "health" view.
  */
 
-import ExpandMore from '@mui/icons-material/ExpandMore';
+import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import Moon from '@mui/icons-material/NightsStay';
 import SystemUpdate from '@mui/icons-material/SystemUpdate';
 import Tune from '@mui/icons-material/Tune';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Collapse from '@mui/material/Collapse';
 import IconButton from '@mui/material/IconButton';
@@ -20,156 +19,52 @@ import Typography from '@mui/material/Typography';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  MiniList,
-  MiniListItem,
-  StatusLight,
-  StatusPill,
-  Tooltip,
-} from '@skybrush/mui-components';
+import { StatusLight, StatusPill, Tooltip } from '@skybrush/mui-components';
 
-import BatteryIndicator from '~/components/BatteryIndicator';
 import { Status } from '~/components/semantics';
-import AnchorBars from '~/features/rtls/AnchorBars';
-import {
-  type AnchorNames,
-  describeFleetHealth,
-} from '~/features/rtls/fleet-health';
-import {
-  describeGeometryFit,
-  type I18nText,
-} from '~/features/rtls/geometry-utils';
+import { isDeviceLost } from '~/features/rtls/anchor-utils';
 import { getStatusForHealth } from '~/features/rtls/health-status';
-import { getRtlsDeviceDisplayName } from '~/features/rtls/selectors';
 import {
   classifyRole,
-  countAnchorsInMask,
   getDeviceHealthForRole,
+  type InitiatorEvidence,
   isAnchorRole,
-  RtlsRole,
+  type RtlsRole,
+  type RtlsTagCell,
 } from '~/features/rtls/stats-utils';
 import {
-  type RtlsDevice,
-  type RtlsDeviceStats,
-  type RtlsFlightController,
-  type RtlsTwrPeer,
-} from '~/features/rtls/types';
-import { getRtlsDeviceListStatus } from '~/features/rtls/utils';
+  tableAnchorNamer,
+  type TableAnchorNamer,
+} from '~/features/rtls/survey-health';
+import { type RtlsDevice, type RtlsDeviceStats } from '~/features/rtls/types';
+import {
+  getRtlsDeviceListStatus,
+  isSleepableRtlsDevice,
+  isTagOrUnknownRtlsDevice,
+} from '~/features/rtls/utils';
+import CellSettingsIcon from '~/features/rtls/CellSettingsIcon';
 import Bolt from '~/icons/Bolt';
 
-const formatNumber = (
-  value: number | undefined,
-  unit: string,
-  digits = 1
-): string => (value === undefined ? '—' : `${value.toFixed(digits)} ${unit}`);
-
-/** Formats an inter-anchor TWR peer MAC for display (e.g. 0x0001). */
-const formatMac = (mac: number | undefined): string =>
-  mac === undefined
-    ? '—'
-    : `0x${mac.toString(16).padStart(4, '0').toUpperCase()}`;
-
-/**
- * Sleep mode only applies to drones (tags): anchors have no power rails to
- * cut and no SLEEP parameter.
- */
-export const isSleepableRtlsDevice = (device: RtlsDevice): boolean =>
-  !device.role || device.role === 'tag';
-
-type DronePillText = {
-  status: Status;
-  label: I18nText;
-  tooltip: I18nText;
-  /** Server explanation of an ambiguous claim, shown instead of `tooltip`. */
-  reason?: string;
-};
-
-/**
- * Pill of the drone a tag belongs to, named by the flight-controller system id
- * the tag reports also while asleep: in the drone's UAV-list status color
- * while the tag hears its flight controller, grey while the tag only
- * remembers it (asleep or powered off), a warning for an unusable claim.
- */
-export const describeDronePill = (
-  flightController: RtlsFlightController,
-  uavStatus: Status | undefined
-): DronePillText => {
-  if (flightController.state === 'ambiguous') {
-    const { reason, systemId } = flightController;
-    return {
-      status: Status.WARNING,
-      label:
-        systemId === undefined
-          ? { key: 'rtlsFlightController.pill.ambiguousNoId' }
-          : {
-              key: 'rtlsFlightController.pill.ambiguous',
-              values: { id: systemId },
-            },
-      tooltip: { key: 'rtlsFlightController.tooltip.ambiguous' },
-      reason,
-    };
-  }
-
-  const values = { id: flightController.systemId };
-  const live = flightController.state === 'live';
-  return {
-    status: live ? (uavStatus ?? Status.INFO) : Status.OFF,
-    label: { key: 'rtlsFlightController.pill.known', values },
-    tooltip: {
-      key: live
-        ? 'rtlsFlightController.tooltip.live'
-        : 'rtlsFlightController.tooltip.remembered',
-      values,
-    },
-  };
-};
-
-const DronePill = ({
-  flightController,
-  uavStatus,
-}: {
-  flightController: RtlsFlightController;
-  uavStatus: Status | undefined;
-}) => {
-  const { t } = useTranslation();
-  const { label, reason, status, tooltip } = describeDronePill(
-    flightController,
-    uavStatus
-  );
-  return (
-    <Tooltip content={reason ?? t(tooltip.key, tooltip.values)}>
-      {/* Tippy needs a child that forwards refs, which StatusPill does not. */}
-      <Box component='span'>
-        <StatusPill inline status={status}>
-          {t(label.key, label.values)}
-        </StatusPill>
-      </Box>
-    </Tooltip>
-  );
-};
-
-/**
- * Builds the primary line for a device row: the device name and, for a tag
- * that reports its flight controller, the drone it belongs to as a pill.
- */
-export const describeDeviceWithPairedUav = (
-  device: RtlsDevice,
-  uavStatus: Status | undefined
-): React.ReactNode =>
-  device.flightController === undefined ? (
-    getRtlsDeviceDisplayName(device)
-  ) : (
-    <Box
-      component='span'
-      sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
-    >
-      {getRtlsDeviceDisplayName(device)}
-      <DronePill
-        flightController={device.flightController}
-        uavStatus={uavStatus}
-      />
-    </Box>
-  );
+import {
+  AnchorRangingFigures,
+  AnchorSlotBadge,
+  AnchorStateChip,
+  AnchorStatusCluster,
+  describeAnchorDetailLines,
+} from './AnchorRowParts';
+import {
+  ActionButton,
+  DetailLines,
+  LastSeen,
+  ShowMoreButton,
+} from './row-parts';
+import {
+  describeDeviceWithPairedUav,
+  describeTagDetailLines,
+  TAG_LEAD_WIDTH,
+  TagSolveFigures,
+  TagStatusCluster,
+} from './TagRowParts';
 
 /**
  * The status light of a merged row: liveness and the sleep latch first
@@ -179,8 +74,36 @@ export const describeDeviceWithPairedUav = (
  */
 export const getRowStatus = (
   device: RtlsDevice,
-  stats: RtlsDeviceStats | undefined
+  stats: RtlsDeviceStats | undefined,
+  initiatorEvidence?: InitiatorEvidence
 ): Status => {
+  const role = classifyRole(device.role);
+  if (isAnchorRole(role)) {
+    // an anchor's liveness, sleep and power state, and for an initiator
+    // whether its responders hear it, are all in its health
+    return getStatusForHealth(
+      getDeviceHealthForRole(
+        role,
+        stats,
+        {
+          online: device.online,
+          age: device.age,
+          sleeping: device.sleeping,
+        },
+        initiatorEvidence
+      )
+    );
+  }
+  if (!device.online) {
+    // a lost tag warns (grey when it was last seen asleep) instead of
+    // staying red until forgotten
+    return getStatusForHealth(
+      getDeviceHealthForRole(role, stats, {
+        online: false,
+        sleeping: device.sleeping,
+      })
+    );
+  }
   const base = getRtlsDeviceListStatus(device);
   if (base !== 'success') {
     return base as Status;
@@ -198,7 +121,10 @@ const describeDevice = (device: RtlsDevice): string => {
   const parts = [`system id ${device.id}`];
   if (device.sleeping) {
     parts.push('sleeping');
-  } else if (device.sleeping === undefined && isSleepableRtlsDevice(device)) {
+  } else if (
+    device.sleeping === undefined &&
+    isTagOrUnknownRtlsDevice(device)
+  ) {
     // Distinguishes the grey "unknown" light from the grey "asleep" light.
     parts.push('sleep state unknown');
   }
@@ -212,101 +138,14 @@ const describeDevice = (device: RtlsDevice): string => {
 };
 
 /**
- * Renders the anchor inter-anchor TWR telemetry: one row per peer anchor heard
- * on the UWB ether, showing the measured distance and its freshness. This is
- * the anchor analogue of the tag's solve stats — it proves the anchor is
- * hearing the ether.
+ * Width of an anchor row's status light, name, slot badge and state chip, px:
+ * its ranging figures then line up across rows, like a tag's solve figures.
  */
-export const AnchorTelemetryRows = ({
-  twr,
-}: {
-  twr: RtlsTwrPeer[] | undefined;
-}) => {
-  if (!twr || twr.length === 0) {
-    return (
-      <MiniList>
-        <MiniListItem primaryText='Inter-anchor TWR' secondaryText='—' />
-      </MiniList>
-    );
-  }
-  return (
-    <MiniList>
-      {twr.map((peer, index) => (
-        <MiniListItem
-          key={peer.peerMac ?? index}
-          primaryText={`Peer ${formatMac(peer.peerMac)}`}
-          secondaryText={
-            peer.distanceM === undefined
-              ? '—'
-              : `${peer.distanceM.toFixed(2)} m · ${formatNumber(
-                  peer.ageMs,
-                  'ms',
-                  0
-                )}`
-          }
-        />
-      ))}
-    </MiniList>
-  );
-};
-
-/** A figure on a tag's header line: its name, with the value below it. */
-const HeaderStat = ({ label, value }: { label: string; value: string }) => (
-  <Box
-    sx={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      minWidth: 52,
-      whiteSpace: 'nowrap',
-    }}
-  >
-    <Typography
-      variant='caption'
-      color='textSecondary'
-      sx={{ lineHeight: 1.2 }}
-    >
-      {label}
-    </Typography>
-    <Typography variant='body2' sx={{ lineHeight: 1.2 }}>
-      {value}
-    </Typography>
-  </Box>
-);
-
-/**
- * Width of a tag row's status light, name and drone pill, px: its solve
- * figures then start at the same place on every row, and the values of its
- * detail lines start right below them.
- */
-const TAG_LEAD_WIDTH = 220;
-
-type DetailLine = { key: string; name: React.ReactNode; value: string };
-
-/**
- * A tag's detail lines: each value beside its name, the values in one column
- * under the header line's solve figures.
- */
-const DetailLines = ({ lines }: { lines: DetailLine[] }) => (
-  <Box
-    sx={{
-      display: 'grid',
-      // same gap as the header line's, so the values line up with its figures
-      gridTemplateColumns: `${TAG_LEAD_WIDTH}px 1fr`,
-      columnGap: 1,
-      '& > div': { py: 0.5 },
-    }}
-  >
-    {lines.map(({ key, name, value }) => (
-      <React.Fragment key={key}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{name}</Box>
-        <Box sx={{ color: 'text.secondary' }}>{value}</Box>
-      </React.Fragment>
-    ))}
-  </Box>
-);
+const ANCHOR_LEAD_WIDTH = 300;
 
 export type DeviceRowHandlers = {
+  /** Asks the server to forget an offline device. */
+  onForget?: (id: string) => void;
   onShowOta: (id: string) => void;
   onShowParameters: (id: string) => void;
   onSleep: (id: string) => void;
@@ -314,267 +153,323 @@ export type DeviceRowHandlers = {
 };
 
 /**
- * The per-row action cluster: sleep / wake (sleepable devices only),
- * parameters and firmware update.
+ * The per-row action cluster: forget (offline), sleep / wake (known tags and
+ * anchors), parameters and firmware update. `locked` (the anchor lock
+ * freezes this device) disables every changing action; parameters stay
+ * viewable.
  */
 const RowActions = ({
   busy,
   device,
   handlers,
+  locked,
 }: {
   busy: boolean;
   device: RtlsDevice;
   handlers: DeviceRowHandlers;
-}) => (
-  <Box sx={{ whiteSpace: 'nowrap' }}>
-    {/* Two fixed-intent buttons, like the sleep-all/wake-all pair above the
-     * list — deliberately NOT a toggle of the current `sleeping` flag, which
-     * may have changed between paint and click and would then invert the
-     * user's intent. */}
-    {isSleepableRtlsDevice(device) &&
-      (busy ? (
-        <IconButton size='small' disabled>
-          <CircularProgress size={18} color='inherit' />
-        </IconButton>
-      ) : (
-        <>
-          <Tooltip content='Sleep'>
-            <IconButton
-              data-testid='rtls-device-sleep'
-              size='small'
+  locked: boolean;
+}) => {
+  const { t } = useTranslation();
+  const anchor = isAnchorRole(classifyRole(device.role));
+  return (
+    <Box sx={{ whiteSpace: 'nowrap', display: 'inline-flex' }}>
+      {/* Two fixed-intent buttons, like the sleep-all/wake-all pair above the
+       * list — deliberately NOT a toggle of the current `sleeping` flag, which
+       * may have changed between paint and click and would then invert the
+       * user's intent. */}
+      {!device.online && handlers.onForget && (
+        <ActionButton
+          icon={<DeleteOutline fontSize='small' />}
+          lockedOut={locked}
+          testId='rtls-device-forget'
+          tooltip={t('rtlsDevice.action.forget')}
+          onClick={() => handlers.onForget?.(device.id)}
+        />
+      )}
+      {/* a lost anchor cannot be commanded; a tag keeps its buttons, since
+       * waking a drone that dropped off the list must stay possible */}
+      {isSleepableRtlsDevice(device) &&
+        !(anchor && !device.online) &&
+        (busy ? (
+          <IconButton size='small' disabled>
+            <CircularProgress size={18} color='inherit' />
+          </IconButton>
+        ) : (
+          <>
+            <ActionButton
+              icon={<Moon fontSize='small' />}
+              lockedOut={locked}
+              testId='rtls-device-sleep'
+              tooltip={t('rtlsDevice.action.sleep')}
               onClick={() => handlers.onSleep(device.id)}
-            >
-              <Moon fontSize='small' />
-            </IconButton>
-          </Tooltip>
-          <Tooltip content='Wake'>
-            <IconButton
-              data-testid='rtls-device-wake'
-              size='small'
+            />
+            <ActionButton
+              icon={<Bolt fontSize='small' />}
+              lockedOut={locked}
+              testId='rtls-device-wake'
+              tooltip={t('rtlsDevice.action.wake')}
               onClick={() => handlers.onWake(device.id)}
-            >
-              <Bolt fontSize='small' />
-            </IconButton>
-          </Tooltip>
-        </>
-      ))}
-    <Tooltip content='Parameters'>
-      <IconButton
-        data-testid='rtls-device-parameters'
-        size='small'
+            />
+          </>
+        ))}
+      {/* the parameters stay viewable while locked; the dialog is read-only */}
+      <ActionButton
+        icon={<Tune fontSize='small' />}
+        testId='rtls-device-parameters'
+        tooltip='Parameters'
         onClick={() => handlers.onShowParameters(device.id)}
-      >
-        <Tune fontSize='small' />
-      </IconButton>
-    </Tooltip>
-    <Tooltip content='Firmware update'>
-      <IconButton
-        data-testid='rtls-device-firmware'
-        size='small'
+      />
+      <ActionButton
+        icon={<SystemUpdate fontSize='small' />}
+        lockedOut={locked}
+        testId='rtls-device-firmware'
+        tooltip='Firmware update'
         onClick={() => handlers.onShowOta(device.id)}
-      >
-        <SystemUpdate fontSize='small' />
-      </IconButton>
-    </Tooltip>
-  </Box>
-);
+      />
+    </Box>
+  );
+};
 
 export type DeviceStatsRowProps = {
-  /** Names of the anchors in a tag's anchor masks, by slot. */
-  anchorNames?: AnchorNames;
+  /** Names anchors: the rows of a tag's table, an anchor's initiators. */
+  nameTableAnchor?: TableAnchorNamer;
+  /** What a tag's position is judged by (tag rows only). */
+  tagCell?: RtlsTagCell;
+  /** An anchor's slot in its cell (0 = initiator), when known. */
+  anchorSlot?: number;
   /** Whether a sleep/wake transaction is in flight for this device. */
   busy?: boolean;
   device: RtlsDevice;
   /**
-   * Whether a tag row shows all its telemetry rather than only the solve
-   * rate and percentage. Tags always show everything without
-   * `onToggleExpanded`.
+   * Whether the row shows all its telemetry rather than only its header
+   * line. A row always shows everything without `onToggleExpanded`.
    */
   expanded?: boolean;
-  /** Label of the geometry-agreement pill; the pill is hidden if unset. */
-  geometryLabel?: string;
-  /** Status coloring the geometry-agreement pill. */
-  geometryStatus?: Status;
+  /**
+   * Label of the survey pill: the survey a tag follows or an anchor is on.
+   * The pill is hidden if unset.
+   */
+  surveyLabel?: string;
+  /** Status coloring the survey pill. */
+  surveyStatus?: Status;
+  /** What the survey pill means, when it needs saying. */
+  surveyTooltip?: string;
   /** Stable action handlers; the actions are hidden when omitted. */
   handlers?: DeviceRowHandlers;
-  /** Stable "show more" / "show less" toggle of a tag row, by device id. */
+  /** Whether the device's firmware lock is on: its changing actions are disabled. */
+  locked?: boolean;
+  /**
+   * Whether the responders hear the initiator (initiator rows only): its
+   * chip reads "Ranging", and its light stays green, only while one does.
+   */
+  initiatorEvidence?: InitiatorEvidence;
+  /** Stable "show more" / "show less" toggle of a row, by device id. */
   onToggleExpanded?: (id: string) => void;
+  /** Solve rate the tag is configured for, in Hz, once it is known. */
+  solveRateTargetHz?: number;
   stats: RtlsDeviceStats | undefined;
   /** Status of the paired UAV, used to color the drone pill. */
   uavStatus?: Status;
 };
 
+const NAME_WITHOUT_SITE = tableAnchorNamer([]);
+
+/** The header line's role-specific figures, middle and right. */
+const RoleContent = ({
+  device,
+  locked = false,
+  nameTableAnchor,
+  role,
+  solveRateTargetHz,
+  stats,
+  where,
+}: {
+  device: RtlsDevice;
+  locked?: boolean;
+  nameTableAnchor: TableAnchorNamer;
+  role: RtlsRole;
+  solveRateTargetHz?: number;
+  stats: RtlsDeviceStats | undefined;
+  where: 'figures' | 'cluster';
+}) => {
+  if (where === 'cluster') {
+    return (
+      <>
+        <CellSettingsIcon device={device} />
+        {isAnchorRole(role) ? (
+          <AnchorStatusCluster
+            locked={locked}
+            nameAnchor={nameTableAnchor}
+            stats={stats}
+          />
+        ) : (
+          <TagStatusCluster nameTableAnchor={nameTableAnchor} stats={stats} />
+        )}
+      </>
+    );
+  }
+  return isAnchorRole(role) ? (
+    <AnchorRangingFigures
+      device={device}
+      nameAnchor={nameTableAnchor}
+      role={role}
+      stats={stats}
+    />
+  ) : (
+    <TagSolveFigures solveRateTargetHz={solveRateTargetHz} stats={stats} />
+  );
+};
+
 /**
- * One merged device row: header line (light, name, drone pill, a tag's solve
- * rate and percentage, geometry pill, initiator label, battery, anchor bars,
- * actions), then the role-appropriate telemetry and the caption; a tag's are
- * behind "show more".
+ * One merged device row: header line (light, name, drone pill or an
+ * anchor's slot and state, the role's figures, survey pill, the role's
+ * status cluster, actions), then — behind "show more" — the rest of the
+ * telemetry and the caption. A lost device stays listed, greyed, with when
+ * it was last heard.
  */
 const DeviceStatsRow = ({
-  anchorNames,
+  nameTableAnchor = NAME_WITHOUT_SITE,
+  tagCell,
+  anchorSlot,
   busy = false,
   device,
   expanded = false,
-  geometryLabel,
-  geometryStatus,
+  surveyLabel,
+  surveyStatus,
+  surveyTooltip,
   handlers,
+  initiatorEvidence,
+  locked = false,
   onToggleExpanded,
+  solveRateTargetHz,
   stats,
   uavStatus,
 }: DeviceStatsRowProps) => {
   const { t } = useTranslation();
   const role = classifyRole(device.role);
   const anchor = isAnchorRole(role);
-  const geometryFit = describeGeometryFit(stats);
-  const anchorsSeen =
-    stats?.anchorsSeen ?? countAnchorsInMask(stats?.anchorMask);
-  const fleetHealth = anchor ? [] : describeFleetHealth(stats, anchorNames);
-  const caption = (
-    <Typography
-      variant='caption'
-      color='textSecondary'
-      component='div'
-      sx={{ pl: 1, opacity: 0.6 }}
-    >
-      {describeDevice(device)}
-    </Typography>
-  );
+  const lost = isDeviceLost(device);
+  const leadWidth = anchor ? ANCHOR_LEAD_WIDTH : TAG_LEAD_WIDTH;
 
   return (
-    <Box data-testid={`rtls-device-${device.id}`} sx={{ px: 1, py: 1 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+    <Box
+      data-testid={`rtls-device-${device.id}`}
+      sx={{ px: 1, py: 1, opacity: lost ? 0.55 : 1 }}
+    >
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          columnGap: 1,
+          rowGap: 0.5,
+        }}
+      >
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: 1,
-            minWidth: anchor ? 0 : TAG_LEAD_WIDTH,
+            minWidth: leadWidth,
           }}
         >
-          <StatusLight status={getRowStatus(device, stats)} />
+          <StatusLight
+            status={
+              busy && anchor
+                ? Status.WAITING
+                : getRowStatus(device, stats, initiatorEvidence)
+            }
+          />
           <Typography variant='subtitle2' component='div'>
             {describeDeviceWithPairedUav(device, uavStatus)}
           </Typography>
-        </Box>
-        {!anchor && (
-          <>
-            <HeaderStat
-              label='Solve rate'
-              value={formatNumber(stats?.solveRateHz, 'Hz')}
-            />
-            <HeaderStat
-              label='Solve %'
-              value={
-                stats?.solvePct === undefined
-                  ? '—'
-                  : `${stats.solvePct.toFixed(0)}%`
-              }
-            />
-          </>
-        )}
-        {/* the name and a tag's figures keep left, the rest keeps right */}
-        <Box sx={{ flexGrow: 1 }} />
-        {geometryLabel && (
-          <StatusPill inline status={geometryStatus ?? Status.OFF}>
-            {geometryLabel}
-          </StatusPill>
-        )}
-        {role === RtlsRole.ANCHOR_INITIATOR && (
-          <Typography variant='caption' color='textSecondary'>
-            initiator
-          </Typography>
-        )}
-        {stats?.batteryVoltage !== undefined && (
-          <Box sx={{ width: 56 }}>
-            <BatteryIndicator voltage={stats.batteryVoltage} />
-          </Box>
-        )}
-        {!anchor && (
-          <AnchorBars
-            anchorMask={stats?.anchorMask}
-            anchorsSeen={anchorsSeen}
-          />
-        )}
-        {handlers && (
-          <RowActions busy={busy} device={device} handlers={handlers} />
-        )}
-      </Box>
-      {anchor ? (
-        <>
-          <AnchorTelemetryRows twr={device.twr} />
-          {caption}
-        </>
-      ) : (
-        <>
-          {onToggleExpanded && (
-            <Button
-              data-testid='rtls-device-show-more'
-              size='small'
-              color='inherit'
-              endIcon={
-                <ExpandMore
-                  sx={{
-                    transform: expanded ? 'rotate(180deg)' : 'none',
-                    transition: 'transform 150ms',
-                  }}
-                />
-              }
-              sx={{ color: 'text.secondary', textTransform: 'none', py: 0 }}
-              onClick={() => onToggleExpanded(device.id)}
-            >
-              {t(
-                expanded ? 'rtlsTagDetails.showLess' : 'rtlsTagDetails.showMore'
-              )}
-            </Button>
+          {anchor ? (
+            <>
+              <AnchorSlotBadge role={role} slot={anchorSlot} />
+              <AnchorStateChip
+                busy={busy}
+                device={device}
+                initiatorEvidence={initiatorEvidence}
+                stats={stats}
+              />
+            </>
+          ) : (
+            lost && <LastSeen device={device} />
           )}
-          <Collapse unmountOnExit in={expanded || !onToggleExpanded}>
-            <DetailLines
-              lines={[
-                {
-                  key: 'fixAge',
-                  name: 'Fix age',
-                  value: formatNumber(stats?.fixAgeMs, 'ms', 0),
-                },
-                {
-                  key: 'clockDrift',
-                  name: 'Clock drift',
-                  value: formatNumber(stats?.clockPpm, 'ppm', 2),
-                },
-                {
-                  key: 'anchorsSeen',
-                  name: 'Anchors seen',
-                  value: String(anchorsSeen),
-                },
-                ...(geometryFit
-                  ? [
-                      {
-                        key: 'geometry',
-                        name: t('rtlsGeometry.telemetry'),
-                        value: t(geometryFit.key, geometryFit.values),
-                      },
-                    ]
-                  : []),
-                ...fleetHealth.map(({ id, status, text }) => ({
-                  key: id,
-                  // gray values throughout; a metric out of its green zone
-                  // gets a dot in the zone's color beside its name
-                  name: (
-                    <>
-                      {t(`rtlsFleetHealth.label.${id}`)}
-                      {(status === Status.WARNING ||
-                        status === Status.ERROR) && (
-                        <StatusLight inline size='small' status={status} />
-                      )}
-                    </>
-                  ),
-                  value: t(text.key, text.values),
-                })),
-              ]}
+        </Box>
+        <RoleContent
+          device={device}
+          nameTableAnchor={nameTableAnchor}
+          role={role}
+          solveRateTargetHz={solveRateTargetHz}
+          stats={stats}
+          where='figures'
+        />
+        {/* the name and the figures keep left, the rest keeps right and
+         * moves below them where the panel is too narrow for one line */}
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            columnGap: 1,
+            rowGap: 0.5,
+            ml: 'auto',
+          }}
+        >
+          {surveyLabel && (
+            <Tooltip content={surveyTooltip ?? ''} disabled={!surveyTooltip}>
+              {/* Tippy needs a child that forwards refs, which StatusPill does not. */}
+              <Box component='span' data-testid='rtls-row-survey'>
+                <StatusPill inline status={surveyStatus ?? Status.OFF}>
+                  {surveyLabel}
+                </StatusPill>
+              </Box>
+            </Tooltip>
+          )}
+          <RoleContent
+            device={device}
+            locked={locked}
+            nameTableAnchor={nameTableAnchor}
+            role={role}
+            stats={stats}
+            where='cluster'
+          />
+          {handlers && (
+            <RowActions
+              busy={busy}
+              device={device}
+              handlers={handlers}
+              locked={locked}
             />
-            {caption}
-          </Collapse>
-        </>
+          )}
+        </Box>
+      </Box>
+      {onToggleExpanded && (
+        <ShowMoreButton
+          expanded={expanded}
+          onClick={() => onToggleExpanded(device.id)}
+        />
       )}
+      <Collapse unmountOnExit in={expanded || !onToggleExpanded}>
+        <DetailLines
+          leadWidth={leadWidth}
+          lines={
+            anchor
+              ? describeAnchorDetailLines(t, stats, device.twr, nameTableAnchor)
+              : describeTagDetailLines(t, stats, nameTableAnchor, tagCell)
+          }
+        />
+        <Typography
+          variant='caption'
+          color='textSecondary'
+          component='div'
+          sx={{ pl: 1, opacity: 0.6 }}
+        >
+          {describeDevice(device)}
+        </Typography>
+      </Collapse>
     </Box>
   );
 };

@@ -5,7 +5,9 @@ import {
   getSingleUAVStatusSummary,
   getUAVIdToStateMapping,
 } from '~/features/uavs/selectors';
-import { type AppSelector } from '~/store/reducers';
+import UAVErrorCode from '~/flockwave/UAVErrorCode';
+import { UAVAge } from '~/model/uav';
+import { type AppSelector, type RootState } from '~/store/reducers';
 import {
   type Collection,
   type Identifier,
@@ -13,23 +15,34 @@ import {
 } from '~/utils/collections';
 
 import { type RtlsDeviceParamsState } from './slice';
+import { getInitiatorEvidenceById } from './anchor-utils';
 import {
   classifyRole,
   getDeviceHealthForRole,
   getOverallHealth,
+  type InitiatorEvidence,
   isAnchorRole,
+  isSurveyPlanar,
   type RtlsHealth,
   RtlsRole,
+  type RtlsTagCell,
 } from './stats-utils';
+import { type RtlsCellSettings } from './cell-settings';
 import {
   type RtlsAnchor,
+  type RtlsAnchorLock,
+  type RtlsCellSurvey,
   type RtlsDevice,
   type RtlsDeviceStats,
-  type RtlsGeometryAgreement,
   type RtlsOtaJob,
   type RtlsVerifyResult,
   type RtlsPosEstimate,
 } from './types';
+
+/** When each anchor last accepted a sleep or wake, keyed by system id. */
+export const getRtlsAnchorPowerRequests: AppSelector<Record<string, number>> = (
+  state
+) => state.rtls.anchorPowerRequests;
 
 /**
  * Selector that returns the mapping of device ids whose sleep/wake
@@ -166,11 +179,32 @@ export const getRtlsPositionsById: AppSelector<
 > = (state) => state.rtls.positions.byId;
 
 /**
- * Selector that returns the site-level anchor list (configured cell geometry
- * from X-RTLS-INF).
+ * Selector that returns the site-level anchor list (X-RTLS-INF): every known
+ * anchor with the position it stores.
  */
 export const getRtlsAnchors: AppSelector<RtlsAnchor[]> = (state) =>
   state.rtls.anchors;
+
+/** Selector that returns the survey the cell is on, if the server reports it. */
+export const getRtlsCellSurvey: AppSelector<RtlsCellSurvey | undefined> = (
+  state
+) => state.rtls.cellSurvey;
+
+const getCellSurveyId = (state: RootState): number | undefined =>
+  getRtlsCellSurvey(state)?.id;
+
+/** Selector that returns what a tag's position is judged by. */
+export const getRtlsTagCell: AppSelector<RtlsTagCell> = createSelector(
+  getCellSurveyId,
+  createSelector(
+    getCellSurveyId,
+    getRtlsAnchorDevices,
+    getRtlsStatsById,
+    getRtlsAnchors,
+    isSurveyPlanar
+  ),
+  (surveyId, planar) => ({ surveyId, planar })
+);
 
 /** Unique cell IDs advertised by the live site-level anchor inventory. */
 export const getRtlsCellIds: AppSelector<string[]> = createSelector(
@@ -192,6 +226,14 @@ export const getRtlsOtaJobForDevice: AppSelector<
   RtlsOtaJob | undefined,
   [Identifier]
 > = (state, id) => state.rtls.otaJobs[id];
+
+/**
+ * Selector that returns the solve rate each tag is configured for, in Hz,
+ * keyed by device id. Tags whose configuration has not been read are absent.
+ */
+export const getRtlsSolveRateTargets: AppSelector<Record<string, number>> = (
+  state
+) => state.rtls.solveRateTargets;
 
 /**
  * Selector factory that returns the cached parameter-list state for a device.
@@ -220,46 +262,59 @@ export const getRtlsOtaDialogDeviceId: AppSelector<string | undefined> = (
 ) => state.rtls.otaDialog.deviceId;
 
 /**
+ * Selector that returns every initiator's ranging evidence (whether the
+ * responders of its own cell hear it), keyed by the initiator's id: one
+ * verdict for the row, the panel and the header lights.
+ */
+export const getRtlsInitiatorEvidence: AppSelector<
+  Record<string, InitiatorEvidence>
+> = createSelector(
+  getRtlsAnchorDevices,
+  getRtlsStatsById,
+  getRtlsAnchors,
+  getInitiatorEvidenceById
+);
+
+const getHealthForDevices = (
+  devices: RtlsDevice[],
+  byId: Record<string, RtlsDeviceStats>,
+  evidence: Record<string, InitiatorEvidence>
+): RtlsHealth =>
+  getOverallHealth(
+    devices.map((device) =>
+      getDeviceHealthForRole(
+        classifyRole(device.role),
+        byId[device.id],
+        {
+          online: device.online,
+          age: device.age,
+          sleeping: device.sleeping,
+        },
+        evidence[device.id]
+      )
+    )
+  );
+
+/**
  * Selector that returns the overall (worst-case) RTLS health across *all* known
- * RTLS devices. Health is role-aware: anchors are judged by liveness
- * (online/last-seen), tags by their solve statistics. A discovered device that
+ * RTLS devices. Health is role-aware: anchors are judged by liveness and
+ * their health stats, tags by their solve statistics. A discovered device that
  * has not yet reported the signal relevant to its role contributes an UNKNOWN
  * health, so a fleet with a mix of healthy and statless devices does not
  * collapse to "healthy".
  */
 export const getOverallRtlsHealth: AppSelector<RtlsHealth> = createSelector(
-  getRtlsDevicesAsCollection,
+  getRtlsDevicesInOrder,
   getRtlsStatsById,
-  (devices, byId) =>
-    getOverallHealth(
-      devices.order.map((id) => {
-        const device = devices.byId[id];
-        return getDeviceHealthForRole(
-          classifyRole(device?.role),
-          byId[id],
-          device ? { online: device.online, age: device.age } : undefined
-        );
-      })
-    )
+  getRtlsInitiatorEvidence,
+  getHealthForDevices
 );
-
-const getHealthForDevices = (
-  devices: RtlsDevice[],
-  byId: Record<string, RtlsDeviceStats>
-): RtlsHealth =>
-  getOverallHealth(
-    devices.map((device) =>
-      getDeviceHealthForRole(classifyRole(device.role), byId[device.id], {
-        online: device.online,
-        age: device.age,
-      })
-    )
-  );
 
 /** Anchor-only infrastructure health; tag solve loss cannot affect it. */
 export const getRtlsAnchorHealth: AppSelector<RtlsHealth> = createSelector(
   getRtlsAnchorDevices,
   getRtlsStatsById,
+  getRtlsInitiatorEvidence,
   getHealthForDevices
 );
 
@@ -267,35 +322,8 @@ export const getRtlsAnchorHealth: AppSelector<RtlsHealth> = createSelector(
 export const getRtlsTagHealth: AppSelector<RtlsHealth> = createSelector(
   getRtlsTagDevices,
   getRtlsStatsById,
+  getRtlsInitiatorEvidence,
   getHealthForDevices
-);
-
-/** Selector that returns the last X-RTLS-GEOM agreement verdict, if any. */
-export const getRtlsGeometryCheck: AppSelector<
-  RtlsGeometryAgreement | undefined
-> = (state) => state.rtls.geometry.lastCheck;
-
-/** Selector that returns whether an agreement check is in flight. */
-export const isRtlsGeometryBusy: AppSelector<boolean> = (state) =>
-  state.rtls.geometry.checking;
-
-/** Selector: how many times a verdict was voided (a re-check trigger). */
-export const getRtlsGeometryInvalidations: AppSelector<number> = (state) =>
-  state.rtls.geometry.invalidations;
-
-/**
- * Selector that returns the number of tags the last agreement check could
- * not certify (deviating, still calibrating, failed, stale or unknown);
- * 0 with no check. Manual tags are the operator's choice and do not count.
- */
-export const getRtlsGeometryProblemCount: AppSelector<number> = createSelector(
-  getRtlsGeometryCheck,
-  (check) =>
-    check
-      ? Object.values(check.devices).filter(
-          (entry) => entry.status !== 'agree' && entry.status !== 'manual'
-        ).length
-      : 0
 );
 
 /** Selector that returns whether a fleet verification is running. */
@@ -310,3 +338,82 @@ export const getRtlsVerifyResult: AppSelector<RtlsVerifyResult | undefined> = (
 /** Selector that returns whether the verification dialog is open. */
 export const isRtlsVerifyDialogOpen: AppSelector<boolean> = (state) =>
   state.rtls.verify.dialogOpen;
+
+/**
+ * Selector that returns the ids of the UAVs that may be armed: every UAV
+ * still heard (not gone) that is not known disarmed. Only the server's
+ * `armed`, the autopilot's own heartbeat flag, proves a drone disarmed, and
+ * only while its status is current. Without it (an older server, a stale
+ * heartbeat, a status no longer current) a drone counts as armed; DISARMED
+ * (on ArduPilot the hardware safety switch), ON_GROUND and the flight mode
+ * never count. A sleeping drone does not count: its tag refuses these
+ * changes itself while its autopilot is not confirmed disarmed.
+ */
+export const getPossiblyArmedUavIds: AppSelector<string[]> = createSelector(
+  getUAVIdToStateMapping,
+  (uavsById) =>
+    Object.values(uavsById)
+      .filter(
+        (uav) =>
+          uav.age !== UAVAge.GONE &&
+          uav.age !== UAVAge.FORGOTTEN &&
+          !uav.errors.includes(UAVErrorCode.SLEEPING) &&
+          !(uav.age === UAVAge.ACTIVE && uav.armed === false)
+      )
+      .map((uav) => uav.id)
+);
+
+/** Selector that returns the server's anchor lock, if it reports one. */
+export const getRtlsAnchorLock: AppSelector<RtlsAnchorLock | undefined> = (
+  state
+) => state.rtls.anchorLock;
+
+/** Selector that returns the server's cell settings, if it reports them. */
+export const getRtlsCellSettings: AppSelector<RtlsCellSettings | undefined> = (
+  state
+) => state.rtls.cellSettings;
+
+/** Selector that returns whether the cell-settings dialog is open. */
+export const isRtlsCellDialogOpen: AppSelector<boolean> = (state) =>
+  state.rtls.cellDialogOpen;
+
+/** Selector that returns whether the lock dialog is open. */
+export const isRtlsLockDialogOpen: AppSelector<boolean> = (state) =>
+  state.rtls.lockDialogOpen;
+
+/**
+ * Selector that returns the ids of the devices whose firmware lock is on,
+ * from fresh stats only: a stale snapshot of a lost anchor says nothing
+ * about its lock now.
+ */
+export const getRtlsLockedOutDeviceIds: AppSelector<ReadonlySet<string>> =
+  createSelector(
+    getRtlsStatsById,
+    (statsById) =>
+      new Set(
+        Object.values(statsById)
+          .filter((stats) => stats.locked === true && !stats.stale)
+          .map((stats) => String(stats.id))
+      )
+  );
+
+/** Selector that returns whether the anchor lock freezes the given device. */
+export const isRtlsDeviceLockedOut: AppSelector<boolean, [Identifier]> = (
+  state,
+  id
+) => getRtlsLockedOutDeviceIds(state).has(id);
+
+/**
+ * Selector that returns whether a show start needs the anchors locked: the
+ * server's own verdict (`anchorLock.showGate`, the check SHOW-SETCFG
+ * applies). A server without the lock requires nothing.
+ */
+export const isRtlsAnchorLockRequired: AppSelector<boolean> = (state) =>
+  getRtlsAnchorLock(state)?.showGate?.required ?? false;
+
+/**
+ * Selector that returns whether the server's show gate refuses a new
+ * authorization or a changed authorized start now.
+ */
+export const isRtlsShowGateRefused: AppSelector<boolean> = (state) =>
+  getRtlsAnchorLock(state)?.showGate?.refused ?? false;

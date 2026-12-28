@@ -1,8 +1,5 @@
 import type { DroneShowConfiguration } from '@skybrush/flockwave-spec';
-import get from 'lodash-es/get';
 import isNil from 'lodash-es/isNil';
-import isNumber from 'lodash-es/isNumber';
-import isString from 'lodash-es/isString';
 import reject from 'lodash-es/reject';
 import { call, put, select } from 'redux-saga/effects';
 
@@ -20,11 +17,9 @@ import {
   getShowStartTime,
   isShowAuthorizedToStartLocally,
 } from './selectors';
+import { serverShowSettingsActions } from './server-settings';
 import {
-  setShowAuthorization,
   setShowSettingsSynchronizationStatus,
-  setStartMethod,
-  setStartTime,
   setUAVIdsToStartAutomatically,
   synchronizeShowSettings,
 } from './slice';
@@ -37,19 +32,12 @@ function* pullSettingsFromServer() {
   const config: DroneShowConfiguration = yield call(
     messageHub.query.getShowConfiguration
   );
-  const { authorized, clock, time, method, uavIds } = get(config, 'start');
-
-  if (
-    (isNumber(time) || isNil(time)) &&
-    isString(method) &&
-    Array.isArray(uavIds)
-  ) {
-    yield put(setShowAuthorization(Boolean(authorized)));
-    yield put(setStartMethod(method as StartMethod));
-    yield put(setUAVIdsToStartAutomatically(reject(uavIds || [], isNil)));
-    yield put(setStartTime({ clock, time }));
-  } else {
+  const actions = serverShowSettingsActions(config);
+  if (actions.length === 0) {
     throw new TypeError('Invalid configuration object received from server');
+  }
+  for (const action of actions) {
+    yield put(action);
   }
 }
 

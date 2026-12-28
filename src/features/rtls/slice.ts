@@ -14,16 +14,18 @@ import {
 
 import {
   type RtlsAnchor,
+  type RtlsAnchorLock,
   type RtlsDevice,
   type RtlsDeviceStats,
-  type RtlsGeometryAgreement,
+  type RtlsCellSurvey,
   type RtlsVerifyResult,
   type RtlsOtaJob,
   type RtlsParam,
   type RtlsPosEstimate,
 } from './types';
-import { classifyRole, isAnchorRole } from './stats-utils';
+import { classifyRole, isAnchorRole, SOLVE_RATE_PARAM } from './stats-utils';
 import { updateStateOfRtlsDevice } from './utils';
+import { type RtlsCellSettings } from './cell-settings';
 
 /**
  * How long an applied sleep/wake transaction result guards the device's
@@ -55,6 +57,7 @@ export type RtlsSliceState = {
    */
   stats: {
     byId: Record<string, RtlsDeviceStats>;
+    /** When a tag's stats last arrived (the Tags panel's "updated" clock). */
     lastUpdatedAt?: number;
   };
 
@@ -67,8 +70,15 @@ export type RtlsSliceState = {
     byId: Record<string, RtlsPosEstimate>;
   };
 
-  /** Site-level anchor list from X-RTLS-INF (configured cell geometry). */
+  /** Site-level anchor list from X-RTLS-INF: every known anchor device. */
   anchors: RtlsAnchor[];
+
+  /**
+   * The survey the cell is on, from X-RTLS-INF only; `undefined` while the
+   * server has reported none (a server whose tags still fit the cell
+   * themselves).
+   */
+  cellSurvey?: RtlsCellSurvey;
 
   /** Last known OTA job per device, keyed by system id. */
   otaJobs: Record<string, RtlsOtaJob>;
@@ -95,8 +105,23 @@ export type RtlsSliceState = {
    */
   recentSleepResults: Record<string, { sleeping: boolean; appliedAt: number }>;
 
+  /**
+   * When each anchor last accepted a sleep or wake (`Date.now()`), keyed by
+   * system id, until it reports a new powerState: an anchor that drops off
+   * the network meanwhile is rebooting into the new state, not lost
+   * (`isAnchorSwitching`).
+   */
+  anchorPowerRequests: Record<string, number>;
+
   /** Cached read-only parameter lists keyed by device id. */
   paramsByDevice: Record<string, RtlsDeviceParamsState>;
+
+  /**
+   * The solve rate each tag is configured for (its `UWB_EMIT_HZ` parameter),
+   * in Hz, keyed by device id. Absent until read from the tag; 0 means the
+   * tag solves on every ranging epoch and so has no fixed target.
+   */
+  solveRateTargets: Record<string, number>;
 
   /** State of the per-device parameter viewer/editor dialog. */
   paramDialog: {
@@ -110,15 +135,20 @@ export type RtlsSliceState = {
     deviceId?: string;
   };
 
-  /** Fleet geometry-agreement state (X-RTLS-GEOM check). The tags fit
-   * the cell themselves; the client only verifies they agree. */
-  geometry: {
-    checking: boolean;
-    lastCheck?: RtlsGeometryAgreement;
-    /** Counts every time the slice voided a verdict (tag set changed, a
-     * tag rebooted): the tags panel re-checks whenever it moves. */
-    invalidations: number;
-  };
+  /**
+   * The server's anchor lock, from X-RTLS-INF only; `undefined` while the
+   * server has not reported one (a server without the lock feature).
+   */
+  anchorLock?: RtlsAnchorLock;
+
+  /** Whether the lock dialog is open. */
+  lockDialogOpen: boolean;
+
+  /** The server's `cellSettings`; `undefined` while it has reported none. */
+  cellSettings?: RtlsCellSettings;
+
+  /** Whether the cell-settings dialog is open. */
+  cellDialogOpen: boolean;
 
   /** Fleet pre-flight verification state (X-RTLS-VERIFY). */
   verify: {
@@ -139,10 +169,13 @@ const initialState: RtlsSliceState = {
     byId: {},
   },
   anchors: [],
+  cellSurvey: undefined,
   otaJobs: {},
   sleepPending: {},
   recentSleepResults: {},
+  anchorPowerRequests: {},
   paramsByDevice: {},
+  solveRateTargets: {},
   paramDialog: {
     open: false,
     deviceId: undefined,
@@ -151,11 +184,10 @@ const initialState: RtlsSliceState = {
     open: false,
     deviceId: undefined,
   },
-  geometry: {
-    checking: false,
-    lastCheck: undefined,
-    invalidations: 0,
-  },
+  anchorLock: undefined,
+  lockDialogOpen: false,
+  cellSettings: undefined,
+  cellDialogOpen: false,
   verify: {
     running: false,
     lastResult: undefined,
@@ -169,17 +201,22 @@ const { actions, reducer } = createSlice({
   reducers: {
     /** Clears the entire RTLS device registry, stats and OTA jobs. */
     clearRtlsDevices(state) {
+      // the next server reports its own lock; a dialog about this one closes
+      state.anchorLock = undefined;
+      state.lockDialogOpen = false;
+      state.cellSettings = undefined;
+      state.cellDialogOpen = false;
       clearOrderedCollection<RtlsDevice>(state.devices);
       state.stats = { byId: {}, lastUpdatedAt: undefined };
       state.positions = { byId: {} };
       state.anchors = [];
+      state.cellSurvey = undefined;
       state.otaJobs = {};
       state.sleepPending = {};
       state.recentSleepResults = {};
+      state.anchorPowerRequests = {};
       state.paramsByDevice = {};
-      // an agreement snapshot describes the fleet we just dropped
-      state.geometry.checking = false;
-      state.geometry.lastCheck = undefined;
+      state.solveRateTargets = {};
       state.verify.running = false;
       state.verify.lastResult = undefined;
     },
@@ -203,6 +240,31 @@ const { actions, reducer } = createSlice({
       state.verify.lastResult = payload;
     },
 
+    /** Replaces the anchor lock with the server's latest report. */
+    setRtlsAnchorLock(state, { payload }: PayloadAction<RtlsAnchorLock>) {
+      state.anchorLock = payload;
+    },
+
+    openRtlsLockDialog(state) {
+      state.lockDialogOpen = true;
+    },
+
+    closeRtlsLockDialog(state) {
+      state.lockDialogOpen = false;
+    },
+
+    setRtlsCellSettings(state, { payload }: PayloadAction<RtlsCellSettings>) {
+      state.cellSettings = payload;
+    },
+
+    openRtlsCellDialog(state) {
+      state.cellDialogOpen = true;
+    },
+
+    closeRtlsCellDialog(state) {
+      state.cellDialogOpen = false;
+    },
+
     /** Opens the fleet-verification dialog. */
     openRtlsVerifyDialog(state) {
       state.verify.dialogOpen = true;
@@ -211,25 +273,6 @@ const { actions, reducer } = createSlice({
     /** Closes the fleet-verification dialog. */
     closeRtlsVerifyDialog(state) {
       state.verify.dialogOpen = false;
-    },
-
-    /** An X-RTLS-GEOM agreement check left the client. */
-    rtlsGeometryCheckStarted(state) {
-      state.geometry.checking = true;
-    },
-
-    /** An X-RTLS-GEOM check failed or was NAKed. */
-    rtlsGeometryCheckFailed(state) {
-      state.geometry.checking = false;
-    },
-
-    /** An X-RTLS-GEOM check completed; stores the fleet verdict. */
-    rtlsGeometryCheckSucceeded(
-      state,
-      { payload }: PayloadAction<RtlsGeometryAgreement>
-    ) {
-      state.geometry.checking = false;
-      state.geometry.lastCheck = payload;
     },
 
     /**
@@ -253,6 +296,14 @@ const { actions, reducer } = createSlice({
         // woken device may have aged out of the snapshot and must still be
         // guarded against the stale latch when it reappears.
         state.recentSleepResults[id] = { sleeping, appliedAt: now };
+      }
+    },
+
+    /** Records that the given anchors accepted a sleep or wake now. */
+    rtlsAnchorPowerRequested(state, { payload: ids }: PayloadAction<string[]>) {
+      const now = Date.now();
+      for (const id of ids) {
+        state.anchorPowerRequests[id] = now;
       }
     },
 
@@ -300,6 +351,19 @@ const { actions, reducer } = createSlice({
         error: undefined,
         lastFetchedAt: Date.now(),
       };
+
+      const solveRate = params.find((p) => p.name === SOLVE_RATE_PARAM)?.value;
+      if (typeof solveRate === 'number') {
+        state.solveRateTargets[id] = solveRate;
+      }
+    },
+
+    /** Records the solve rate that a tag reports being configured for. */
+    rtlsSolveRateTargetRead(
+      state,
+      { payload: { id, value } }: PayloadAction<{ id: string; value: number }>
+    ) {
+      state.solveRateTargets[id] = value;
     },
 
     /** Records a failure while fetching the parameter list of a device. */
@@ -326,6 +390,10 @@ const { actions, reducer } = createSlice({
         payload: { id, name, value },
       }: PayloadAction<{ id: string; name: string; value: RtlsParam['value'] }>
     ) {
+      if (name === SOLVE_RATE_PARAM && typeof value === 'number') {
+        state.solveRateTargets[id] = value;
+      }
+
       const entry = state.paramsByDevice[id];
       if (!entry) {
         return;
@@ -368,45 +436,17 @@ const { actions, reducer } = createSlice({
     ) {
       const ids = Object.keys(payload);
 
-      // An agreement snapshot certifies a specific TAG fleet: when the tag
-      // ID set changes (a tag joined or left), the certification is void —
-      // keeping a green "consistent" verdict over a fleet it never saw
-      // would be a false pre-flight pass. Anchors are not graded, so an
-      // anchor joining or leaving keeps the verdict (the tags panel
-      // re-checks on tag-set changes only). The generation counter moves
-      // even without a cached verdict: a check in flight compares it to
-      // drop an answer that describes the fleet before the event.
-      //
-      // The same tag definition as getRtlsTagDevices (every device that
-      // is not an anchor, unknown roles included), so the verdict is
-      // voided exactly when the panel's automatic re-check fires.
-      const tagIds = (collection: {
-        order: string[];
-        byId: Record<string, { role?: string }>;
-      }): string =>
-        collection.order
-          .filter(
-            (id) => !isAnchorRole(classifyRole(collection.byId[id]?.role))
-          )
-          .sort()
-          .join(',');
-      const before = tagIds(state.devices);
-      const after = tagIds({
-        order: ids,
-        byId: payload as Record<string, { role?: string }>,
-      });
-      // A tag that rebooted (uptime went backwards) fits its geometry
-      // again at boot: the old verdict no longer describes it.
-      const rebooted = ids.some((id) => {
+      // The configured solve rate is read once per tag. A tag that left or
+      // rebooted may come back with another value, so it is read again.
+      for (const id of Object.keys(state.solveRateTargets)) {
         const uptime = payload[id]?.uptimeMs;
         const previous = state.devices.byId[id]?.uptimeMs;
-        return (
-          uptime !== undefined && previous !== undefined && uptime < previous
-        );
-      });
-      if (before !== after || rebooted) {
-        state.geometry.lastCheck = undefined;
-        state.geometry.invalidations += 1;
+        if (
+          !ids.includes(id) ||
+          (uptime !== undefined && previous !== undefined && uptime < previous)
+        ) {
+          delete state.solveRateTargets[id];
+        }
       }
 
       // Drop devices that are no longer present in the snapshot, along with
@@ -464,19 +504,24 @@ const { actions, reducer } = createSlice({
         lastUpdatedAt?: number;
       }>
     ) {
-      // A tag whose fit state changed (it started or finished a
-      // recalibration) is no longer what the last verdict described.
-      const refitted = Object.entries(payload.byId).some(([id, stats]) => {
-        const before = state.stats.byId[id]?.geometryState;
-        const after = stats.geometryState;
-        return before !== undefined && after !== undefined && before !== after;
-      });
-      if (refitted) {
-        state.geometry.lastCheck = undefined;
-        state.geometry.invalidations += 1;
+      // An anchor that reports a new powerState after its accepted sleep or
+      // wake is no longer switching; `stopping` only announces the reboot.
+      for (const [id, stats] of Object.entries(payload.byId)) {
+        const before = state.stats.byId[id]?.powerState;
+        const after = stats.powerState;
+        if (after !== undefined && after !== before && after !== 'stopping') {
+          delete state.anchorPowerRequests[id];
+        }
       }
       Object.assign(state.stats.byId, payload.byId);
-      state.stats.lastUpdatedAt = payload.lastUpdatedAt ?? Date.now();
+      // The Tags panel's "updated" clock: only tag stats move it (a device
+      // whose role is not known yet counts as a tag, like on that panel)
+      const tagUpdated = Object.keys(payload.byId).some(
+        (id) => !isAnchorRole(classifyRole(state.devices.byId[id]?.role))
+      );
+      if (tagUpdated) {
+        state.stats.lastUpdatedAt = payload.lastUpdatedAt ?? Date.now();
+      }
     },
 
     /**
@@ -501,6 +546,11 @@ const { actions, reducer } = createSlice({
       state.anchors = payload;
     },
 
+    /** Replaces the cell's survey with the server's latest report. */
+    setRtlsCellSurvey(state, { payload }: PayloadAction<RtlsCellSurvey>) {
+      state.cellSurvey = payload;
+    },
+
     /** Records the latest OTA job state for a single device. */
     setRtlsOtaJob(
       state,
@@ -514,25 +564,31 @@ const { actions, reducer } = createSlice({
 export const {
   applyRtlsSleepResults,
   clearRtlsDevices,
+  closeRtlsCellDialog,
+  closeRtlsLockDialog,
   closeRtlsOtaDialog,
   closeRtlsParamDialog,
   closeRtlsVerifyDialog,
+  openRtlsCellDialog,
+  openRtlsLockDialog,
   openRtlsOtaDialog,
   openRtlsParamDialog,
   openRtlsVerifyDialog,
   rtlsVerifyFailed,
   rtlsVerifyStarted,
   rtlsVerifySucceeded,
-  rtlsGeometryCheckFailed,
-  rtlsGeometryCheckStarted,
-  rtlsGeometryCheckSucceeded,
   rtlsParamsFetchFailed,
   rtlsParamsFetchStarted,
   rtlsParamsFetchSucceeded,
   rtlsParamValueUpdated,
+  rtlsAnchorPowerRequested,
+  rtlsSolveRateTargetRead,
   rtlsSleepTransactionEnded,
   rtlsSleepTransactionStarted,
+  setRtlsAnchorLock,
   setRtlsAnchors,
+  setRtlsCellSettings,
+  setRtlsCellSurvey,
   setRtlsDevicesFromStatus,
   setRtlsOtaJob,
   updateRtlsPositions,

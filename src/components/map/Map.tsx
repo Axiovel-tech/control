@@ -5,11 +5,7 @@ import { connect } from 'react-redux';
 
 import { View } from '@collmot/ol-react';
 
-import {
-  getMapViewCenterPosition,
-  getMapViewRotationAngle,
-  getMapViewZoom,
-} from '~/selectors/map';
+import { getMapViewCenterPosition, getMapViewZoom } from '~/selectors/map';
 import type { RootState } from '~/store/reducers';
 import { mapViewCoordinateFromLonLat, type LonLat } from '~/utils/geography';
 
@@ -20,8 +16,8 @@ import { Tool } from './tools';
 
 export const styles: Record<'map' | 'mapWrapper', CSSProperties> = {
   map: {
-    // Vector tile based maps assume that there is a light background
-    background: '#f8f4f0',
+    // There are no map tiles; the venue grid is drawn straight on the panel
+    background: 'var(--ax-surface)',
     height: '100%',
   },
   mapWrapper: {
@@ -45,7 +41,6 @@ export const toolClasses: Partial<Record<Tool, string>> = {
 };
 
 export type ViewProperties = {
-  angle: number;
   position: LonLat;
   zoom: number;
 };
@@ -80,7 +75,6 @@ const Map = (props: MapProps) => {
   const {
     children,
     mainMapViewProperties,
-    angle = mainMapViewProperties.angle,
     position = mainMapViewProperties.position,
     zoom = mainMapViewProperties.zoom,
     selectedTool,
@@ -96,13 +90,12 @@ const Map = (props: MapProps) => {
     () => (
       <View
         center={mapViewCoordinateFromLonLat(position)}
-        rotation={(-angle * Math.PI) / 180}
         zoom={zoom}
         maxZoom={24}
-        constrainRotation={false}
+        enableRotation={false}
       />
     ),
-    [angle, position, zoom]
+    [position, zoom]
   );
 
   return (
@@ -131,7 +124,6 @@ const Map = (props: MapProps) => {
 
 const ConnectedMap = connect((state: RootState) => ({
   mainMapViewProperties: {
-    angle: getMapViewRotationAngle(state),
     position: getMapViewCenterPosition(state),
     zoom: getMapViewZoom(state),
   },

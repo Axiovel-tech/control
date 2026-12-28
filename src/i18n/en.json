@@ -16,19 +16,6 @@
     "drawRectangle": "Draw rectangle",
     "editFeature": "Edit feature"
   },
-  "LicenseInfoDialog": {
-    "title": "License information"
-  },
-  "LicenseInfoPanel": {
-    "errorWhileLoading": "Error while loading license information",
-    "expiryDate": "Expiry date",
-    "licenseId": "License ID",
-    "licensee": "Name of license holder",
-    "loading": "Retrieving license information…",
-    "neverExpires": "This license never expires",
-    "noLicenseActivated": "No license activated",
-    "tryAgain": "Try again"
-  },
   "OnboardPreflightChecksDialog": {
     "noError": "None of the UAVs indicated an error.",
     "passed": "Onboard preflight checks passed.",
@@ -41,32 +28,6 @@
     "scanningSecondary": "Looking for server",
     "success": "Server executable found successfully."
   },
-  "RTKCoordinateRestorationDialog": {
-    "accuracyLabel": "Accuracy",
-    "dateLabel": "Saved",
-    "noSavedCoordinates": "No saved coordinates found.",
-    "positionLabel": "Position",
-    "title": "Choose a saved coordinate",
-    "useSaved": "Use coordinate"
-  },
-  "RTKCorrectionSourceSelector": {
-    "RTKCorrections": "RTK corrections",
-    "error": "Error while loading RTK sources from server",
-    "noRTKData": "No RTK data sources on server",
-    "pleaseWait": "Please wait, loading RTK sources…"
-  },
-  "RTKMessage": {
-    "noRTKMessagesYet": "No RTK messages have been received yet"
-  },
-  "RTKSetupDialog": {
-    "title": "RTK corrections"
-  },
-  "RTKStatusMiniList": {
-    "satelliteCount": "Satellite count",
-    "surveyInProgress": "Survey in progress…",
-    "surveyNo": "No survey in progress",
-    "surveySuccesful": "Survey successful"
-  },
   "UAVList": {
     "allUAVs": "All UAVs",
     "assignedUAVs": "Assigned UAVs",
@@ -76,6 +37,8 @@
     "armMotors": "Arm motors",
     "details": "Details…",
     "disarmMotors": "Disarm motors",
+    "firmwareUpdate": "Flight firmware update",
+    "firmwareUpdateRunning": "Flight firmware update (in progress)",
     "flashLights": "Flash lights",
     "removeItemsMarkedGone": "Remove items marked as gone",
     "removeSelectedItems": "Remove selected items"
@@ -86,144 +49,54 @@
   "UAVStatus": {
     "noConnected": "There are no connected UAVs at the moment"
   },
+  "adaptToVenueDialog": {
+    "invalidAngle": "Enter the rotation in degrees",
+    "noDrones": "No drone with a known position to put the show on",
+    "preview": {
+      "after": "After",
+      "grid": "Grid {{step}} m",
+      "hint": "Click a drone to leave it out",
+      "label": "The show and the drones from above",
+      "leaveOutDrone": "Leave out {{uavId}}",
+      "north": "↑ North",
+      "now": "Now",
+      "takeoffArea": "Take-off area",
+      "useDrone": "Use {{uavId}} again",
+      "wholeShow": "Whole show"
+    },
+    "rotation": {
+      "best": "Best fit: {{angle}}°",
+      "bestUnknown": "Best fit",
+      "custom": "Other",
+      "farthest": "Farthest drone",
+      "none": "None (0°)",
+      "title": "Rotation"
+    },
+    "summary": {
+      "heightZero": "Show height zero",
+      "moves": "Show moves by",
+      "pads": "Take-off positions",
+      "padsWithDrone": "{{filled}} of {{total}} with a drone",
+      "title": "Result"
+    }
+  },
   "alerts": {
     "acknowledgeAlerts": "Click to acknowledge alerts",
     "clickToMute": "Click to mute audible alerts.",
     "muted": "Audible alerts are muted. Click to unmute."
   },
-  "altitudeSummaryButton": {
-    "clickToChange": "Click to change to {{altitudeType}}.",
-    "showingCurrent": "Showing maximum and minimum {{altitudeType}}."
-  },
-  "altitudeSummaryType": {
-    "long": {
-      "agl": "Altitude above ground level",
-      "ahl": "Altitude above home level",
-      "amsl": "Altitude above mean sea level",
-      "xyz": "Altitude in local coordinate system"
-    },
-    "short": {
-      "agl": "AGL",
-      "ahl": "AHL",
-      "amsl": "AMSL",
-      "xyz": "Z coordinate"
-    }
-  },
-  "antennaPositionIndicator": {
-    "antennaPositionNotKnown": "Antenna position not known",
-    "clickToToggle": "Click to toggle between lon/lat and ECEF format",
-    "copyToClipboard": "Copy to clipboard",
-    "useSavedCoordinate": "Use saved coordinate"
-  },
   "augmentMappingButton": {
     "assignSparesToEmptySlots": "Assign spares to empty slots"
   },
-  "authentication": "Authentication",
   "batteryDisplayStyle": {
     "forcedPercentage": "Prefer percentage and estimate it from voltage if needed",
     "percentage": "Prefer percentage and show voltage if unknown",
     "voltage": "Prefer voltage"
   },
   "batteryStatusHeaderButton": "Showing average and minimum charge levels.",
-  "bearingCalculator": {
-    "addAtLeastTwoItems": "Add at least two items to calculate the bearing and distance between them",
-    "bearing": ", bearing: ",
-    "finalBearing": ", final bearing: ",
-    "initialBearing": ", initial bearing: ",
-    "selectTwoItems": "Select exactly two items to calculate the bearing and distance between them"
-  },
   "broadcastButton": {
     "disable": "Disable broadcast",
     "enable": "Enable broadcast for {{time}} seconds"
-  },
-  "collectiveRTHDialog": {
-    "action": {
-      "addCollectiveRTH": "Calculate RTH plans"
-    },
-    "description": "Precalculate collective RTH plans at multiple timestamps in the show. In case of emergency, collective RTH brings drones home as quickly as possible without collisions.",
-    "existingInvalidRTHPlan": "The show has no valid collective RTH plans.",
-    "existingValidRTHPlan": "The show has valid collective RTH plans at {{numPlans}} timestamps.",
-    "parameters": {
-      "form": {
-        "horizontalVelocity": {
-          "help": "during collective RTH",
-          "label": "Horizontal velocity"
-        },
-        "minDistance": {
-          "help": "between drones during RTH",
-          "label": "Minimum distance"
-        },
-        "timeResolution": {
-          "help": "between consecutive RTH plans",
-          "label": "Time resolution"
-        },
-        "verticalVelocity": {
-          "help": "during collective RTH",
-          "label": "Vertical velocity"
-        }
-      },
-      "section": {
-        "parameters": "Parameters"
-      }
-    },
-    "status": {
-      "error": "RTH plan calculation failed. Please try again.",
-      "loading": "Calculating RTH plans. It may take some time.",
-      "success": "RTH plans successfully calculated."
-    },
-    "summary": {
-      "firstTime": {
-        "message": "Earliest RTH time: {{firstTime}}s"
-      },
-      "lastTime": {
-        "message": "Last RTH time: {{lastTime}}s"
-      },
-      "numPlans": {
-        "message": "Collective RTH plans successfully calculated at {{numPlans}} timestamps"
-      }
-    },
-    "title": "Plan collective RTH"
-  },
-  "collectiveRTHPanel": {
-    "error": {
-      "invalidPlan": "The collective RTH plan is invalid.",
-      "missingPlan": "The show has no collective RTH plans.",
-      "partialPlan": "{{withoutPlans}} drones do not have RTH plans."
-    },
-    "message": {
-      "noDrones": "There are no drones in the loaded show.",
-      "noShowFile": "No show file loaded"
-    },
-    "rthPlanDetails": {
-      "column": {
-        "duration": "Duration",
-        "end": "End",
-        "endShow": "End (Show)",
-        "start": "Start",
-        "startShow": "Start (Show)"
-      },
-      "info": {
-        "rth": {
-          "numPlans": "Number of plans:",
-          "title": "Collective RTH"
-        },
-        "showSegment": {
-          "duration": "Duration:",
-          "end": "End:",
-          "start": "Start:",
-          "title": "Show segment"
-        }
-      }
-    }
-  },
-  "coordinateAveragingDialogToolbar": {
-    "addNewDrone": "Add new drone",
-    "copyCentroid": "Copy centroid",
-    "pauseMeasurement": "Pause measurement",
-    "removeSelected": "Remove selected",
-    "resetMeasurement": "Reset measurement",
-    "resumeMeasurement": "Resume measurement",
-    "setCentroidAsMapOrigin": "Set centroid as map origin"
   },
   "coordinateFormat": {
     "-d": "Decimal degrees (signed)",
@@ -415,15 +288,12 @@
       "undo": "Undo"
     },
     "commands": {
-      "calibrateCompass": "Calibrate compass",
-      "clearLEDColor": "Clear LED color override",
       "land": "Land",
       "positionHold": "Position hold",
       "powerOff": "Power off",
       "powerOn": "Power on",
       "reboot": "Reboot",
       "returnToHome": "Return to home",
-      "setLEDColor": "Set color of LED",
       "sleep": "Sleep",
       "takeoff": "Takeoff"
     },
@@ -435,6 +305,7 @@
       "rotation": "Rotation",
       "zoom": "Zoom"
     },
+    "insecureAddress": "This address is not secure, so the browser blocks functions that Control needs. Loading .gdm shows, show music and firmware files and downloading flight logs will fail. Open Control over HTTPS, or as localhost on the computer that serves it.",
     "status": {
       "failed": "failed",
       "inProgress": "in progress",
@@ -468,19 +339,9 @@
     "stop": "Stop and hover",
     "unknown": "Unknown action: {{action}}"
   },
-  "gpsFixType": {
-    "0": "No GPS connected",
-    "1": "No GPS fix obtained",
-    "2": "2D GPS fix",
-    "3": "3D GPS fix",
-    "4": "3D GPS fix with DGPS/SBAS",
-    "5": "RTK float",
-    "6": "RTK fixed",
-    "7": "Static position",
-    "8": "Unknown GPS fix type"
-  },
   "header": {
-    "distanceSummary": "Maximum and minimum distance from home position",
+    "more": "More",
+    "tagline": "Indoor show console",
     "velocitySummary": "Maximum horizontal and vertical velocity"
   },
   "help": "Help",
@@ -506,18 +367,31 @@
   },
   "lightControl": {
     "connectToAServer": "Connect to a server to control lights",
+    "fleet": {
+      "color": "All drones: {{color}}",
+      "hint": "Drones with a colour of their own keep it",
+      "released": "All drones keep their own light program"
+    },
     "fromGCS": "Lights controlled from GCS",
+    "noSelection": "Select drones in the UAVs panel or on the map",
     "notConnected": "Not connected to server",
     "notFromGCS": "Lights not controlled from GCS",
+    "ownColors_one": "{{count}} drone has its own colour",
+    "ownColors_other": "{{count}} drones have their own colour",
+    "ownColors_zero": "No drone has its own colour",
+    "release": "Release",
+    "releaseAll": "Release all",
     "restoreDefault": "Click to restore default light program",
-    "takeControl": "Click to take control"
+    "takeControl": "Click to take control",
+    "takeControlFirst": "Take control of the lights to colour drones",
+    "target": {
+      "all": "All drones",
+      "selected": "Selected ({{count}})"
+    }
   },
   "lightControlGrid": {
     "allOff": "All off",
     "allOn": "All on"
-  },
-  "map": {
-    "resetRotation": "Reset rotation"
   },
   "mapCachingDialog": {
     "offlineMaps": "Offline maps"
@@ -565,40 +439,6 @@
   "mappingToggleButton": {
     "sortByMissionID": "Sort by mission IDs"
   },
-  "measurementList": {
-    "addDrone": "Add a drone to measure with the + button in the toolbar",
-    "copyToClipboard": "Copy to clipboard",
-    "duration": "Duration",
-    "noSamplesYet": "No samples yet",
-    "samples": "samples",
-    "stdDevInXY": "std.dev. in XY",
-    "waitingForSamples": "Waiting for samples…"
-  },
-  "mission": {
-    "planner": {
-      "schema": {
-        "error": "Error while loading mission parameter schema from server",
-        "loading": "Retrieving mission parameters…",
-        "notFound": "The connected server doesn't provide a schema for the selected mission type"
-      }
-    }
-  },
-  "navigationButtonGroup": {
-    "fly": "Fly",
-    "resetZoom": "Reset zoom",
-    "rotateCamera": "Rotate camera towards drones",
-    "walk": "Walk"
-  },
-  "navigationInstructions": {
-    "altitude": "Altitude",
-    "arrows": "Arrows",
-    "flyForwardBackward": "Fly forward / backward",
-    "lookAround": "Look around",
-    "moveSideways": "Move sideways",
-    "noInstruction": "No instructions for this navigation mode",
-    "run": "Run",
-    "walkAround": "Walk around"
-  },
   "notifications": {
     "connectedToServer": "Connected to Axio Server"
   },
@@ -612,17 +452,16 @@
     "copyShowOriginToMap": "Copy show origin to map origin",
     "fileToShow": "File ➜ Show",
     "fileToShowTooltip": "Requires show file with embedded location data",
-    "fitCoordinateSysToCurrentDrone": "Fit coordinate system to current drone positions",
     "mapToShow": "Map ➜ Show",
     "setToAverageAMSL": "Set to average AMSL of active drones",
-    "showCoordinateSystemAppliedToMap": "Show coordinate system applied to map.",
     "showCoordinateSystemUpdatedFromFile": "Show coordinate system updated from file.",
-    "showCoordinateSystemUpdatedFromMap": "Show coordinate system updated from map.",
     "showIsControlledBasedOn": "Show is controlled based on…",
     "showOrientation": "Show orientation",
     "showOrigin": "Show origin",
+    "showOriginAppliedToMap": "Show origin applied to map.",
+    "showOriginUpdatedFromMap": "Show origin updated from map.",
     "showToMap": "Show ➜ Map",
-    "warningText": "Automatic show origin and orientation calculation assumes that all drones point towards the X axis of the show <underline>or</underline> that you specified their offset relative the X axis with the setting above. Absolute takeoff headings are not supported."
+    "warningText": "Adapting the show with rotation assumes that all drones point towards the X axis of the show <underline>or</underline> that you specified their offset relative the X axis with the setting above. Absolute takeoff headings are not supported."
   },
   "parameterListSidebar": {
     "import": "Import…",
@@ -667,166 +506,218 @@
     "manualPreflightCheckItems": "Manual preflight check items",
     "preflightCheckItems": "Preflight check items"
   },
-  "proControlButtonGroup": {
-    "collectiveRTH": "Collective RTH",
-    "collectiveRTHPanelNotFound": "The Collective RTH panel was not found. Please try to open it manually from the sidebar.",
-    "prerequisites": {
-      "collectiveRTHNotTriggered": "Collective RTH has not been triggered yet",
-      "hasCollectiveRTHPlan": "The show contains a collective RTH plan",
-      "proFeaturesEnabled": "Pro features are enabled on the server",
-      "supportsSuspendResumeCRTH": "The server supports the suspend, resume, and collective RTH operations"
-    },
-    "resume": "Resume",
-    "suspend": "Suspend"
-  },
   "recalculateMappingButton": {
     "findOptimalMapping": "Find optimal mapping",
     "recalculateMapping": "Recalculate mapping"
   },
-  "rtkCorrectionStatus": {
-    "long": {
-      "connectedRecently": "Determining RTK correction status...",
-      "error": "Unspecified error in RTK corrections",
-      "inactive": "No selected RTK correction source",
-      "noAntennaPosition": "RTK antenna position unknown",
-      "notConnected": "Not connected to server",
-      "notEnoughSatellites": "Not enough satellites with valid RTK corrections",
-      "ok": "RTK corrections are valid",
-      "surveyInProgress": "Survey in progress"
+  "rtlsAnchor": {
+    "action": {
+      "sleepAll": "Sleep all anchors",
+      "wakeAll": "Wake all anchors"
     },
-    "short": {
-      "connectedRecently": "Waiting for data",
-      "error": "Error",
-      "inactive": "No source",
-      "noAntennaPosition": "No antenna position",
-      "notConnected": "Not connected",
-      "notEnoughSatellites": "Not enough satellites",
-      "ok": "Valid",
-      "surveyInProgress": "Surveying"
+    "badge": {
+      "batteryWarning": "battery low",
+      "ethernetDrops_one": "{{count}} Ethernet drop",
+      "ethernetDrops_other": "{{count}} Ethernet drops",
+      "lowBattery": "battery critical",
+      "radioRestarts_one": "{{count}} radio restart",
+      "radioRestarts_other": "{{count}} radio restarts",
+      "rangeCloser": "{{cm}} cm closer",
+      "rangeCloserTo": "{{cm}} cm closer to {{anchor}}",
+      "rangeFarther": "{{cm}} cm farther",
+      "rangeFartherTo": "{{cm}} cm farther from {{anchor}}",
+      "uwbHardware": "UWB hardware failure",
+      "uwbRefused": "UWB start refused"
+    },
+    "badgeTooltip": {
+      "radioRestarts": "Since boot, after a fault or silence",
+      "rangeDeviation": "The range to an initiator differs from the surveyed distance. The badge shows the largest difference over all initiators. Survey the cell again."
+    },
+    "chargeBlock": {
+      "charger": "charger not ready",
+      "chargerFault": "charger fault",
+      "gauge": "no fresh gauge reading",
+      "gaugeInhibit": "gauge inhibits charging",
+      "noInput": "no external input",
+      "noProfile": "no battery profile",
+      "none": "none",
+      "overcurrent": "overcurrent",
+      "packVoltage": "pack voltage out of range",
+      "stopping": "anchor stopping",
+      "temperature": "pack temperature out of range",
+      "unknown": "unknown reason"
+    },
+    "charging": {
+      "cc": "charging (CC)",
+      "cv": "charging (CV)",
+      "idle": "full or idle",
+      "off": "charging off",
+      "topoff": "topping off",
+      "unknown": "unknown"
+    },
+    "detail": {
+      "battery": "Battery",
+      "boots": "Boots",
+      "charging": "Charging",
+      "ethernet": "Ethernet",
+      "input": "Power input",
+      "link": "Range to {{anchor}}",
+      "survey": "Survey",
+      "uwb": "UWB",
+      "wifi": "Wi-Fi"
+    },
+    "header": {
+      "initiators": "Initiators",
+      "rate": "Ranging"
+    },
+    "input": {
+      "battery": "Battery",
+      "poe": "PoE",
+      "unknown": "Input unknown",
+      "usb": "USB",
+      "usb15a": "USB 1.5 A",
+      "usb3a": "USB 3 A"
+    },
+    "lastSeen": {
+      "hours": "last seen {{count}} h ago",
+      "minutes": "last seen {{count}} min ago",
+      "seconds": "last seen {{count}} s ago",
+      "unknown": "last seen: unknown"
+    },
+    "role": {
+      "initiator": "Initiator",
+      "responder": "Responder",
+      "slot": "A{{slot}}",
+      "unknownSlot": "A?"
+    },
+    "sleep": {
+      "confirm": {
+        "armedMessage_one": "{{count}} drone may be armed and will lose positioning. Sleep anyway?",
+        "armedMessage_other": "{{count}} drones may be armed and will lose positioning. Sleep anyway?",
+        "message": "Drones lose positioning while anchors sleep.",
+        "title": "Sleep anchors?"
+      }
+    },
+    "state": {
+      "asleep": "Asleep",
+      "booting": "Booting",
+      "fault": "Fault",
+      "noTelemetry": "Telemetry unavailable",
+      "notRanging": "Not ranging",
+      "off": "Off",
+      "offline": "Offline",
+      "online": "Online",
+      "ranging": "Ranging",
+      "standby": "Standby",
+      "stopping": "Stopping",
+      "switching": "Switching…",
+      "unheard": "No responders hear A0"
+    },
+    "stateTooltip": {
+      "asleep": "Stays on battery if unplugged; wakes remotely",
+      "standby": "Powers off if unplugged; wakes remotely"
+    },
+    "uwb": {
+      "disabled": "disabled",
+      "hardwareFailure": "hardware failure",
+      "invalidConfig": "configuration refused",
+      "pending": "starting",
+      "running": "running",
+      "unknown": "unknown"
+    },
+    "value": {
+      "boots": "{{boots}} · reset cause: {{- cause}}",
+      "ethernetDown": "link down · {{drops}} drops",
+      "ethernetUp": "link up · {{drops}} drops",
+      "linkDeviation": "{{cm}} cm from surveyed",
+      "rangeDeviation": "range {{cm}} cm from surveyed",
+      "rangeDeviationTo": "range to {{anchor}} {{cm}} cm from surveyed",
+      "restarts": "{{- status}} · {{restarts}} radio restarts",
+      "samples_one": "{{count}} sample",
+      "samples_other": "{{count}} samples",
+      "wifi": "{{rssi}} · {{disconnects}} drops · {{txErrors}} TX errors"
     }
   },
-  "rtkMessageType": {
-    "rtcm2/1": "Differential GPS Corrections",
-    "rtcm2/14": "GPS Time of Week",
-    "rtcm2/15": "Ionospheric Delay Message",
-    "rtcm2/16": "GPS Special Message",
-    "rtcm2/18": "RTK Uncorrected Carrier Phases",
-    "rtcm2/19": "RTK Uncorrected Pseudoranges",
-    "rtcm2/2": "Delta Differential GPS Corrections",
-    "rtcm2/22": "Extended Reference Station Parameters",
-    "rtcm2/23": "Antenna Type Definition Record",
-    "rtcm2/24": "Antenna Reference Point (ARP)",
-    "rtcm2/3": "GNSS Reference Station Parameters",
-    "rtcm2/36": "GLONASS Special Message",
-    "rtcm2/4": "Reference Station Datum",
-    "rtcm2/5": "GPS Constellation Health",
-    "rtcm2/6": "GPS Null Frame",
-    "rtcm2/7": "DGPS Radiobeacon Almanac",
-    "rtcm2/8": "Pseudolite Almanac",
-    "rtcm2/9": "GPS Partial Correction Set",
-    "rtcm3/1001": "L1-only GPS RTK",
-    "rtcm3/1002": "Extended L1-only GPS RTK",
-    "rtcm3/1003": "L1 & L2 GPS RTK",
-    "rtcm3/1004": "Extended L1 & L2 GPS RTK",
-    "rtcm3/1005": "RTK antenna position",
-    "rtcm3/1006": "RTK antenna pos with height",
-    "rtcm3/1007": "Antenna descriptor",
-    "rtcm3/1008": "Antenna descriptor & serial",
-    "rtcm3/1009": "L1-only GLONASS RTK",
-    "rtcm3/1010": "Extended L1-only GLONASS RTK",
-    "rtcm3/1011": "L1 & L2 GLONASS RTK",
-    "rtcm3/1012": "Extended L1 & L2 GLONASS RTK",
-    "rtcm3/1013": "System parameters",
-    "rtcm3/1014": "Network aux station data",
-    "rtcm3/1015": "GPS ionospheric correction",
-    "rtcm3/1016": "GPS geometric correction",
-    "rtcm3/1017": "GPS ionospheric & geometric correction",
-    "rtcm3/1019": "GPS ephemerides",
-    "rtcm3/1020": "GLONASS ephemerides",
-    "rtcm3/1029": "Unicode text string",
-    "rtcm3/1030": "GPS network RTK residual",
-    "rtcm3/1031": "GLONASS network RTK residual",
-    "rtcm3/1032": "Physical reference station position",
-    "rtcm3/1033": "Receiver and antenna descriptors",
-    "rtcm3/1034": "GPS FKP gradient",
-    "rtcm3/1035": "GLONASS FKP gradient",
-    "rtcm3/1037": "GLONASS ionospheric correction",
-    "rtcm3/1038": "GLONASS geometric correction",
-    "rtcm3/1039": "GLONASS ionospheric & geometric correction",
-    "rtcm3/1042": "BDS (BeiDou) ephemerides",
-    "rtcm3/1044": "QZSS ephemerides",
-    "rtcm3/1045": "GALILEO F/NAV ephemerides",
-    "rtcm3/1046": "GALILEO I/NAV ephemerides",
-    "rtcm3/1071": "GPS MSM1 (DGNSS pseudorange)",
-    "rtcm3/1072": "GPS MSM2 (RTK pseudorange)",
-    "rtcm3/1073": "GPS MSM3 (code, carrier)",
-    "rtcm3/1074": "GPS MSM4 (code, carrier, CNR)",
-    "rtcm3/1075": "GPS MSM5 (code, carrier, doppler, CNR)",
-    "rtcm3/1076": "GPS MSM6 (hi-res code, carrier, doppler)",
-    "rtcm3/1077": "GPS MSM7 (hi-res code, carrier, doppler, CNR)",
-    "rtcm3/1081": "GLONASS MSM1 (DGNSS pseudorange)",
-    "rtcm3/1082": "GLONASS MSM2 (RTK pseudorange)",
-    "rtcm3/1083": "GLONASS MSM3 (code, carrier)",
-    "rtcm3/1084": "GLONASS MSM4 (code, carrier, CNR)",
-    "rtcm3/1085": "GLONASS MSM5 (code, carrier, doppler, CNR)",
-    "rtcm3/1086": "GLONASS MSM6 (hi-res code, carrier, doppler)",
-    "rtcm3/1087": "GLONASS MSM7 (hi-res code, carrier, doppler, CNR)",
-    "rtcm3/1091": "Galileo MSM1 (DGNSS pseudorange)",
-    "rtcm3/1092": "Galileo MSM2 (RTK pseudorange)",
-    "rtcm3/1093": "Galileo MSM3 (code, carrier)",
-    "rtcm3/1094": "Galileo MSM4 (code, carrier, CNR)",
-    "rtcm3/1095": "Galileo MSM5 (code, carrier, doppler, CNR)",
-    "rtcm3/1096": "Galileo MSM6 (hi-res code, carrier, doppler)",
-    "rtcm3/1097": "Galileo MSM7 (hi-res code, carrier, doppler, CNR)",
-    "rtcm3/1101": "SBAS MSM1 (DGNSS pseudorange)",
-    "rtcm3/1102": "SBAS MSM2 (RTK pseudorange)",
-    "rtcm3/1103": "SBAS MSM3 (code, carrier)",
-    "rtcm3/1104": "SBAS MSM4 (code, carrier, CNR)",
-    "rtcm3/1105": "SBAS MSM5 (code, carrier, doppler, CNR)",
-    "rtcm3/1106": "SBAS MSM6 (hi-res code, carrier, doppler)",
-    "rtcm3/1107": "SBAS MSM7 (hi-res code, carrier, doppler, CNR)",
-    "rtcm3/1111": "QZSS MSM1 (DGNSS pseudorange)",
-    "rtcm3/1112": "QZSS MSM2 (RTK pseudorange)",
-    "rtcm3/1113": "QZSS MSM3 (code, carrier)",
-    "rtcm3/1114": "QZSS MSM4 (code, carrier, CNR)",
-    "rtcm3/1115": "QZSS MSM5 (code, carrier, doppler, CNR)",
-    "rtcm3/1116": "QZSS MSM6 (hi-res code, carrier, doppler)",
-    "rtcm3/1117": "QZSS MSM7 (hi-res code, carrier, doppler, CNR)",
-    "rtcm3/1121": "BeiDou MSM1 (DGNSS pseudorange)",
-    "rtcm3/1122": "BeiDou MSM2 (RTK pseudorange)",
-    "rtcm3/1123": "BeiDou MSM3 (code, carrier)",
-    "rtcm3/1124": "BeiDou MSM4 (code, carrier, CNR)",
-    "rtcm3/1125": "BeiDou MSM5 (code, carrier, doppler, CNR)",
-    "rtcm3/1126": "BeiDou MSM6 (hi-res code, carrier, doppler)",
-    "rtcm3/1127": "BeiDou MSM7 (hi-res code, carrier, doppler, CNR)",
-    "rtcm3/1230": "GLONASS L1 and L2 code-phase biases"
-  },
-  "rtkStatus": {
-    "long": {
-      "connectedRecently": "Determining RTK correction status...",
-      "error": "Unspecified error in RTK corrections",
-      "inactive": "No selected RTK correction source",
-      "noAntennaPosition": "RTK antenna position unknown",
-      "notConnected": "Not connected to server",
-      "notEnoughSatellites": "Not enough satellites with valid RTK corrections",
-      "ok": "RTK corrections are valid",
-      "surveyInProgress": "Survey in progress",
-      "unknown": "Unknown RTK correction status"
+  "rtlsAnchorLock": {
+    "control": {
+      "locked": "Locked",
+      "partly": "Not locked ({{locked}}/{{total}})",
+      "unlock": "Unlock",
+      "unlocked": "Not locked"
     },
-    "short": {
-      "connectedRecently": "Waiting for data",
-      "error": "Error",
-      "inactive": "No source",
-      "noAntennaPosition": "No antenna position",
-      "notConnected": "Not connected",
-      "notEnoughSatellites": "Not enough satellites",
-      "ok": "Valid",
-      "surveyInProgress": "Surveying",
-      "unknown": "Unknown status"
+    "dialog": {
+      "acknowledge": "Lock anyway",
+      "text": "Lock the anchors to prevent unwanted changes during the show."
+    },
+    "lock": "Lock",
+    "locked": "Anchors are locked",
+    "notDone": "Not every anchor took it",
+    "notification": {
+      "locked": "Anchors locked",
+      "unlocked": "Anchors unlocked"
+    },
+    "step": {
+      "description": "Lock the anchors to prevent unwanted changes.",
+      "lockFirst": "Lock the anchors first"
+    },
+    "title": "Lock anchors",
+    "unlock": {
+      "armedMessage_one": "{{count}} drone may be armed. Unlock the anchors?",
+      "armedMessage_other": "{{count}} drones may be armed. Unlock the anchors?",
+      "message": "Unlock the anchors?"
+    }
+  },
+  "rtlsCellSettings": {
+    "applied": "Cell settings applied",
+    "apply": "Apply",
+    "custom": "Custom",
+    "customBlock": "Custom ({{ms}} ms)",
+    "dialog": {
+      "text": "Applies to every anchor and tag."
+    },
+    "disarmFirst": "Disarm the drones first",
+    "noDevices": "No online devices",
+    "problem": {
+      "differ": "different settings",
+      "offline": "offline",
+      "tx": "different TX level",
+      "unknown": "settings not reported"
+    },
+    "rate": "{{hz}} Hz",
+    "rateLabel": "Ranging rate",
+    "state": {
+      "differ": "Different cell settings",
+      "tx": "Different TX level"
+    },
+    "title": "Cell settings",
+    "txHelper": "0 = strongest, 57 = weakest",
+    "txLabel": "TX level",
+    "unlockFirst": "Unlock the anchors first"
+  },
+  "rtlsDevice": {
+    "action": {
+      "forget": "Forget",
+      "sleep": "Sleep",
+      "sleepAllTags": "Sleep all drones",
+      "wake": "Wake",
+      "wakeAllTags": "Wake all drones"
+    },
+    "bulk": {
+      "busy": "Already in progress",
+      "noAnchorsToSleep": "No awake anchors",
+      "noAnchorsToWake": "No resting anchors"
+    },
+    "forget": {
+      "done_one": "RTLS device {{id}} forgotten",
+      "done_other": "{{count}} RTLS devices forgotten",
+      "failed": "RTLS forget failed: {{- reason}}",
+      "noDetail": "refused",
+      "refused": "RTLS forget refused: {{- detail}}"
     }
   },
   "rtlsFleetHealth": {
     "label": {
+      "anchorSet": "Anchor set",
       "imuTemperature": "IMU temperature",
       "nlosAnchors": "NLOS anchors",
       "outvotedAnchors": "Outvoted anchors",
@@ -845,13 +736,19 @@
       "none": "health: no data"
     },
     "tooltip": {
-      "summary": "Pre-show health of the drones: IMU temperature, UWB signal, NLOS and outvoted anchors, fit residual and WiFi. Informative only; nothing is blocked. Click to see each drone."
+      "summary": "Pre-show health of the drones: IMU temperature, UWB signal, the anchors each tag positions on, NLOS and outvoted anchors, fit residual and WiFi. Informative only; nothing is blocked. Click to see each drone."
     },
     "value": {
       "anchors": "{{anchors}}",
       "anchorsClear": "none",
+      "anchorsExcluded_one": "{{count}} left out",
+      "anchorsExcluded_other": "{{count}} left out",
       "imuTemperature": "{{- temperatures}} °C",
+      "noSurvey": "no survey in use",
+      "otherSurvey": "survey {{id}}, not the cell's",
       "residual": "{{residual}} cm",
+      "tooFewAnchors_one": "{{count}} anchor used, too few",
+      "tooFewAnchors_other": "{{count}} anchors used, too few",
       "unknown": "—",
       "uwbRssi": "{{rssi}} dBm (weakest anchor)",
       "wifi": "{{rssi}} dBm",
@@ -871,84 +768,306 @@
       "remembered": "Flight controller MAVLink system ID {{id}}, remembered by the tag; the flight controller is not connected (asleep or powered off)"
     }
   },
-  "rtlsGeometry": {
-    "checkFailed": "Geometry check failed: {{detail}}",
-    "fit": {
-      "calibratedDrift": "calibrated · residual {{residual}} cm · drift {{drift}} cm",
-      "calibratedPending": "calibrated · fit metrics pending"
-    },
-    "pill": {
-      "calibrated": "geometry calibrated",
-      "calibrating": "geometry calibrating",
-      "deviates": "geometry deviates",
-      "deviatesDeviation": "geometry deviates ({{deviation}} cm)",
-      "drifted": "geometry drifted",
-      "driftedDrift": "geometry drifted ({{drift}} cm)",
-      "failed": "geometry rejected",
-      "frame": "geometry frame differs",
-      "manual": "geometry manual",
-      "ok": "geometry ok",
-      "okDeviation": "geometry ok ({{deviation}} cm)",
-      "stale": "geometry stale",
-      "unknown": "geometry unknown"
-    },
-    "recalibrate": {
-      "noTags": "No awake tags to recalibrate",
-      "refused_one": "Recalibration refused by {{count}} tag (an armed tag refuses it): {{detail}}",
-      "refused_other": "Recalibration refused by {{count}} tags (an armed tag refuses it): {{detail}}",
-      "started_one": "Recalibrating {{count}} tag; the geometry check follows once it has fitted",
-      "started_other": "Recalibrating {{count}} tags; the geometry check follows once they have fitted"
-    },
-    "rejected": {
-      "anchorCount": "fit rejected · anchor count not 4 or 8",
-      "anchorMissing": "fit rejected · an anchor was never heard",
-      "none": "fit rejected · retrying",
-      "notRectangle": "fit rejected · not a rectangle (anchors swapped?)",
-      "sideTooShort": "fit rejected · a side or the height is under 1 m",
-      "topPlane": "fit rejected · top plane not above the bottom one (anchors swapped?)"
-    },
-    "state": {
-      "calibrated": "calibrated",
-      "calibrating": "calibrating",
-      "failed": "fit rejected",
-      "manual": "manual table",
-      "none": "no geometry",
-      "waiting": "waiting for anchors"
-    },
-    "summary": {
-      "consistent": "geometry consistent ({{count}} agree, max {{deviation}} cm)",
-      "deviating": "geometry: {{count}} deviating",
-      "drifted": "geometry: {{count}} drifted",
-      "manualOnly": "geometry: {{count}} manual",
-      "noTags": "geometry: no tags",
-      "notCalibrated": "geometry: {{count}} not calibrated",
-      "unchecked": "geometry unchecked"
-    },
-    "telemetry": "Geometry",
-    "tooltip": {
-      "check": "Check that every drone fitted the same cell geometry",
-      "recalibrate": "Recalibrate the cell geometry on every awake tag at once (a few seconds without positioning; refused while armed)",
-      "verify": "Run the fleet pre-flight verification"
-    }
-  },
   "rtlsHealth": {
     "all": {
       "error": "RTLS attention required",
+      "idle": "RTLS resting",
       "ok": "RTLS healthy",
       "unknown": "No RTLS data",
       "warning": "RTLS degraded"
     },
     "anchors": {
       "error": "Anchor attention required",
+      "idle": "Anchors resting",
       "ok": "Anchors ready",
       "unknown": "No anchor data",
       "warning": "Anchors degraded"
     },
     "tags": {
       "error": "Tag RTLS fix lost",
+      "idle": "Tags resting",
       "ok": "Tag fixes healthy",
       "unknown": "No tag RTLS data",
       "warning": "Tag fixes degraded"
+    }
+  },
+  "rtlsOta": {
+    "species": {
+      "job": "{{- species}} image"
+    }
+  },
+  "rtlsParams": {
+    "cellCliOnly": "Cell-wide: set it on every device with the CLI",
+    "cellReadOnly": "Set in Cell settings",
+    "lockReadOnly": "Use the panel's Lock and Unlock",
+    "sleepReadOnly": "Use the row's Sleep and Wake buttons",
+    "surveyReadOnly": "Written by the survey (RTLS Survey)"
+  },
+  "rtlsSurvey": {
+    "anchor": {
+      "unknown": "#{{id}}"
+    },
+    "cell": "Cell",
+    "commit": {
+      "acknowledgeFirst": "Acknowledge the warnings first",
+      "action": "Commit",
+      "blocked": "The fit cannot be committed",
+      "committed": "Every anchor runs the new survey. Lock the anchors now.",
+      "committedLocked": "Every anchor runs the new survey, and the anchors are locked.",
+      "detail": "({{- detail}})",
+      "incomplete": "Not every anchor took the survey: {{anchors}}",
+      "offline": "{{anchors}} offline since this survey. Refit still works; a commit needs a new survey.",
+      "refitFirst": "The sketch changed since this fit: refit first",
+      "result": "{{anchor}}: {{written}}",
+      "retry": "Retry",
+      "running": "· running",
+      "surveyAgain": "Survey again to commit",
+      "surveyId": "Survey {{id}}",
+      "written": {
+        "changed": "written",
+        "failed": "failed"
+      }
+    },
+    "elevation": {
+      "caption": "Looking from the bottom edge of the map. Heights are relative to the origin group.",
+      "group": "{{group}} {{height}} m",
+      "height": "{{height}} m",
+      "title": "Side view · anchor heights"
+    },
+    "gate": {
+      "acknowledge": "I reviewed the warnings",
+      "blocked": "Survey again or fix the sketch:",
+      "clear": "No blocks, no warnings: the fit can be committed.",
+      "entry": "{{anchor}}: {{- detail}}",
+      "lowShare": "{{receiver}} got {{percent}}% valid ranges from {{source}}",
+      "pairEntry": "{{a}} – {{b}}: {{- detail}}",
+      "warnings_one": "{{count}} survey warning",
+      "warnings_other": "{{count}} survey warnings"
+    },
+    "group": {
+      "add": "Add group",
+      "lower": "Lower",
+      "members_one": "{{group}} · {{count}} anchor",
+      "members_other": "{{group}} · {{count}} anchors",
+      "name": "New height group",
+      "numbered": "Group {{number}}",
+      "upper": "Upper"
+    },
+    "heldElsewhere": "The server holds a survey of another cell. A survey here replaces it.",
+    "hint": {
+      "originNotLowest": "Pick the origin among the lowest anchors: nothing else tells the fit which anchors are below it.",
+      "partialSketch": "Place every anchor: a sketch with anchors missing is not used."
+    },
+    "list": {
+      "anchor": "Anchor",
+      "explained": "Origin: this anchor is the point (0, 0), and its height group is height 0. +x (y = 0): this anchor fixes the direction of the X axis and nothing else. Height group: its anchors stand at about the same height, which is what makes the frame level. The groups are listed lowest first: every group after the origin's is above it.",
+      "group": "Height group",
+      "groupFixed": "The boxes show the anchors that were measured: a refit and a commit are of those. A new survey takes the anchors that are operating then.",
+      "groupMeans": "about the same height",
+      "include": "Survey this anchor",
+      "leftOut": "Operating: include it, or put it to sleep",
+      "origin": "Origin",
+      "originMeans": "the point (0, 0), height 0",
+      "title": "Anchor setup",
+      "xAxis": "+x (y = 0)",
+      "xAxisMeans": "direction of the X axis"
+    },
+    "noAnchors": {
+      "header": "No online anchors",
+      "text": "The anchors appear here once they are online."
+    },
+    "notification": {
+      "committed": "Survey committed"
+    },
+    "outcome": {
+      "blocked": "The fit cannot be committed",
+      "error": "No answer from the server",
+      "incomplete": "Not every anchor took the survey",
+      "refused": "Refused",
+      "stale": "The survey changed meanwhile. This is its state now.",
+      "unknown": "Unexpected answer from the server",
+      "warnings": "Acknowledge the warnings first"
+    },
+    "pair": "{{a}} – {{b}}",
+    "plan": {
+      "caption": "Drag the sketch markers. Dots mark the lowest group and rings mark higher groups.",
+      "map": "Top view in metres",
+      "measured": "Measured",
+      "measuredHint": "Measured positions in metres. Filled diamonds are low and outlines are higher.",
+      "moved": "{{anchor}} moved {{cm}} cm",
+      "origin": "(0, 0)",
+      "overlay": "Overlay",
+      "overlayHint": "Drag circles to edit the sketch. Diamonds show measured positions.",
+      "planned": "Planned",
+      "plannedHint": "Planned positions in metres. Dots are low and rings are higher.",
+      "reset": "Fit all anchors",
+      "x": "x",
+      "y": "y",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
+    },
+    "problem": {
+      "drawApart": "Draw the origin and the +x anchor apart",
+      "leftOut_one": "Include {{anchors}} in the survey, or put it to sleep",
+      "leftOut_other": "Include {{anchors}} in the survey, or put them to sleep",
+      "pickOrigin": "Pick the origin anchor",
+      "pickXAxis": "Pick the +x anchor",
+      "sameAnchor": "The origin and the +x anchor must be two anchors",
+      "tooFew": "A survey needs at least three anchors",
+      "tooMany": "A survey takes at most eight anchors"
+    },
+    "profile": {
+      "aligned": "These distances compare the shapes after rotation and translation. Check the dimensions and anchor IDs against the loaded plan.",
+      "clear": "Clear geometry",
+      "deviations_one": "Plan mismatch · {{count}} anchor · {{anchor}} off by {{worst}}",
+      "deviations_other": "Plan mismatch · {{count}} anchors · Largest gap {{worst}} at {{anchor}}",
+      "frameOffsets": "The table uses the survey origin and axes. Arrows point from planned to measured positions.",
+      "height": "Δ height (m)",
+      "horizontal": "Δ horizontal (m)",
+      "initiators": "Planned initiators · {{anchors}}",
+      "invalid": {
+        "anchor": "Each anchor must be an object",
+        "anchorCount": "Expected 3 to 8 anchors. Found {{count}}.",
+        "format": "Choose an anchor geometry file (axio-survey-profile).",
+        "frameApart": "The origin and the +x anchor must be two anchors planned at least 10 cm apart",
+        "frameSlot": "{{anchor}} is missing from the anchor geometry.",
+        "json": "The file is not JSON",
+        "links": "{{anchor}} keeps {{links}} links after the skipped pairs; it needs {{needed}}",
+        "name": "The geometry has no name.",
+        "number": "{{anchor}}: {{field}} must be numbers",
+        "skipPair": "A skipped pair must be two different listed slots: {{pair}}",
+        "slot": "Slots are whole numbers 0 to 7, not {{value}}",
+        "slotTwice": "{{anchor}} is listed twice",
+        "tier": "{{anchor}} is on tier \"{{tier}}\", which tiers does not list",
+        "tierOrder": "The tiers must be listed lowest first: \"{{tier}}\" is not higher than the one before",
+        "tiers": "Tiers must be a list of different names",
+        "version": "Unsupported geometry version {{version}}. Choose version 1.",
+        "yPositive": "{{anchor}} is not on the +y side of the frame: is the plan mirrored?"
+      },
+      "load": "Load geometry",
+      "misplaced": "{{anchor}} · {{distance}} after alignment",
+      "missing_one": "{{anchors}} not online",
+      "missing_other": "{{anchors}} not online",
+      "offsetsUnknown": "The measured frame uses an anchor outside this geometry. Only the shape is compared.",
+      "prefill": "Replaces the survey sketch only. No settings are sent to devices.",
+      "recent": "Recent",
+      "shape": "Shape error after alignment · RMS {{rms}} · Worst {{worst}} ({{anchor}})",
+      "skipped": "skipped",
+      "stackMeasured": "Measured pairs · {{pairs}}",
+      "stackPair": "{{low}} + {{high}}",
+      "stackPlanned": "Planned pairs · {{pairs}}",
+      "summary": "{{count}} anchors · Origin {{origin}} · +X {{axis}}",
+      "swapped": "{{a}} and {{b}} look swapped",
+      "swappedRow": "swapped",
+      "tier": "Tier",
+      "unlisted_one": "{{anchors}} outside this geometry",
+      "unlisted_other": "{{anchors}} outside this geometry"
+    },
+    "refusal": {
+      "noServer": "This server has no anchor survey",
+      "running": "A survey is running",
+      "showAuthorized": "A show is authorized"
+    },
+    "restored": "Frame of the survey the server holds",
+    "result": {
+      "anchor": "Anchor",
+      "fitted": "Fitted (m)",
+      "heightOffset": "From group (cm)",
+      "links": "Links",
+      "moved": "Moved (cm)",
+      "pair": "Pair",
+      "pairs_one": "{{count}} pair · worst {{worst}} cm",
+      "pairs_other": "{{count}} pairs · worst {{worst}} cm",
+      "planar": "One height group: the tags lock their height.",
+      "range": "Range (m)",
+      "residual": "Residual (cm)",
+      "rms": "Rms (cm)",
+      "share": "Valid (%)",
+      "shares": "{{ab}} / {{ba}}",
+      "sigma": "± (cm)",
+      "summary": "Range fit · RMS {{rms}} cm · Worst pair {{worst}} cm",
+      "title": "Measured positions and ranges",
+      "worst": "Worst (cm)",
+      "x": "x (m)",
+      "y": "y (m)",
+      "z": "z (m)"
+    },
+    "run": {
+      "cancelled": "Survey cancelled",
+      "committing": "Writing the positions to the anchors…",
+      "failed": "The survey failed",
+      "measuring": "Ranging…",
+      "refit": "Refit",
+      "refitChanged": "Refitted: the positions changed.",
+      "refitUnchanged": "Refitted: the result is the same.",
+      "returning": "The anchors are returning to their session…",
+      "sketchChanged": "The sketch changed since this fit. Refit to use it.",
+      "start": "Survey",
+      "startAgain": "Survey again",
+      "step": "Step {{step}} of {{steps}}: {{anchor}} initiates"
+    },
+    "standard": {
+      "action": "Standard cell",
+      "on": "Two tiers from the slots"
+    },
+    "stored": {
+      "survey": "Survey",
+      "title": "Stored on the anchors"
+    }
+  },
+  "rtlsSurveyHealth": {
+    "anchor": {
+      "notSurveyed": "not surveyed",
+      "otherSurvey": "other survey",
+      "otherSurveyId": "other survey {{id}}",
+      "survey": "survey {{id}}"
+    },
+    "anchorTooltip": {
+      "otherSurvey": "On another survey than the rest of the cell: every tag leaves it out. Survey the cell again."
+    },
+    "cell": {
+      "none": "no survey",
+      "ok_one": "Survey {{id}} · {{count}} anchor",
+      "ok_other": "Survey {{id}} · {{count}} anchors",
+      "out_one": "Survey {{id}} · {{count}} anchor · {{out}} out",
+      "out_other": "Survey {{id}} · {{count}} anchors · {{out}} out"
+    },
+    "line": {
+      "excluded": "leaves out {{- anchors}}",
+      "excludedAnchor": "{{anchor}} ({{why}})",
+      "following_one": "survey {{id}} · {{count}} anchor used",
+      "following_other": "survey {{id}} · {{count}} anchors used",
+      "name": "Survey",
+      "none": "no survey in use",
+      "unnamed_one": "{{count}} more left out",
+      "unnamed_other": "{{count}} more left out"
+    },
+    "tag": {
+      "excluding_one": "survey {{id}} · {{count}} anchor · {{excluded}} out",
+      "excluding_other": "survey {{id}} · {{count}} anchors · {{excluded}} out",
+      "none": "no survey",
+      "ok_one": "survey {{id}} · {{count}} anchor",
+      "ok_other": "survey {{id}} · {{count}} anchors",
+      "otherSurvey": "survey {{id}}, not the cell's",
+      "tooFew_one": "survey {{id}} · {{count}} anchor, too few",
+      "tooFew_other": "survey {{id}} · {{count}} anchors, too few"
+    },
+    "tags": {
+      "excluding_one": "{{count}} tag excludes an anchor",
+      "excluding_other": "{{count}} tags exclude an anchor",
+      "noTelemetry_one": "{{count}} tag: no survey telemetry",
+      "noTelemetry_other": "{{count}} tags: no survey telemetry",
+      "none": "no survey",
+      "off_one": "{{count}} tag not positioned on survey {{id}}",
+      "off_other": "{{count}} tags not positioned on survey {{id}}",
+      "ok": "survey {{id}}"
+    },
+    "why": {
+      "noPosition": "no position",
+      "otherSurvey": "other survey",
+      "tableFull": "table full",
+      "unknown": "left out",
+      "unknownLayout": "unknown layout"
     }
   },
   "rtlsTagDetails": {
@@ -956,6 +1075,9 @@
     "expandAll": "Expand all",
     "showLess": "Show less",
     "showMore": "Show more"
+  },
+  "rtlsVerify": {
+    "tooltip": "Run the fleet pre-flight verification"
   },
   "safetyDialog": {
     "geofence": "Geofence",
@@ -1001,73 +1123,6 @@
     "returnToHomeAltitudeLabel": "Return to home altitude",
     "returnToHomeSpeedHelperText": "Horizontal speed in [m/s] at which return to home operations are performed.",
     "returnToHomeSpeedLabel": "Return to home speed"
-  },
-  "savedLocation": {
-    "addNew": "Add new location",
-    "edit": "Edit location"
-  },
-  "savedLocationEditor": {
-    "copyFromMapView": "Copy from map view",
-    "createNew": "Create new location",
-    "editSaved": "Edit saved location",
-    "name": "Name",
-    "notes": "Notes",
-    "zoomLevel": "Zoom level"
-  },
-  "scheduleProgressIndicator": {
-    "empty": {
-      "description": "No operations are scheduled.",
-      "title": "Empty schedule"
-    },
-    "progress": {
-      "active": "{{elapsedSeconds}}s/{{durationSeconds}}s",
-      "completed": "Completed",
-      "waiting": "Waiting ..."
-    },
-    "segment": {
-      "preparation": {
-        "description": "Drones are being notified about the requested operation and they are getting ready to execute it.",
-        "title": {
-          "default": "Preparation",
-          "waiting": "Preparation (in {{countdownSeconds}}s)"
-        }
-      },
-      "rth": {
-        "description": "Drones are returning to their home locations in a coordinated manner, without collisions.",
-        "title": {
-          "default": "Return to Home",
-          "waiting": "Return to Home (in {{countdownSeconds}}s)"
-        }
-      },
-      "slowdown": {
-        "description": "Drones are slowing down. They remain on their original trajectories to avoid collisions.",
-        "title": {
-          "default": "Slowdown",
-          "waiting": "Slowdown (in {{countdownSeconds}}s)"
-        }
-      },
-      "speedup": {
-        "description": "Drones are speeding up. They continue their original trajectories to avoid collisions.",
-        "title": {
-          "default": "Speedup",
-          "waiting": "Speedup (in {{countdownSeconds}}s)"
-        }
-      }
-    },
-    "stage": {
-      "completed": {
-        "description": "The operation has completed.",
-        "title": "Completed"
-      },
-      "progress": {
-        "description": "The operation is in progress.",
-        "title": "In progress ({{remainingSeconds}}s)"
-      },
-      "waiting": {
-        "description": "The operation will start soon.",
-        "title": "Waiting to start ({{remainingSeconds}}s)"
-      }
-    }
   },
   "selectionGroups": {
     "action": {
@@ -1117,7 +1172,6 @@
   "settings": {
     "display": {
       "coordinateFormat": "Coordinate format",
-      "enableExperimentalFeatures": "Enable experimental features (advanced)",
       "flatEarthCoordinateSystem": "Flat Earth coordinate system",
       "hideInactiveSegmentsOnDarkLCD": "Enhance contrast on dark mode LCD clocks",
       "language": "Language",
@@ -1127,12 +1181,10 @@
       "operationModes": "Operation modes",
       "optimizeForSingleUAV": "Optimize the interface for single UAV operation",
       "optimizeUIForTouch": "Optimize the interface for touchscreen devices",
-      "orientationXAxis": "Orientation (X+ axis)",
       "showMouseCoordinates": "Show mouse coordinates",
       "showScaleLine": "Show scale line"
     },
     "tabs": {
-      "apiKeys": "API keys",
       "display": "Display",
       "preflight": "Preflight",
       "server": "Server",
@@ -1140,24 +1192,21 @@
       "uavs": "UAVs"
     },
     "threeDView": {
-      "1x1": "10x10 meters",
-      "2x2": "20x20 meters",
-      "auto": "Automatic",
-      "dark": "Dark",
+      "1m": "1 m",
+      "5m": "5 m",
+      "dark": "Show night",
+      "detail": "Detail",
+      "detailAuto": "Automatic",
+      "detailHigh": "High",
+      "detailLow": "Low",
+      "detailMedium": "Medium",
       "environment": "Environment",
-      "grid": "Grid",
-      "indoor": "Indoor",
-      "light": "Light",
-      "lighting": "Lighting",
+      "grid": "Grid (halls without a 3D model)",
+      "light": "Lit",
+      "lighting": "Hall",
       "none": "No grid",
-      "outdoor": "Outdoor",
       "rendering": "Rendering",
-      "scenery": "Scenery",
-      "showAxes": "Show coordinate system axes",
-      "showHomePositions": "Show home positions",
-      "showLandingPositions": "Show landing positions",
-      "showStatistics": "Show rendering statistics (advanced)",
-      "showTrajectoriesOfSelection": "Show trajectories of selected UAVs"
+      "showStatistics": "Show rendering statistics (advanced)"
     },
     "uavs": {
       "batteryDisplayStyle": "Battery display style",
@@ -1183,13 +1232,13 @@
   "show": {
     "adaptToVenue": {
       "button": "Adapt to venue",
-      "description": "Fit show origin and orientation to the current drone positions",
-      "inProgress": "Fitting coordinate system to drone positions…",
+      "description": "Move the show onto the drones",
       "prerequisites": {
         "drones": "At least one drone with a known position must be active",
         "loaded": "A show file must be loaded",
         "outdoor": "The show must use an outdoor (georeferenced) environment"
-      }
+      },
+      "rotated": "Show rotated {{angle}}°"
     },
     "authorizationReq": "Authorization required before takeoff",
     "authorizeTheStart": "Authorize start of show",
@@ -1213,7 +1262,6 @@
     "dronePlacementCheck": "Checking drone placement…",
     "dronePlacementError": "Error in drone placement",
     "dronePlacementPartial": "Partial drone placement approved",
-    "fromCloud": "Load show from cloud",
     "gdm": {
       "certified": "Axio certification passed (.gdm)",
       "geofence": {
@@ -1290,7 +1338,6 @@
           "boxUnselect": "Box unselect",
           "moveSelection": "Move selection",
           "pan": "Pan",
-          "rotate": "Rotate",
           "rotateSelection": "Rotate selection",
           "select": "Select",
           "toggleSelect": "Toggle select",
@@ -1310,10 +1357,6 @@
         "segments": "The show must be annotated with segment markers",
         "server": "Connection must be established to the server",
         "skyc": "The show must be a .skyc file: the configurator transforms .skyc files on the server, and a .gdm is uploaded exactly as certified"
-      },
-      "tooltip": {
-        "invalidRTHPlan": "The show has no valid collective RTH plans.",
-        "validRTHPlan": "The show has {{numPlans}} valid collective RTH plans."
       }
     },
     "startMethod": {
@@ -1436,31 +1479,31 @@
     "title": "Adapt show to venue"
   },
   "sidebar": {
-    "missionType": "Mission type: ({{missionType}})"
+    "groups": {
+      "fleet": "Fleet",
+      "positioning": "Positioning",
+      "records": "Records",
+      "show": "Show",
+      "venue": "Venue"
+    }
   },
   "sorting": {
     "ascending": "Ascending",
     "descending": "Descending",
     "label": {
-      "agl": "Altitude above ground",
       "ahl": "Altitude above home",
-      "amsl": "Altitude (MSL)",
       "battery": "Battery",
       "default": "Default",
       "flightMode": "Flight mode",
-      "gpsFix": "GPS fix",
       "heading": "Heading",
       "rssi": "Signal strength (RSSI)",
       "status": "Status"
     },
     "shortLabel": {
-      "agl": "AGL",
       "ahl": "AHL",
-      "amsl": "AMSL",
       "battery": "Battery",
       "default": "Default",
       "flightMode": "Mode",
-      "gpsFix": "GPS fix",
       "heading": "Heading",
       "rssi": "RSSI",
       "status": "Status"
@@ -1499,10 +1542,6 @@
     "startSelected": "Start selected",
     "tooltip": "Select individual targets by clicking their IDs to prepare a partial upload"
   },
-  "surveyStatusIndicator": {
-    "noSurveyInformation": "No survey information",
-    "notStartedYet": "Survey not started yet"
-  },
   "takeoffAreaSetupDialog": {
     "allDroneOnline": "All drones in the mission are online.",
     "allDronesAtTakeoffPositions": "All drones are placed at their takeoff positions.",
@@ -1527,12 +1566,51 @@
     "specifiedRelativeToShowOrientation": "Specified relative to show orientation",
     "unspecified": "Unspecified"
   },
+  "threeDView": {
+    "anchorOffline": "{{name}} · offline",
+    "anchorsUsed_one": "{{count}} anchor",
+    "anchorsUsed_other": "{{count}} anchors",
+    "chooseStage": "Choose the stage of this show at the top right. Until then it stands on the first one, and flight limits are not checked.",
+    "drones": "Drones",
+    "dronesHidden": "Preview of the show. The real drones are hidden.",
+    "fit": "Fit view",
+    "hallFailed": "The 3D hall could not be loaded. Import the venue again in the venue setup.",
+    "layers": {
+      "showAnchors": "Anchors",
+      "showAxes": "Axes",
+      "showHomePositions": "Take-off positions",
+      "showLandingPositions": "Landing positions",
+      "showLimits": "Flight limits",
+      "showNames": "Names of all drones",
+      "showTrajectoriesOfSelection": "Paths of the selected drones",
+      "title": "What to show"
+    },
+    "limitsUnchecked": "Choose a stage at the top right. Until then drones are not checked against flight limits.",
+    "mute": "Mute the music",
+    "noPlace": "Drones appear here once the anchors are surveyed or the map has an origin.",
+    "notAligned": "Drones appear here once the venue is aligned with the anchors.",
+    "old": "position {{age}} s old",
+    "pause": "Pause",
+    "placedByShow": "Drones are drawn relative to the show. Align the venue with the anchors to see where they really are.",
+    "play": "Play",
+    "previewLocked": "No preview while the show is authorized to start or running",
+    "problem": {
+      "ceiling": "above the ceiling",
+      "keepOut": "in the keep-out {{name}}",
+      "offPlan": "{{distance}} m off plan",
+      "region": "outside the flight area",
+      "tooHigh": "too high over {{name}}",
+      "tooLow": "too low over {{name}}"
+    },
+    "settings": "3D view settings",
+    "show": "Show",
+    "showFailed": "The paths of this show could not be read, so it cannot be drawn.",
+    "showNight": "Show night",
+    "stage": "Stage",
+    "surveyChanged": "The anchors were surveyed again. Drones are drawn with the old alignment; review it in the venue setup.",
+    "time": "Show time"
+  },
   "toolbox": {
-    "averagingInProgress": "{{number}} in progress",
-    "coordinateAveraging": "Coordinate averaging",
-    "firmwareUpdate": "Firmware update",
-    "licenseInfo": "License info",
-    "offlineMaps": "Offline maps",
     "paramUpload": "Parameter upload",
     "tooltip": "Toolbox",
     "uploadInProgress": "Upload in progress"
@@ -1659,39 +1737,97 @@
   "uploadStatusLights": {
     "noAvailableUAVs": "There are no available UAVs to upload to."
   },
+  "venuePlan": {
+    "alignAnchors": "Align with anchors",
+    "anchorGap": "A{{number}} · {{gap}} cm",
+    "anchorsFew": "Aligning with the anchors needs three surveyed spots that are not in one line.",
+    "anchorsMatched": "The anchors stand as in the venue file ({{name}}). Look whether each one stands where it does on site: the same pattern turned round fits as well.",
+    "anchorsMissing": "Not surveyed: {{anchors}}.",
+    "anchorsMoved": "{{anchors}}: {{gap}} cm from the place in the venue file ({{name}}). Moved, swapped, or the file is out of date. Align by hand.",
+    "anchorsUnclear": "The anchors do not stand as in the venue file ({{name}}), and it is not clear which were moved. Check every tripod, then align by hand.",
+    "apply": "Apply alignment",
+    "assume": "I confirm that up on the drawing points north on the map.",
+    "cancel": "Cancel",
+    "cancelCheck": "Cancel check",
+    "changed": "The survey changed while you were editing. Start over with the current survey.",
+    "check": "Check another point",
+    "checkGap": "Check {{number}} · {{gap}} cm",
+    "checkHint": "Choose a separate point on both sides. This check won’t move the overlay.",
+    "clear": "Clear alignment",
+    "close": "Close",
+    "degenerate": "These points do not establish a direction. Choose points farther apart.",
+    "details": "X {{x}}, Y {{y}}  ↔  N {{north}}, E {{east}} m",
+    "duplicate": "This point is already paired. Choose another spot.",
+    "east": "East (m)",
+    "empty": "Import a venue package (.axvenue) with a 3D hall, or a plan alone (.json).",
+    "fileError": {
+      "anchors": "The anchors of this venue file cannot be used. {{problem}}",
+      "corners": "The walls need at least 3 corners.",
+      "duplicatePillar": "Two pillars are called {{where}}.",
+      "format": "This is not a venue file.",
+      "incomplete": "The venue package is damaged. Copy or download it again.",
+      "missing": "Missing or wrong value: {{where}}",
+      "north": "Cell north cannot be (0, 0).",
+      "notJson": "The file is not JSON.",
+      "number": "Not a number: {{where}}",
+      "shape": "Unknown pillar shape: {{where}}",
+      "size": "A pillar's size must be above zero: {{where}}",
+      "unreadable": "The file could not be read.",
+      "version": "This venue file has a version this Control cannot read."
+    },
+    "first": "Pick a spot on either side. Then pick the same spot on the other side.",
+    "fitView": "Fit to view",
+    "grid": "↑ N    ·    {{step}} m grid",
+    "hide": "Hide coordinates",
+    "import": "Import venue",
+    "independent": "Only the venue overlay changes. The show and anchors stay in place.",
+    "map": "Control map",
+    "marks": "Teal rings mark anchors. Gold dots mark live drones. Hold Alt to pick without snapping.",
+    "matchGap": "Match {{number}} · {{gap}} cm",
+    "more": "Add a match to refine the alignment, or check a different point.",
+    "ne": "N {{a}} · E {{b}} m",
+    "noFrame": "The main map needs a surveyed anchor with a map position. You can still preview the drawing here.",
+    "noMarks": "No live references available. Use the grid or enter exact coordinates.",
+    "north": "North (m)",
+    "notStored": "The 3D hall could not be stored in this browser. Free some disk space and import the venue again.",
+    "overlay": "Preview overlay",
+    "pan": "Drag to pan · Scroll to zoom",
+    "pickMap": "Pick the same spot on the Control map.",
+    "pickPlan": "Pick the same spot on the venue plan.",
+    "plan": "Venue plan",
+    "precise": "Enter coordinates",
+    "remove": "Remove",
+    "replace": "Replace",
+    "reset": "Start over",
+    "second": "Choose a second spot far from the first to set the angle.",
+    "setup": "Venue setup",
+    "stale": "The survey has changed or is unavailable. The overlay is hidden until the original survey returns or you align again.",
+    "summary": "{{count}} matches · Largest gap {{gap}} cm",
+    "undo": "Undo",
+    "use": "Use",
+    "x": "X (m)",
+    "xy": "X {{a}} · Y {{b}} m",
+    "y": "Y (m)",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
+  },
   "view": {
-    "beacon-list": "Beacons",
-    "collective-rth": "Collective RTH",
-    "dock-list": "Docks",
-    "feature-list": "Features",
     "field-notes": "Field notes",
     "layer-list": "Layers",
     "lcd-clock-panel": "Clocks",
     "light-control": "Light control",
     "log-panel": "Event log",
     "map": "Map",
-    "mission-editor": "Mission editor",
     "rtls": "RTLS Tags",
     "rtls-anchors": "RTLS Anchors",
     "rtls-device-list": "RTLS Tags",
     "rtls-positions": "Debug Pos Estimates",
     "rtls-stats": "RTLS Tags",
+    "rtls-survey": "RTLS Survey",
     "rtls-tags": "RTLS Tags",
-    "saved-location-list": "Locations",
     "show-control": "Show control",
     "three-d-view": "3D View",
     "uav-details": "UAV details",
     "uav-list": "UAVs"
-  },
-  "weatherMiniList": {
-    "compassDeclination": "Compass declination",
-    "kpIndex": "Kp index",
-    "lastUpdate": "Last update",
-    "noWeatherInfo": "No weather information on this day",
-    "refreshing": "Refreshing…",
-    "sunrise": "Sunrise",
-    "sunset": "Sunset",
-    "timezone": "Timezone",
-    "utcOffset": "UTC offset"
   }
 }

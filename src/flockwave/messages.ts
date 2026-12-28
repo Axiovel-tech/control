@@ -428,7 +428,12 @@ class PendingCommandExecution<T = unknown> {
     this._receipt = receipt;
     this._deferred = pDefer();
     this._progressCallback = onProgress;
-    this._resumeCallback = onResume;
+    this._resumeCallback =
+      onResume &&
+      (async (value) => {
+        this._restartTimeoutIfNeeded();
+        await onResume(value);
+      });
 
     if (timeout > 0) {
       this._timeoutInMsec = timeout * 1000;
@@ -477,7 +482,14 @@ class PendingCommandExecution<T = unknown> {
   processStatusUpdateMessageBody = (body: Notification_ASYNCST) => {
     const { progress, suspended = false } = body;
 
-    this._restartTimeoutIfNeeded();
+    // A suspended operation waits for the user; its timeout starts again when
+    // the operation is resumed.
+    if (suspended) {
+      this._pauseTimeout();
+    } else {
+      this._restartTimeoutIfNeeded();
+    }
+
     if ((progress || suspended) && this._progressCallback) {
       this._progressCallback({
         progress,
@@ -515,11 +527,8 @@ class PendingCommandExecution<T = unknown> {
    * Clears the timeout associated to the pending response if needed.
    */
   _clearTimeoutIfNeeded(): void {
-    if (this._timeoutId !== undefined) {
-      clearTimeout(this._timeoutId);
-      this._timeoutId = undefined;
-      this._timeoutCallback = undefined;
-    }
+    this._pauseTimeout();
+    this._timeoutCallback = undefined;
   }
 
   /**
@@ -538,10 +547,21 @@ class PendingCommandExecution<T = unknown> {
   };
 
   /**
+   * Stops the timer of the timeout associated to the pending response. Unlike
+   * `_clearTimeoutIfNeeded()`, it keeps the timeout callback.
+   */
+  _pauseTimeout(): void {
+    if (this._timeoutId !== undefined) {
+      clearTimeout(this._timeoutId);
+      this._timeoutId = undefined;
+    }
+  }
+
+  /**
    * Restarts the timeout associated to the pending response if needed.
    */
   _restartTimeoutIfNeeded(): void {
-    this._clearTimeoutIfNeeded();
+    this._pauseTimeout();
     if (this._timeoutInMsec !== undefined) {
       this._timeoutId = setTimeout(this._onTimeout, this._timeoutInMsec);
     }
