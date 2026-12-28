@@ -1,9 +1,9 @@
 /**
  * @file The confirmation dialog that operator commands to drones go through
- * before they are sent: buttons, menus, the console and the show
- * authorization (no keyboard shortcut sends a command). No setting turns it off. Hold and Land skip it (one
- * click aborts), and fleet-wide stop buttons confirm with a second click in
- * place instead (`two-click.ts`).
+ * before they are sent: buttons, menus and the console. No keyboard shortcut
+ * sends a command, and no setting turns the dialog off. Hold and Land skip it
+ * (one click aborts), fleet-wide stop buttons confirm with a second click in
+ * place instead (`two-click.ts`), and authorizing a show asks nothing.
  */
 
 import { showConfirmationDialog } from '~/features/prompt/actions';
@@ -53,12 +53,15 @@ export const confirmDroneCommand =
   }: DroneCommandConfirmation): AppThunk<Promise<boolean>> =>
   async (dispatch) => {
     const targets = describeDroneCommandTargets(uavIds, broadcast);
-    const message = i18n.t('droneCommand.confirm.message', {
-      command,
-      targets,
-    });
+    const message = warning
+      ? i18n.t('droneCommand.confirm.messageWithWarning', {
+          command,
+          targets,
+          warning,
+        })
+      : i18n.t('droneCommand.confirm.message', { command, targets });
     const response = await dispatch(
-      showConfirmationDialog(warning ? `${message} ${warning}` : message, {
+      showConfirmationDialog(message, {
         title: i18n.t('droneCommand.confirm.title', { command }),
         submitButtonLabel: command,
         autoFocusButton: 'cancel',

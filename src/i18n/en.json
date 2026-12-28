@@ -109,6 +109,7 @@
   "droneCommand": {
     "confirm": {
       "message": "Sends “{{command}}” to {{targets}}.",
+      "messageWithWarning": "Sends “{{command}}” to {{targets}}. {{warning}}",
       "title": "{{command}}?"
     },
     "noTargets": {
