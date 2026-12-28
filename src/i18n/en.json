@@ -108,9 +108,9 @@
   },
   "droneCommand": {
     "confirm": {
-      "message": "Sends “{{command}}” to {{targets}}.",
-      "messageWithWarning": "Sends “{{command}}” to {{targets}}. {{warning}}",
-      "title": "{{command}}?"
+      "message": "Sends “{{- command}}” to {{- targets}}.",
+      "messageWithWarning": "Sends “{{- command}}” to {{- targets}}. {{- warning}}",
+      "title": "{{- command}}?"
     },
     "noTargets": {
       "broadcast": "{{command}} not sent: Control knows no drones to send it to.",
@@ -119,7 +119,7 @@
     "result": {
       "andMore_one": "{{ids}} and {{count}} more",
       "andMore_other": "{{ids}} and {{count}} more",
-      "failedFor": "{{command}} failed for {{failed}} of {{total}} drones: {{details}}"
+      "failedFor": "{{- command}} failed for {{failed}} of {{total}} drones: {{- details}}"
     },
     "targets": {
       "broadcast_one": "every drone on the network, by broadcast (Control lists {{count}} drone)",
