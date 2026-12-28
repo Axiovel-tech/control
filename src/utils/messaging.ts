@@ -3,32 +3,74 @@
  */
 
 import type { TransportOptions } from '@skybrush/flockwave-spec';
+import type React from 'react';
 import countBy from 'lodash-es/countBy';
 import isError from 'lodash-es/isError';
 import isNil from 'lodash-es/isNil';
 import mapValues from 'lodash-es/mapValues';
 import values from 'lodash-es/values';
 
-import { showConfirmationDialog } from '~/features/prompt/actions';
 import { UAV_SIGNAL_DURATION } from '~/features/settings/constants';
-import { shouldConfirmUAVOperation } from '~/features/settings/selectors';
 import { showNotification } from '~/features/snackbar/actions';
 import { MessageSemantics } from '~/features/snackbar/types';
+import { confirmDroneCommand } from '~/features/uav-control/confirm';
 import type { StartAsyncOperationOptions } from '~/flockwave/messages';
+import i18n from '~/i18n';
 import messageHub from '~/message-hub';
-import { NULL_ISLAND, type GPSPosition } from '~/model/geography';
+import type { GPSPosition } from '~/model/geography';
 import store from '~/store';
-import type {
-  AppDispatch,
-  AppSelector,
-  AppThunk,
-  RootState,
-} from '~/store/reducers';
+import type { AppDispatch, AppSelector, AppThunk } from '~/store/reducers';
 
 import handleError from '~/error-handling';
 import makeLogger from './logging';
 
 const logger = makeLogger('messaging');
+
+/** At most this many drone IDs are named for one failure reason */
+const MAX_IDS_PER_REASON = 8;
+
+/** Failure reasons longer than this are cut */
+const MAX_REASON_LENGTH = 160;
+
+/** Failure messages stay on screen this long, so the names can be read */
+const FAILURE_NOTIFICATION_TIMEOUT_MS = 15_000;
+
+/**
+ * Names the drones a command failed for, grouped by the reason the server
+ * gave, e.g. `07, 12 (Hold sent, but the drone is in LOITER, not BRAKE)`.
+ */
+export const describeCommandFailures = (
+  responseMap: Record<string, unknown>
+): string => {
+  const idsByReason = new Map<string, string[]>();
+  for (const [uavId, response] of Object.entries(responseMap)) {
+    if (isError(response)) {
+      const reason =
+        response.message.length > MAX_REASON_LENGTH
+          ? `${response.message.slice(0, MAX_REASON_LENGTH - 1)}…`
+          : response.message;
+      const ids = idsByReason.get(reason) ?? [];
+      ids.push(uavId);
+      idsByReason.set(reason, ids);
+    }
+  }
+
+  return [...idsByReason.entries()]
+    .map(([reason, ids]) => {
+      // Object keys come back with integer-like IDs first ("10" before "07")
+      ids.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const named = ids.slice(0, MAX_IDS_PER_REASON).join(', ');
+      const listed =
+        ids.length > MAX_IDS_PER_REASON
+          ? i18n.t('droneCommand.result.andMore', {
+              ids: named,
+              count: ids.length - MAX_IDS_PER_REASON,
+            })
+          : named;
+      return reason ? `${listed} (${reason})` : listed;
+    })
+    .join('; ');
+};
 
 const processResponses = (
   commandName: string,
@@ -46,18 +88,17 @@ const processResponses = (
 
   let message;
   let semantics;
+  let timeout;
 
   if (numberOfFailures && reportFailure) {
     semantics = MessageSemantics.ERROR;
-    if (numberOfSuccesses > 1) {
-      message = `${commandName} sent for ${numberOfSuccesses} UAVs, failed for ${numberOfFailures}`;
-    } else if (numberOfSuccesses) {
-      message = `${commandName} sent for one UAV, failed for ${numberOfFailures}`;
-    } else if (numberOfFailures > 1) {
-      message = `${commandName} failed for ${numberOfFailures} UAVs`;
-    } else {
-      message = `${commandName} failed`;
-    }
+    timeout = FAILURE_NOTIFICATION_TIMEOUT_MS;
+    message = i18n.t('droneCommand.result.failedFor', {
+      command: commandName,
+      failed: numberOfFailures,
+      total: responses.length,
+      details: describeCommandFailures(responseMap),
+    });
   } else if (reportSuccess) {
     semantics = MessageSemantics.SUCCESS;
     if (numberOfSuccesses > 1) {
@@ -71,31 +112,9 @@ const processResponses = (
     showNotification({
       message,
       semantics,
+      timeout,
     });
   }
-};
-
-const createConfirmationMessage = (
-  operation: string,
-  uavs: string[],
-  broadcast: boolean
-) => {
-  const lowercasedOperation = (operation || 'an unknown command').toLowerCase();
-  let target;
-
-  if (broadcast) {
-    return `Are you sure you want to broadcast ${lowercasedOperation} to all UAVs?`;
-  }
-
-  if (!Array.isArray(uavs) || uavs.length === 0) {
-    target = '';
-  } else if (uavs.length === 1) {
-    target = ` on UAV ${uavs[0]}`;
-  } else {
-    target = ` on ${uavs.length} UAVs`;
-  }
-
-  return `Are you sure you want to execute ${lowercasedOperation}${target}?`;
 };
 
 type MassOperationOptions<T = unknown, U = unknown> = {
@@ -104,7 +123,28 @@ type MassOperationOptions<T = unknown, U = unknown> = {
   mapper?: (args: T) => U;
   reportFailure?: boolean;
   reportSuccess?: boolean;
-  skipConfirmation?: boolean;
+
+  /**
+   * Whether the command says nothing when it has no drones to go to. Only for
+   * light signals; a flight command addressed to nobody says so.
+   */
+  silentWithoutTargets?: boolean;
+
+  /**
+   * How the operator confirms the command before it is sent. `none` is for
+   * light signals and for the abort commands, Hold and Land, which must take
+   * one click; `label` and `warning` are i18n keys.
+   */
+  confirmation: 'none' | { label: string; warning?: string };
+};
+
+/** How the operator invoked a command */
+export type CommandInvocation = {
+  /**
+   * The operator already confirmed it in place, with a second click on a
+   * fleet-wide button, so no dialog asks again.
+   */
+  confirmedInPlace?: boolean;
 };
 
 function performMassOperation<T, U>(
@@ -114,41 +154,50 @@ function performMassOperation<T, U>(
     mapper = undefined,
     reportFailure = true,
     reportSuccess = true,
-    skipConfirmation = false,
+    silentWithoutTargets = false,
+    confirmation,
   }: MassOperationOptions<T, U>,
   responseHandlerOptions?: StartAsyncOperationOptions
 ) {
   return async (
     uavs: string[],
-    args: T & { transport?: TransportOptions | undefined }
+    args: T & { transport?: TransportOptions | undefined },
+    { confirmedInPlace = false }: CommandInvocation = {}
   ) => {
-    // Do not bail out early if uavs is empty because in the args there might be
-    // an option that intructs the server to do a broadcast to all UAVs.
-
     try {
       const finalArgs = mapper ? mapper(args) : args;
-      const isBroadcast = Boolean(
-        (finalArgs as { transport?: TransportOptions })?.transport?.broadcast
-      );
-      const needsConfirmation =
-        !skipConfirmation &&
-        shouldConfirmUAVOperation(
-          store.getState() as RootState,
-          uavs,
-          isBroadcast
+      const transport = (finalArgs as { transport?: TransportOptions })
+        ?.transport;
+      const isBroadcast = Boolean(transport?.broadcast);
+
+      // With `ignoreIds` the server broadcasts whatever the list says;
+      // otherwise an empty list reaches nobody, which the operator must see.
+      if (uavs.length === 0 && !transport?.ignoreIds) {
+        if (!silentWithoutTargets) {
+          showNotification({
+            message: isBroadcast
+              ? i18n.t('droneCommand.noTargets.broadcast', { command: name })
+              : i18n.t('droneCommand.noTargets.selection', { command: name }),
+            semantics: MessageSemantics.WARNING,
+          });
+        }
+
+        return;
+      }
+
+      if (confirmation !== 'none' && !confirmedInPlace) {
+        const confirmed = await (store.dispatch as AppDispatch)(
+          confirmDroneCommand({
+            /* i18next-extract-disable-next-line */
+            command: i18n.t(confirmation.label),
+            uavIds: uavs,
+            broadcast: isBroadcast,
+            /* i18next-extract-disable-next-line */
+            warning: confirmation.warning && i18n.t(confirmation.warning),
+          })
         );
 
-      if (needsConfirmation) {
-        // This operation needs confirmation, so instead of executing it, show
-        // a confirmation dialog
-        const confirmation = await (store.dispatch as AppDispatch)(
-          showConfirmationDialog(
-            createConfirmationMessage(name, uavs, isBroadcast),
-            { title: 'Confirmation needed' }
-          )
-        );
-
-        if (!confirmation) {
+        if (!confirmed) {
           return;
         }
       }
@@ -178,9 +227,10 @@ export const flashLightOnUAVs = performMassOperation({
     ...options,
   }),
   reportSuccess: false,
+  silentWithoutTargets: true,
 
   // Light signals are harmless so skip any confirmation dialogs
-  skipConfirmation: true,
+  confirmation: 'none',
 });
 
 export const flashLightOnUAVsAndHideFailures = performMassOperation({
@@ -193,39 +243,58 @@ export const flashLightOnUAVsAndHideFailures = performMassOperation({
   }),
   reportSuccess: false,
   reportFailure: false,
+  silentWithoutTargets: true,
 
   // Light signals are harmless so skip any confirmation dialogs
-  skipConfirmation: true,
+  confirmation: 'none',
 });
 
 export const takeoffUAVs = performMassOperation({
   type: 'UAV-TAKEOFF',
   name: 'Takeoff command',
+  confirmation: {
+    label: 'general.commands.takeoff',
+    warning: 'droneCommand.warning.takeoff',
+  },
 });
 
+// Hold and Land are the abort commands: one click, no dialog. A mistaken one
+// is safe (the drones stop or land), and a dialog would slow the abort down.
+// Fleet-wide, the buttons ask for a second click in place instead.
 export const landUAVs = performMassOperation({
   type: 'UAV-LAND',
   name: 'Landing command',
+  confirmation: 'none',
 });
 
 export const positionHoldUAVs = performMassOperation({
   type: 'UAV-HOVER',
   name: 'Position hold command',
+  confirmation: 'none',
 });
 
 export const returnToHomeUAVs = performMassOperation({
   type: 'UAV-RTH',
   name: 'Return to home command',
+  confirmation: {
+    label: 'general.commands.returnToHome',
+    warning: 'droneCommand.warning.returnToHome',
+  },
 });
 
 export const shutdownUAVs = performMassOperation({
   type: 'UAV-HALT',
-  name: 'Shutdown command',
+  name: 'Stop motors command',
+  confirmation: {
+    label: 'general.commands.stopMotors',
+    warning: 'droneCommand.warning.stopMotors',
+  },
 });
 
 export const resetUAVs = performMassOperation({
   type: 'UAV-RST',
   name: 'Reset command',
+  confirmation: { label: 'general.commands.reboot' },
 });
 
 export const setColorOnUAVs = performMassOperation({
@@ -236,9 +305,10 @@ export const setColorOnUAVs = performMassOperation({
     args: [options.color],
   }),
   reportSuccess: false,
+  silentWithoutTargets: true,
 
   // Light signals are harmless so skip any confirmation dialogs
-  skipConfirmation: true,
+  confirmation: 'none',
 });
 
 export const turnOffColorOverrideOnUAVs = performMassOperation({
@@ -249,16 +319,21 @@ export const turnOffColorOverrideOnUAVs = performMassOperation({
     args: ['off'],
   }),
   reportSuccess: false,
+  silentWithoutTargets: true,
 
   // Light signals are harmless so skip any confirmation dialogs
-  skipConfirmation: true,
+  confirmation: 'none',
 });
 
 type MoveUAVsLowLevelOptions = {
   target: GPSPosition;
 };
 
-const moveUAVsLowLevel = performMassOperation({
+const FLY_TO_CONFIRMATION = {
+  label: 'mapContextMenu.flyHere',
+} as const;
+
+const moveUAVsLowLevelOptions = {
   type: 'UAV-FLY',
   name: 'Fly to target command',
   mapper: ({ target }: MoveUAVsLowLevelOptions) => ({
@@ -270,15 +345,22 @@ const moveUAVsLowLevel = performMassOperation({
       isNil(target.agl) ? null : Math.round(target.agl * 1e3),
     ],
   }),
+};
 
-  // Moving UAVs is such a common feature that we skip any confirmation dialogs
-  skipConfirmation: true,
+const moveUAVsLowLevel = performMassOperation({
+  ...moveUAVsLowLevelOptions,
+  confirmation: FLY_TO_CONFIRMATION,
 });
 
-export const moveUAVs = (
-  uavIds: string[],
-  { target, ...rest }: { target: GPSPosition }
-) => {
+// Only for moveUAVsToOwnTargets(), which confirms all its drones at once first
+const moveUAVsLowLevelAfterConfirmation = performMassOperation({
+  ...moveUAVsLowLevelOptions,
+  confirmation: 'none',
+});
+
+const toMoveUAVsLowLevelOptions = (
+  target: GPSPosition
+): MoveUAVsLowLevelOptions => {
   if (isNil(target)) {
     throw new Error('No target given in arguments');
   }
@@ -289,19 +371,51 @@ export const moveUAVs = (
     throw new Error('only one of AMSL, AHL and AGL may be given');
   }
 
-  const args: MoveUAVsLowLevelOptions = { target: NULL_ISLAND, ...rest };
-
   if (!isNil(amsl)) {
-    args.target = { lat, lon, amsl };
+    return { target: { lat, lon, amsl } };
   } else if (!isNil(ahl)) {
-    args.target = { lat, lon, ahl };
+    return { target: { lat, lon, ahl } };
   } else if (!isNil(agl)) {
-    args.target = { lat, lon, agl };
+    return { target: { lat, lon, agl } };
   } else {
-    args.target = { lat, lon };
+    return { target: { lat, lon } };
+  }
+};
+
+export const moveUAVs = (
+  uavIds: string[],
+  { target }: { target: GPSPosition }
+) => moveUAVsLowLevel(uavIds, toMoveUAVsLowLevelOptions(target));
+
+/**
+ * Sends each drone to its own target, after one confirmation that names them
+ * all (one dialog per drone would replace each other).
+ */
+export const moveUAVsToOwnTargets = async (
+  targets: Array<[string, GPSPosition]>
+) => {
+  if (targets.length === 0) {
+    return;
   }
 
-  return moveUAVsLowLevel(uavIds, args);
+  const confirmed = await (store.dispatch as AppDispatch)(
+    confirmDroneCommand({
+      /* i18next-extract-disable-next-line */
+      command: i18n.t(FLY_TO_CONFIRMATION.label),
+      uavIds: targets.map(([uavId]) => uavId),
+    })
+  );
+
+  if (confirmed) {
+    await Promise.all(
+      targets.map(([uavId, target]) =>
+        moveUAVsLowLevelAfterConfirmation(
+          [uavId],
+          toMoveUAVsLowLevelOptions(target)
+        )
+      )
+    );
+  }
 };
 
 export const turnMotorsOffForUAVs = performMassOperation({
@@ -311,6 +425,10 @@ export const turnMotorsOffForUAVs = performMassOperation({
     ...options,
     start: false,
   }),
+  confirmation: {
+    label: 'UAVOpButtonGrp.disarmMotors',
+    warning: 'droneCommand.warning.disarm',
+  },
 });
 
 export const turnMotorsOnForUAVs = performMassOperation({
@@ -320,11 +438,16 @@ export const turnMotorsOnForUAVs = performMassOperation({
     ...options,
     start: true,
   }),
+  confirmation: {
+    label: 'UAVOpButtonGrp.armMotors',
+    warning: 'droneCommand.warning.arm',
+  },
 });
 
 type OperationHandler<T extends object = object> = (
   uavs: string[],
-  args: T & { transport?: TransportOptions }
+  args: T & { transport?: TransportOptions },
+  invocation?: CommandInvocation
 ) => Promise<void>;
 
 // moveUAVs() and setColor() are not in this map because they require extra args
@@ -402,22 +525,31 @@ export function createUAVOperationThunks({
 }) {
   return mapValues(
     OPERATION_MAP,
-    (func) => (): AppThunk => (_dispatch, getState) => {
-      const state = getState();
-      const uavIds = getTargetedUAVIds(state);
-      const options: { transport?: TransportOptions } = {};
+    // Bound straight to a button's onClick, the thunk gets the click event,
+    // which never counts as confirmed in place
+    (func) =>
+      (invocation?: CommandInvocation | React.SyntheticEvent): AppThunk =>
+      (_dispatch, getState) => {
+        const state = getState();
+        const uavIds = getTargetedUAVIds(state);
+        const options: { transport?: TransportOptions } = {};
 
-      if (getTransportOptions) {
-        options.transport = getTransportOptions(state);
+        if (getTransportOptions) {
+          options.transport = getTransportOptions(state);
 
-        if (options.transport?.channel === 0) {
-          // Work around a bug in older versions of Skybrush Server (2.1.0 and
-          // before) where virtual UAVs did not accept a channel index
-          delete options.transport.channel;
+          if (options.transport?.channel === 0) {
+            // Work around a bug in older versions of Skybrush Server (2.1.0 and
+            // before) where virtual UAVs did not accept a channel index
+            delete options.transport.channel;
+          }
         }
-      }
 
-      func(uavIds, options).catch(handleError);
-    }
+        func(uavIds, options, {
+          confirmedInPlace:
+            invocation !== undefined &&
+            'confirmedInPlace' in invocation &&
+            invocation.confirmedInPlace === true,
+        }).catch(handleError);
+      }
   );
 }

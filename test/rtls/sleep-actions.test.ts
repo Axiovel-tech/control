@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from '@jest/globals';
+import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { configureStore } from '@reduxjs/toolkit';
 
 // `~/message-hub` pulls in the entire application store and the snackbar
@@ -16,7 +16,12 @@ jest.mock('~/features/snackbar/actions', () => ({
 jest.mock('~/error-handling', () => ({
   errorToString: (error: unknown): string => String(error),
 }));
+jest.mock('~/features/prompt/actions', () => ({
+  __esModule: true,
+  showConfirmationDialog: jest.fn(),
+}));
 
+import { showConfirmationDialog } from '~/features/prompt/actions';
 import { showError, showNotification } from '~/features/snackbar/actions';
 import { setRtlsSleeping } from '~/features/rtls/sleep-actions';
 import reducer, {
@@ -24,6 +29,8 @@ import reducer, {
   setRtlsDevicesFromStatus,
 } from '~/features/rtls/slice';
 import messageHub from '~/message-hub';
+
+import { answer } from './rtls-test-store';
 
 const sendMessage = (
   messageHub as unknown as {
@@ -38,6 +45,13 @@ type Store = ReturnType<typeof createStore>;
 // application store; a structural cast keeps the tests honest at runtime.
 const dispatchThunk = async (store: Store, thunk: unknown): Promise<void> =>
   (store.dispatch as unknown as (action: unknown) => Promise<void>)(thunk);
+
+const confirm = jest.mocked(showConfirmationDialog);
+
+// the operator says yes unless a test says otherwise
+beforeEach(() => {
+  confirm.mockReturnValue(answer(true));
+});
 
 const seedDevices = (store: Store, sleeping: boolean | undefined) => {
   store.dispatch(
@@ -125,8 +139,10 @@ describe('setRtlsSleeping', () => {
     );
 
     const promise = dispatchThunk(store, setRtlsSleeping(['1'], false));
+    // let the confirmation resolve
+    await new Promise((resolve) => setImmediate(resolve));
 
-    // Pending is set synchronously when the transaction starts...
+    // Pending is set when the transaction starts...
     expect(store.getState().rtls.sleepPending).toEqual({ '1': true });
 
     resolveSend({
@@ -153,6 +169,43 @@ describe('setRtlsSleeping', () => {
     expect(showError).toHaveBeenCalled();
     // The devices keep their previous state: no authoritative result arrived.
     expect(store.getState().rtls.devices.byId['1'].sleeping).toBe(true);
+  });
+});
+
+describe('drone sleep and wake confirmation', () => {
+  test.each([true, false])(
+    'sleeping=%s asks first, naming the drones, and sends after yes',
+    async (sleeping) => {
+      const store = createStore();
+      seedDevices(store, !sleeping);
+      sendMessage.mockResolvedValue({
+        body: { type: 'X-RTLS-SLEEP', result: {} },
+      });
+
+      await dispatchThunk(store, setRtlsSleeping(['1', '2'], sleeping));
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(confirm.mock.calls[0]?.[1]).toMatchObject({
+        submitButtonLabel: sleeping
+          ? 'general.commands.sleep'
+          : 'general.commands.wake',
+        autoFocusButton: 'cancel',
+      });
+      expect((sendMessage.mock.calls[0]?.[0] as { ids: unknown }).ids).toEqual(
+        ['1', '2'].map(Number)
+      );
+    }
+  );
+
+  test('cancel sends nothing and leaves nothing pending', async () => {
+    const store = createStore();
+    seedDevices(store, false);
+    confirm.mockReturnValue(answer(false));
+
+    await dispatchThunk(store, setRtlsSleeping(['1', '2'], true));
+
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(store.getState().rtls.sleepPending).toEqual({});
   });
 });
 

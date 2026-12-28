@@ -110,7 +110,6 @@
     "commands": {
       "land": "Atterra",
       "positionHold": "Mantieni posizione",
-      "powerOff": "Spegnimento",
       "powerOn": "Accensione",
       "reboot": "Riavvio",
       "returnToHome": "Ritorno a casa",
@@ -169,9 +168,7 @@
     "holdAll": "Mantieni tutti",
     "land": "Atterra",
     "landAll": "Atterra tutti",
-    "selectionOnly": "Solo i selezionati",
-    "shutdown": "Spegni",
-    "shutdownAll": "Spegni tutti"
+    "selectionOnly": "Solo i selezionati"
   },
   "lightControl": {
     "connectToAServer": "Connettiti ad un server per controllare le luci",

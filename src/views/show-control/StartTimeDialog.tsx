@@ -40,7 +40,7 @@ import {
   setStartTime,
   synchronizeShowSettings,
 } from '~/features/show/slice';
-import type { AppDispatch, RootState } from '~/store/reducers';
+import type { AppDispatch, AppThunk, RootState } from '~/store/reducers';
 import { formatDurationHMS } from '~/utils/formatting';
 import { parseDurationHMS } from '~/utils/parsing';
 
@@ -365,6 +365,62 @@ const StartTimeDialog = ({
   );
 };
 
+/**
+ * Applies the start time dialog's settings.
+ */
+const updateStartTimeSettings =
+  ({
+    authorizeWhenSettingStartTime,
+    clock,
+    method,
+    timeOnClock,
+    utcDate,
+    utcTime,
+  }: StartTimeFormValues): AppThunk =>
+  (dispatch) => {
+    dispatch(setStartMethod(method));
+
+    if (clock === LocalClockId.ABSOLUTE) {
+      /* Absolute start time formed from utcDate and utcTime */
+      dispatch(
+        setStartTime({
+          time: getUnixTime(createDateTimeFromParts(utcDate, utcTime)),
+          clock: undefined,
+        })
+      );
+    } else if (clock === LocalClockId.RELATIVE) {
+      /* Relative start time formed by adding timeOnClock to the current time */
+      const parsedTime = parseDurationHMS(timeOnClock);
+      dispatch(
+        setStartTime({
+          time: Number.isNaN(parsedTime)
+            ? undefined
+            : getUnixTime(
+                startOfSecond(add(Date.now(), { seconds: parsedTime }))
+              ),
+          clock: undefined,
+        })
+      );
+    } else {
+      /* Server clock based start time formed by parsing timeOnClock */
+      const parsedTime = parseDurationHMS(timeOnClock);
+      dispatch(
+        setStartTime({
+          time: Number.isNaN(parsedTime) ? undefined : parsedTime,
+          clock,
+        })
+      );
+    }
+
+    if (authorizeWhenSettingStartTime) {
+      dispatch(authorizeIfAndOnlyIfHasStartTime());
+    }
+
+    dispatch(synchronizeShowSettings('toServer'));
+
+    dispatch(closeStartTimeDialog({ authorizeWhenSettingStartTime }));
+  };
+
 export default connect(
   // mapStateToProps
   (state: RootState) => ({
@@ -378,55 +434,8 @@ export default connect(
       dispatch(closeStartTimeDialog());
     },
 
-    onUpdateSettings({
-      authorizeWhenSettingStartTime,
-      clock,
-      method,
-      timeOnClock,
-      utcDate,
-      utcTime,
-    }: StartTimeFormValues): void {
-      dispatch(setStartMethod(method));
-
-      if (clock === LocalClockId.ABSOLUTE) {
-        /* Absolute start time formed from utcDate and utcTime */
-        dispatch(
-          setStartTime({
-            time: getUnixTime(createDateTimeFromParts(utcDate, utcTime)),
-            clock: undefined,
-          })
-        );
-      } else if (clock === LocalClockId.RELATIVE) {
-        /* Relative start time formed by adding timeOnClock to the current time */
-        const parsedTime = parseDurationHMS(timeOnClock);
-        dispatch(
-          setStartTime({
-            time: Number.isNaN(parsedTime)
-              ? undefined
-              : getUnixTime(
-                  startOfSecond(add(Date.now(), { seconds: parsedTime }))
-                ),
-            clock: undefined,
-          })
-        );
-      } else {
-        /* Server clock based start time formed by parsing timeOnClock */
-        const parsedTime = parseDurationHMS(timeOnClock);
-        dispatch(
-          setStartTime({
-            time: Number.isNaN(parsedTime) ? undefined : parsedTime,
-            clock,
-          })
-        );
-      }
-
-      if (authorizeWhenSettingStartTime) {
-        dispatch(authorizeIfAndOnlyIfHasStartTime());
-      }
-
-      dispatch(synchronizeShowSettings('toServer'));
-
-      dispatch(closeStartTimeDialog({ authorizeWhenSettingStartTime }));
+    onUpdateSettings(values: StartTimeFormValues): void {
+      dispatch(updateStartTimeSettings(values));
     },
   })
 )(StartTimeDialog);

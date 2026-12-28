@@ -125,7 +125,6 @@
     "commands": {
       "land": "降落",
       "positionHold": "位置保持",
-      "powerOff": "关机",
       "powerOn": "开机",
       "reboot": "重启",
       "returnToHome": "返航",
@@ -189,9 +188,7 @@
     "holdAll": "全体保持",
     "land": "降落",
     "landAll": "全体降落",
-    "selectionOnly": "仅选择",
-    "shutdown": "关机",
-    "shutdownAll": "全体关机"
+    "selectionOnly": "仅选择"
   },
   "lightControl": {
     "connectToAServer": "连接到服务器以控制灯光",

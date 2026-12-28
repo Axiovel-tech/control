@@ -129,10 +129,22 @@
  * t("uavErrorCode.254")
  * t("uavErrorCode.255")
  *
- * UAV operation confirmation styles
- * t("uavOperationConfirmationStyle.never")
- * t("uavOperationConfirmationStyle.onlyMultiple")
- * t("uavOperationConfirmationStyle.always")
+ * Drone commands and their warnings in the confirmation dialog (keys in the
+ * command table of utils/messaging.ts)
+ * t("general.commands.land")
+ * t("general.commands.positionHold")
+ * t("general.commands.reboot")
+ * t("general.commands.returnToHome")
+ * t("general.commands.stopMotors")
+ * t("general.commands.takeoff")
+ * t("mapContextMenu.flyHere")
+ * t("UAVOpButtonGrp.armMotors")
+ * t("UAVOpButtonGrp.disarmMotors")
+ * t("droneCommand.warning.arm")
+ * t("droneCommand.warning.disarm")
+ * t("droneCommand.warning.returnToHome")
+ * t("droneCommand.warning.stopMotors")
+ * t("droneCommand.warning.takeoff")
  *
  * RTLS fleet health (keys assembled by features/rtls/fleet-health.ts,
  * views/rtls/DeviceStatsRow.tsx and views/rtls/FleetHealthSummary.tsx)

@@ -19,14 +19,12 @@ import {
   updateTakeoffHeadings,
 } from '~/features/mission/slice';
 import { showConfirmationDialog } from '~/features/prompt/actions';
-import { getUAVOperationConfirmationStyle } from '~/features/settings/selectors';
 import { showError, showSuccess } from '~/features/snackbar/actions';
 import { getAverageAMSLOfActiveUAVs } from '~/features/uavs/selectors';
 import { clearUploadHistoryForJobType } from '~/features/upload/slice';
 import i18n from '~/i18n';
 import messageHub from '~/message-hub';
 import { MissionType } from '~/model/missions';
-import { UAVOperationConfirmationStyle } from '~/model/settings';
 import { translateLonLatWithMapViewDelta } from '~/utils/geography';
 import { createAsyncAction } from '~/utils/redux';
 import workers from '~/workers';
@@ -445,21 +443,13 @@ const confirmedCollectiveOperation = async (
     return false;
   }
 
-  if (
-    getUAVOperationConfirmationStyle(baseState) !==
-    UAVOperationConfirmationStyle.NEVER
-  ) {
-    const confirmation = await dispatch(
-      showConfirmationDialog(confirmationMessage, {
-        title: confirmationTitle,
-      })
-    );
-    if (!confirmation?.confirmed) {
-      return false;
-    }
-  }
-
-  return true;
+  // Collective commands make every drone fly: always ask
+  const confirmation = await dispatch(
+    showConfirmationDialog(confirmationMessage, {
+      title: confirmationTitle,
+    })
+  );
+  return Boolean(confirmation?.confirmed);
 };
 
 export const startCollectiveRTH = () => async (dispatch, getState) => {

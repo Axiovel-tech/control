@@ -25,6 +25,9 @@ const MessageField = React.forwardRef(
       (event) => {
         switch (event.key) {
           case 'Enter': {
+            // Without this the same key press goes on to click the focused
+            // button of the confirmation dialog that the command opens.
+            event.preventDefault();
             if (message.length > 0) {
               onSubmit(message);
               setMessage('');

@@ -23,6 +23,7 @@ const initialState: PromptSliceState = {
   initialValues: {},
   schema: {},
 
+  autoFocusButton: undefined,
   cancelButtonLabel: undefined,
   message: undefined,
   submitButtonLabel: undefined,

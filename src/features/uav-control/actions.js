@@ -7,7 +7,7 @@ import {
 } from '~/features/uavs/selectors';
 import { getPreferredCoordinateFormatter } from '~/selectors/formatting';
 import { parseCoordinate } from '~/utils/geography';
-import { moveUAVs } from '~/utils/messaging';
+import { moveUAVs, moveUAVsToOwnTargets } from '~/utils/messaging';
 
 import { closeFlyToTargetDialog, openFlyToTargetDialog } from './slice';
 
@@ -116,12 +116,15 @@ export const submitFlyToTargetDialog = (fields) => (dispatch, getState) => {
 
     if (typeof target === 'function') {
       // Messages should be sent individually
+      const targets = [];
       for (const uavId of selectedUAVIds) {
         const effectiveTarget = target(uavId);
         if (effectiveTarget) {
-          moveUAVs([uavId], { target: effectiveTarget });
+          targets.push([uavId, effectiveTarget]);
         }
       }
+
+      moveUAVsToOwnTargets(targets);
     } else {
       // One message for all UAVs
       moveUAVs(selectedUAVIds, { target });
