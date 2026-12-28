@@ -22,11 +22,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { BackgroundHint, StatusPill, Tooltip } from '@skybrush/mui-components';
 
-import {
-  getAnchorSlot,
-  getInitiatorMacs,
-  isAnchorSwitching,
-} from '~/features/rtls/anchor-utils';
+import { getAnchorSlot, isAnchorSwitching } from '~/features/rtls/anchor-utils';
 import { forgetRtlsDevices } from '~/features/rtls/forget-actions';
 import AnchorLockControl from '~/features/rtls/AnchorLockControl';
 import CellSettingsControl from '~/features/rtls/CellSettingsControl';
@@ -108,14 +104,10 @@ const RtlsRolePanel = ({ variant }: RtlsRolePanelProps) => {
         : describeCellSurveyPill(cellSurvey),
     [cellSurvey, devices, statsById, tagCell, tags]
   );
-  // names the anchors of a tag's own table; stable, so the memoized rows
+  // names anchors: a tag's table rows, an anchor's initiators; stable, so the memoized rows
   // keep their prop
   const nameTableAnchor = useMemo(
     () => tableAnchorNamer(siteAnchors),
-    [siteAnchors]
-  );
-  const initiatorMacs = useMemo(
-    () => getInitiatorMacs(siteAnchors),
     [siteAnchors]
   );
   const initiatorEvidence = useSelector(getRtlsInitiatorEvidence);
@@ -301,12 +293,11 @@ const RtlsRolePanel = ({ variant }: RtlsRolePanelProps) => {
               >
                 {index > 0 && <Divider />}
                 <DeviceStatsRow
-                  nameTableAnchor={tags ? nameTableAnchor : undefined}
+                  nameTableAnchor={nameTableAnchor}
                   tagCell={tagCell}
                   anchorSlot={
                     tags ? undefined : getAnchorSlot(device, siteAnchors)
                   }
-                  initiatorMacs={tags ? undefined : initiatorMacs}
                   initiatorEvidence={initiatorEvidence[device.id]}
                   busy={
                     tags

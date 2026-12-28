@@ -47,21 +47,21 @@ describe('mission defaults', () => {
   });
 });
 
-describe('store migration to version 8', () => {
+describe('store migration to version 10', () => {
   const stored = (geofenceAction: string) => ({
-    _persist: { version: 7, rehydrated: false },
+    _persist: { version: 9, rehydrated: false },
     mission: { geofenceAction },
   });
 
   test('a stored Return geofence action becomes Land', async () => {
-    const state = await migrate(stored(GeofenceAction.RETURN), 8);
+    const state = await migrate(stored(GeofenceAction.RETURN), 10);
     expect(state).toMatchObject({
       mission: { geofenceAction: GeofenceAction.LAND },
     });
   });
 
   test('any other stored geofence action is kept', async () => {
-    const state = await migrate(stored(GeofenceAction.REPORT), 8);
+    const state = await migrate(stored(GeofenceAction.REPORT), 10);
     expect(state).toMatchObject({
       mission: { geofenceAction: GeofenceAction.REPORT },
     });

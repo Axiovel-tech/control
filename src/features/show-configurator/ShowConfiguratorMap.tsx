@@ -13,13 +13,11 @@ import type React from 'react';
 import { useCallback, useMemo } from 'react';
 import { connect } from 'react-redux';
 
-import ToolbarDivider from '~/components/ToolbarDivider';
 import UndoRedoButtons from '~/components/UndoRedoButtons';
 import Colors from '~/components/colors';
 import { Map, MapToolbars } from '~/components/map';
 import { type ViewProperties } from '~/components/map/Map';
 import type { MapControlDisplaySettings } from '~/components/map/MapControls';
-import MapRotationTextBox from '~/components/map/MapRotationTextBox';
 import MapInteractions from '~/components/map/interactions/MapInteractions';
 import type {
   BoxDragMode,
@@ -343,19 +341,15 @@ const ShowConfiguratorMap = (props: MapProps): React.JSX.Element => {
     >
       <MapToolbars
         top={
-          <>
-            <MapRotationTextBox resetDuration={500} fieldWidth='75px' />
-            <ToolbarDivider orientation='vertical' />
-            <UndoRedoButtons
-              canDiscard={pastHistoryLength > 0}
-              canUndo={pastHistoryLength > 0}
-              canRedo={futureHistoryLength > 0}
-              tooltipPlacement='bottom'
-              undo={() => historyUndo()}
-              redo={() => historyRedo()}
-              discard={() => historyJump(-pastHistoryLength)}
-            />
-          </>
+          <UndoRedoButtons
+            canDiscard={pastHistoryLength > 0}
+            canUndo={pastHistoryLength > 0}
+            canRedo={futureHistoryLength > 0}
+            tooltipPlacement='bottom'
+            undo={() => historyUndo()}
+            redo={() => historyRedo()}
+            discard={() => historyJump(-pastHistoryLength)}
+          />
         }
       />
       <MapInteractions

@@ -28,6 +28,7 @@ import { chooseUniqueId } from '~/utils/naming';
 import { createAsyncAction } from '~/utils/redux';
 import workers from '~/workers';
 
+import { MAX_DISTANCE_FROM_TAKEOFF_POSITION } from '../constants';
 import {
   getEmptyMappingSlotIndices,
   getGPSBasedHomePositionsInMission,
@@ -109,7 +110,7 @@ export const augmentMappingAutomaticallyFromSpareDrones =
       ? (item) => [item.position[0], item.position[1]]
       : (item) => [item.position.lon, item.position.lat];
     const distanceMetric = isIndoor ? 'euclidean' : 'geodetic';
-    const threshold = isIndoor ? 1 : 3; /* meters */
+    const threshold = isIndoor ? 1 : MAX_DISTANCE_FROM_TAKEOFF_POSITION;
 
     // Sources are the drones; targets are the takeoff positions.
     //

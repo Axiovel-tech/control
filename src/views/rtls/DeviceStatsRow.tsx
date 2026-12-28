@@ -32,7 +32,10 @@ import {
   type RtlsRole,
   type RtlsTagCell,
 } from '~/features/rtls/stats-utils';
-import { type TableAnchorNamer } from '~/features/rtls/survey-health';
+import {
+  tableAnchorNamer,
+  type TableAnchorNamer,
+} from '~/features/rtls/survey-health';
 import { type RtlsDevice, type RtlsDeviceStats } from '~/features/rtls/types';
 import {
   getRtlsDeviceListStatus,
@@ -228,7 +231,7 @@ const RowActions = ({
 };
 
 export type DeviceStatsRowProps = {
-  /** Names the anchors of a tag's own table (tag rows only). */
+  /** Names anchors: the rows of a tag's table, an anchor's initiators. */
   nameTableAnchor?: TableAnchorNamer;
   /** What a tag's position is judged by (tag rows only). */
   tagCell?: RtlsTagCell;
@@ -255,8 +258,6 @@ export type DeviceStatsRowProps = {
   handlers?: DeviceRowHandlers;
   /** Whether the device's firmware lock is on: its changing actions are disabled. */
   locked?: boolean;
-  /** UWB MACs of the cell initiators, to find a responder's A0 distance. */
-  initiatorMacs?: ReadonlySet<number>;
   /**
    * Whether the responders hear the initiator (initiator rows only): its
    * chip reads "Ranging", and its light stays green, only while one does.
@@ -271,12 +272,11 @@ export type DeviceStatsRowProps = {
   uavStatus?: Status;
 };
 
-const NO_MACS: ReadonlySet<number> = new Set();
+const NAME_WITHOUT_SITE = tableAnchorNamer([]);
 
 /** The header line's role-specific figures, middle and right. */
 const RoleContent = ({
   device,
-  initiatorMacs,
   locked = false,
   nameTableAnchor,
   role,
@@ -285,9 +285,8 @@ const RoleContent = ({
   where,
 }: {
   device: RtlsDevice;
-  initiatorMacs: ReadonlySet<number>;
   locked?: boolean;
-  nameTableAnchor?: TableAnchorNamer;
+  nameTableAnchor: TableAnchorNamer;
   role: RtlsRole;
   solveRateTargetHz?: number;
   stats: RtlsDeviceStats | undefined;
@@ -298,7 +297,11 @@ const RoleContent = ({
       <>
         <CellSettingsIcon device={device} />
         {isAnchorRole(role) ? (
-          <AnchorStatusCluster locked={locked} stats={stats} />
+          <AnchorStatusCluster
+            locked={locked}
+            nameAnchor={nameTableAnchor}
+            stats={stats}
+          />
         ) : (
           <TagStatusCluster nameTableAnchor={nameTableAnchor} stats={stats} />
         )}
@@ -308,7 +311,7 @@ const RoleContent = ({
   return isAnchorRole(role) ? (
     <AnchorRangingFigures
       device={device}
-      initiatorMacs={initiatorMacs}
+      nameAnchor={nameTableAnchor}
       role={role}
       stats={stats}
     />
@@ -325,7 +328,7 @@ const RoleContent = ({
  * it was last heard.
  */
 const DeviceStatsRow = ({
-  nameTableAnchor,
+  nameTableAnchor = NAME_WITHOUT_SITE,
   tagCell,
   anchorSlot,
   busy = false,
@@ -336,7 +339,6 @@ const DeviceStatsRow = ({
   surveyTooltip,
   handlers,
   initiatorEvidence,
-  initiatorMacs = NO_MACS,
   locked = false,
   onToggleExpanded,
   solveRateTargetHz,
@@ -397,7 +399,7 @@ const DeviceStatsRow = ({
         </Box>
         <RoleContent
           device={device}
-          initiatorMacs={initiatorMacs}
+          nameTableAnchor={nameTableAnchor}
           role={role}
           solveRateTargetHz={solveRateTargetHz}
           stats={stats}
@@ -428,7 +430,6 @@ const DeviceStatsRow = ({
           )}
           <RoleContent
             device={device}
-            initiatorMacs={initiatorMacs}
             locked={locked}
             nameTableAnchor={nameTableAnchor}
             role={role}
@@ -456,7 +457,7 @@ const DeviceStatsRow = ({
           leadWidth={leadWidth}
           lines={
             anchor
-              ? describeAnchorDetailLines(t, stats, device.twr)
+              ? describeAnchorDetailLines(t, stats, device.twr, nameTableAnchor)
               : describeTagDetailLines(t, stats, nameTableAnchor, tagCell)
           }
         />

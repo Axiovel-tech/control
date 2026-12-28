@@ -16,14 +16,12 @@ import { FormHeader as Header, ThemeSelector } from '@skybrush/mui-components';
 
 import CoordinateSystemFields from '~/components/CoordinateSystemFields';
 import {
-  setFlatEarthCoordinateSystemOrientation,
   setFlatEarthCoordinateSystemOrigin,
   setFlatEarthCoordinateSystemType,
 } from '~/features/map/origin';
 import { updateAppSettings } from '~/features/settings/slice';
 import { enabledLanguages } from '~/i18n';
 import { CoordinateFormat, describeCoordinateFormat } from '~/model/settings';
-import { getMapOriginRotationAngle } from '~/selectors/map';
 
 const coordinateFormatOrder = [
   CoordinateFormat.DEGREES,
@@ -114,10 +112,7 @@ const DisplayTabPresentation = ({ language = 'en', ...props }) => {
           <CoordinateSystemFields
             origin={props.origin}
             originLabel={t('settings.display.mapOrigin')}
-            orientation={props.orientation}
-            orientationLabel={t('settings.display.orientationXAxis')}
             type={props.coordinateSystemType}
-            onOrientationChanged={props.onOrientationChanged}
             onOriginChanged={props.onOriginChanged}
             onTypeChanged={props.onCoordinateSystemTypeChanged}
           />
@@ -176,10 +171,8 @@ DisplayTabPresentation.propTypes = {
   onCoordinateSystemTypeChanged: PropTypes.func,
   onFieldChanged: PropTypes.func,
   onOriginChanged: PropTypes.func,
-  onOrientationChanged: PropTypes.func,
   optimizeForSingleUAV: PropTypes.bool,
   optimizeUIForTouch: PropTypes.bool,
-  orientation: PropTypes.number,
   hideInactiveSegmentsOnDarkLCD: PropTypes.bool,
   showMouseCoordinates: PropTypes.bool,
   showScaleLine: PropTypes.bool,
@@ -191,7 +184,6 @@ export default connect(
   (state) => ({
     coordinateSystemType: state.map.origin.type,
     origin: state.map.origin.position,
-    orientation: getMapOriginRotationAngle(state),
     ...state.settings.display,
   }),
   // mapDispatchToProps
@@ -218,10 +210,6 @@ export default connect(
 
     onOriginChanged(value) {
       dispatch(setFlatEarthCoordinateSystemOrigin(value));
-    },
-
-    onOrientationChanged(value) {
-      dispatch(setFlatEarthCoordinateSystemOrientation(value || 0));
     },
   })
 )(DisplayTabPresentation);

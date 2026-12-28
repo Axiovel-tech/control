@@ -202,9 +202,6 @@
     "allOff": "全部关闭",
     "allOn": "全部开启"
   },
-  "map": {
-    "resetRotation": "重置旋转"
-  },
   "mapCachingDialog": {
     "offlineMaps": "离线地图"
   },
@@ -250,22 +247,6 @@
   "mappingToggleButton": {
     "sortByMissionID": "按任务IDs排序"
   },
-  "navigationButtonGroup": {
-    "fly": "飞行",
-    "resetZoom": "重置缩放",
-    "rotateCamera": "旋转相机朝向无人机",
-    "walk": "步行"
-  },
-  "navigationInstructions": {
-    "altitude": "高度",
-    "arrows": "箭头",
-    "flyForwardBackward": "向前/向后飞行",
-    "lookAround": "环顾四周",
-    "moveSideways": "横向移动",
-    "noInstruction": "此导航模式没有指令",
-    "run": "运行",
-    "walkAround": "四处走动"
-  },
   "notifications": {
     "connectedToServer": "已连接到Axio服务器"
   },
@@ -279,15 +260,14 @@
     "copyShowOriginToMap": "将展示原点复制到地图原点",
     "fileToShow": "文件➜显示",
     "fileToShowTooltip": "需要显示嵌入位置数据的文件",
-    "fitCoordinateSysToCurrentDrone": "将坐标系统调整到当前无人机的位置",
     "mapToShow": "地图 ➜ 显示",
     "setToAverageAMSL": "设置为活跃无人机的平均海拔高度",
-    "showCoordinateSystemAppliedToMap": "显示应用于地图的坐标系统。",
     "showCoordinateSystemUpdatedFromFile": "显示从文件更新的坐标系。",
-    "showCoordinateSystemUpdatedFromMap": "显示从地图更新的坐标系统。",
     "showIsControlledBasedOn": "表演的控制基于…",
     "showOrientation": "表演方向",
     "showOrigin": "表演原点",
+    "showOriginAppliedToMap": "展示原点已应用到地图。",
+    "showOriginUpdatedFromMap": "展示原点已从地图更新。",
     "showToMap": "显示 ➜ 地图",
     "warningText": "自动展示原点和方向计算假设所有无人机都指向展示的 X 轴 <underline>或者</underline> 你已经通过上述设置指定了它们相对于 X 轴的偏移。绝对起飞航向不受支持。"
   },
@@ -418,24 +398,11 @@
       "uavs": "无人机"
     },
     "threeDView": {
-      "1x1": "10x10 米",
-      "2x2": "20x20 米",
-      "auto": "自动",
-      "dark": "灰暗",
       "environment": "环境",
       "grid": "网格",
-      "indoor": "室内",
-      "light": "明亮",
-      "lighting": "光照",
       "none": "无网格",
-      "outdoor": "室外",
       "rendering": "渲染",
-      "scenery": "场景",
-      "showAxes": "显示坐标轴",
-      "showHomePositions": "显示初始位置",
-      "showLandingPositions": "显示降落位置",
-      "showStatistics": "显示渲染统计信息（高级）",
-      "showTrajectoriesOfSelection": "显示选定无人机的轨迹"
+      "showStatistics": "显示渲染统计信息（高级）"
     },
     "uavs": {
       "batteryDisplayStyle": "电池显示样式",
@@ -497,7 +464,6 @@
           "boxUnselect": "取消选择框",
           "moveSelection": "移动选择",
           "pan": "锅",
-          "rotate": "旋转",
           "rotateSelection": "旋转选择",
           "select": "选择",
           "toggleSelect": "切换选择",
@@ -671,6 +637,14 @@
     "specifiedByAbsoluteCompassDirection": "由绝对指南针方向指定",
     "specifiedRelativeToShowOrientation": "相对于展示方向指定",
     "unspecified": "未指定"
+  },
+  "threeDView": {
+    "layers": {
+      "showAxes": "显示坐标轴",
+      "showHomePositions": "显示初始位置",
+      "showLandingPositions": "显示降落位置",
+      "showTrajectoriesOfSelection": "显示选定无人机的轨迹"
+    }
   },
   "toolbox": {
     "paramUpload": "参数上传",

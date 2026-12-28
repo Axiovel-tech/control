@@ -203,19 +203,18 @@ const NAME_WITHOUT_SITE = tableAnchorNamer([]);
 
 /**
  * The "Survey" line of a tag: the survey it follows and the anchors it
- * uses, the anchors it leaves out by name with why, and the drift.
+ * uses, and the anchors it leaves out by name with why.
  */
 const describeSurveyLine = (
   t: T,
   stats: RtlsDeviceStats | undefined,
-  nameOf: TableAnchorNamer,
-  cell: RtlsTagCell
+  nameOf: TableAnchorNamer
 ): DetailLine[] => {
-  const survey = describeTagSurvey(stats, nameOf, cell);
+  const survey = describeTagSurvey(stats, nameOf);
   if (survey === undefined) {
     return [];
   }
-  const { drift, excluded, following, unnamed } = survey;
+  const { excluded, following, unnamed } = survey;
   const parts = [
     t(following.key, following.values),
     ...(excluded.length > 0
@@ -233,7 +232,6 @@ const describeSurveyLine = (
         ]
       : []),
     ...(unnamed ? [t(unnamed.key, unnamed.values)] : []),
-    ...(drift ? [t(drift.key, drift.values)] : []),
   ];
   return [
     {
@@ -269,7 +267,7 @@ export const describeTagDetailLines = (
       name: 'Anchors seen',
       value: String(anchorsSeen),
     },
-    ...describeSurveyLine(t, stats, nameTableAnchor, cell),
+    ...describeSurveyLine(t, stats, nameTableAnchor),
     ...describeFleetHealth(stats, rowNames, cell).map(
       ({ id, status, text }) => ({
         key: id,

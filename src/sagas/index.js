@@ -12,7 +12,6 @@ import rtlsSaga from '~/features/rtls/saga';
 import rtlsSolveRateTargetSaga from '~/features/rtls/solve-rate-saga';
 import showAudioSaga from '~/features/show-audio/saga';
 import showSaga from '~/features/show/saga';
-import threeDViewSaga from '~/features/three-d/saga';
 import uavManagementSaga from '~/features/uavs/saga';
 import uploadSaga from '~/features/upload/saga';
 import flock from '~/flock';
@@ -32,7 +31,6 @@ export default function* rootSaga() {
     rtlsSolveRateTargetSaga(),
     showSaga(),
     showAudioSaga(),
-    threeDViewSaga(),
     uavManagementSaga(flock),
     uploadSaga(),
     venueSaga(),

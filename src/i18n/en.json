@@ -49,6 +49,37 @@
   "UAVStatus": {
     "noConnected": "There are no connected UAVs at the moment"
   },
+  "adaptToVenueDialog": {
+    "invalidAngle": "Enter the rotation in degrees",
+    "noDrones": "No drone with a known position to put the show on",
+    "preview": {
+      "after": "After",
+      "grid": "Grid {{step}} m",
+      "hint": "Click a drone to leave it out",
+      "label": "The show and the drones from above",
+      "leaveOutDrone": "Leave out {{uavId}}",
+      "north": "↑ North",
+      "now": "Now",
+      "takeoffArea": "Take-off area",
+      "useDrone": "Use {{uavId}} again",
+      "wholeShow": "Whole show"
+    },
+    "rotation": {
+      "best": "Best fit: {{angle}}°",
+      "bestUnknown": "Best fit",
+      "custom": "Other",
+      "farthest": "Farthest drone",
+      "none": "None (0°)",
+      "title": "Rotation"
+    },
+    "summary": {
+      "heightZero": "Show height zero",
+      "moves": "Show moves by",
+      "pads": "Take-off positions",
+      "padsWithDrone": "{{filled}} of {{total}} with a drone",
+      "title": "Result"
+    }
+  },
   "alerts": {
     "acknowledgeAlerts": "Click to acknowledge alerts",
     "clickToMute": "Click to mute audible alerts.",
@@ -304,6 +335,7 @@
       "rotation": "Rotation",
       "zoom": "Zoom"
     },
+    "insecureAddress": "This address is not secure, so the browser blocks functions that Control needs. Loading .gdm shows, show music and firmware files and downloading flight logs will fail. Open Control over HTTPS, or as localhost on the computer that serves it.",
     "status": {
       "failed": "failed",
       "inProgress": "in progress",
@@ -391,9 +423,6 @@
     "allOff": "All off",
     "allOn": "All on"
   },
-  "map": {
-    "resetRotation": "Reset rotation"
-  },
   "mapCachingDialog": {
     "offlineMaps": "Offline maps"
   },
@@ -440,22 +469,6 @@
   "mappingToggleButton": {
     "sortByMissionID": "Sort by mission IDs"
   },
-  "navigationButtonGroup": {
-    "fly": "Fly",
-    "resetZoom": "Reset zoom",
-    "rotateCamera": "Rotate camera towards drones",
-    "walk": "Walk"
-  },
-  "navigationInstructions": {
-    "altitude": "Altitude",
-    "arrows": "Arrows",
-    "flyForwardBackward": "Fly forward / backward",
-    "lookAround": "Look around",
-    "moveSideways": "Move sideways",
-    "noInstruction": "No instructions for this navigation mode",
-    "run": "Run",
-    "walkAround": "Walk around"
-  },
   "notifications": {
     "connectedToServer": "Connected to Axio Server"
   },
@@ -469,17 +482,16 @@
     "copyShowOriginToMap": "Copy show origin to map origin",
     "fileToShow": "File ➜ Show",
     "fileToShowTooltip": "Requires show file with embedded location data",
-    "fitCoordinateSysToCurrentDrone": "Fit coordinate system to current drone positions",
     "mapToShow": "Map ➜ Show",
     "setToAverageAMSL": "Set to average AMSL of active drones",
-    "showCoordinateSystemAppliedToMap": "Show coordinate system applied to map.",
     "showCoordinateSystemUpdatedFromFile": "Show coordinate system updated from file.",
-    "showCoordinateSystemUpdatedFromMap": "Show coordinate system updated from map.",
     "showIsControlledBasedOn": "Show is controlled based on…",
     "showOrientation": "Show orientation",
     "showOrigin": "Show origin",
+    "showOriginAppliedToMap": "Show origin applied to map.",
+    "showOriginUpdatedFromMap": "Show origin updated from map.",
     "showToMap": "Show ➜ Map",
-    "warningText": "Automatic show origin and orientation calculation assumes that all drones point towards the X axis of the show <underline>or</underline> that you specified their offset relative the X axis with the setting above. Absolute takeoff headings are not supported."
+    "warningText": "Adapting the show with rotation assumes that all drones point towards the X axis of the show <underline>or</underline> that you specified their offset relative the X axis with the setting above. Absolute takeoff headings are not supported."
   },
   "parameterListSidebar": {
     "import": "Import…",
@@ -541,13 +553,15 @@
       "radioRestarts_one": "{{count}} radio restart",
       "radioRestarts_other": "{{count}} radio restarts",
       "rangeCloser": "{{cm}} cm closer",
+      "rangeCloserTo": "{{cm}} cm closer to {{anchor}}",
       "rangeFarther": "{{cm}} cm farther",
+      "rangeFartherTo": "{{cm}} cm farther from {{anchor}}",
       "uwbHardware": "UWB hardware failure",
       "uwbRefused": "UWB start refused"
     },
     "badgeTooltip": {
       "radioRestarts": "Since boot, after a fault or silence",
-      "rangeDeviation": "The range to an initiator differs from the surveyed distance. The badge shows the largest difference. Survey the cell again."
+      "rangeDeviation": "The range to an initiator differs from the surveyed distance. The badge shows the largest difference over all initiators. Survey the cell again."
     },
     "chargeBlock": {
       "charger": "charger not ready",
@@ -577,13 +591,13 @@
       "charging": "Charging",
       "ethernet": "Ethernet",
       "input": "Power input",
-      "peer": "TWR peer {{mac}}",
+      "link": "Range to {{anchor}}",
       "survey": "Survey",
       "uwb": "UWB",
       "wifi": "Wi-Fi"
     },
     "header": {
-      "initiator": "A0",
+      "initiators": "Initiators",
       "rate": "Ranging"
     },
     "input": {
@@ -645,8 +659,9 @@
       "boots": "{{boots}} · reset cause: {{- cause}}",
       "ethernetDown": "link down · {{drops}} drops",
       "ethernetUp": "link up · {{drops}} drops",
+      "linkDeviation": "{{cm}} cm from surveyed",
       "rangeDeviation": "range {{cm}} cm from surveyed",
-      "rangeDeviation2": "range to B {{cm}} cm from surveyed",
+      "rangeDeviationTo": "range to {{anchor}} {{cm}} cm from surveyed",
       "restarts": "{{- status}} · {{restarts}} radio restarts",
       "samples_one": "{{count}} sample",
       "samples_other": "{{count}} samples",
@@ -737,7 +752,6 @@
       "nlosAnchors": "NLOS anchors",
       "outvotedAnchors": "Outvoted anchors",
       "residual": "Fit residual",
-      "surveyDrift": "Survey drift",
       "uwbRssi": "UWB signal",
       "wifi": "WiFi"
     },
@@ -752,7 +766,7 @@
       "none": "health: no data"
     },
     "tooltip": {
-      "summary": "Pre-show health of the drones: IMU temperature, UWB signal, the anchors each tag positions on and its drift from their survey, NLOS and outvoted anchors, fit residual and WiFi. Informative only; nothing is blocked. Click to see each drone."
+      "summary": "Pre-show health of the drones: IMU temperature, UWB signal, the anchors each tag positions on, NLOS and outvoted anchors, fit residual and WiFi. Informative only; nothing is blocked. Click to see each drone."
     },
     "value": {
       "anchors": "{{anchors}}",
@@ -763,7 +777,6 @@
       "noSurvey": "no survey in use",
       "otherSurvey": "survey {{id}}, not the cell's",
       "residual": "{{residual}} cm",
-      "surveyDrift": "{{drift}} cm",
       "tooFewAnchors_one": "{{count}} anchor used, too few",
       "tooFewAnchors_other": "{{count}} anchors used, too few",
       "unknown": "—",
@@ -847,19 +860,19 @@
     },
     "elevation": {
       "caption": "Looking from the bottom edge of the map. Heights are relative to the origin group.",
-      "title": "Side view · anchor heights",
       "group": "{{group}} {{height}} m",
-      "height": "{{height}} m"
+      "height": "{{height}} m",
+      "title": "Side view · anchor heights"
     },
     "gate": {
       "acknowledge": "I reviewed the warnings",
-      "lowShare": "{{receiver}} got {{percent}}% valid ranges from {{source}}",
-      "warnings_one": "{{count}} survey warning",
-      "warnings_other": "{{count}} survey warnings",
       "blocked": "Survey again or fix the sketch:",
       "clear": "No blocks, no warnings: the fit can be committed.",
       "entry": "{{anchor}}: {{- detail}}",
-      "pairEntry": "{{a}} – {{b}}: {{- detail}}"
+      "lowShare": "{{receiver}} got {{percent}}% valid ranges from {{source}}",
+      "pairEntry": "{{a}} – {{b}}: {{- detail}}",
+      "warnings_one": "{{count}} survey warning",
+      "warnings_other": "{{count}} survey warnings"
     },
     "group": {
       "add": "Add group",
@@ -882,10 +895,10 @@
       "groupFixed": "The boxes show the anchors that were measured: a refit and a commit are of those. A new survey takes the anchors that are operating then.",
       "groupMeans": "about the same height",
       "include": "Survey this anchor",
-      "title": "Anchor setup",
       "leftOut": "Operating: include it, or put it to sleep",
       "origin": "Origin",
       "originMeans": "the point (0, 0), height 0",
+      "title": "Anchor setup",
       "xAxis": "+x (y = 0)",
       "xAxisMeans": "direction of the X axis"
     },
@@ -908,20 +921,20 @@
     "pair": "{{a}} – {{b}}",
     "plan": {
       "caption": "Drag the sketch markers. Dots mark the lowest group and rings mark higher groups.",
-      "overlay": "Overlay",
-      "measured": "Measured",
-      "planned": "Planned",
       "map": "Top view in metres",
-      "overlayHint": "Drag circles to edit the sketch. Diamonds show measured positions.",
+      "measured": "Measured",
       "measuredHint": "Measured positions in metres. Filled diamonds are low and outlines are higher.",
-      "plannedHint": "Planned positions in metres. Dots are low and rings are higher.",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out",
-      "reset": "Fit all anchors",
       "moved": "{{anchor}} moved {{cm}} cm",
       "origin": "(0, 0)",
+      "overlay": "Overlay",
+      "overlayHint": "Drag circles to edit the sketch. Diamonds show measured positions.",
+      "planned": "Planned",
+      "plannedHint": "Planned positions in metres. Dots are low and rings are higher.",
+      "reset": "Fit all anchors",
       "x": "x",
-      "y": "y"
+      "y": "y",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
     },
     "problem": {
       "drawApart": "Draw the origin and the +x anchor apart",
@@ -934,7 +947,11 @@
       "tooMany": "A survey takes at most eight anchors"
     },
     "profile": {
+      "aligned": "These distances compare the shapes after rotation and translation. Check the dimensions and anchor IDs against the loaded plan.",
       "clear": "Clear geometry",
+      "deviations_one": "Plan mismatch · {{count}} anchor · {{anchor}} off by {{worst}}",
+      "deviations_other": "Plan mismatch · {{count}} anchors · Largest gap {{worst}} at {{anchor}}",
+      "frameOffsets": "The table uses the survey origin and axes. Arrows point from planned to measured positions.",
       "height": "Δ height (m)",
       "horizontal": "Δ horizontal (m)",
       "initiators": "Planned initiators · {{anchors}}",
@@ -958,21 +975,17 @@
         "yPositive": "{{anchor}} is not on the +y side of the frame: is the plan mirrored?"
       },
       "load": "Load geometry",
-      "aligned": "These distances compare the shapes after rotation and translation. Check the dimensions and anchor IDs against the loaded plan.",
-      "deviations_one": "Plan mismatch · {{count}} anchor · {{anchor}} off by {{worst}}",
-      "deviations_other": "Plan mismatch · {{count}} anchors · Largest gap {{worst}} at {{anchor}}",
-      "frameOffsets": "The table uses the survey origin and axes. Arrows point from planned to measured positions.",
       "misplaced": "{{anchor}} · {{distance}} after alignment",
       "missing_one": "{{anchors}} not online",
       "missing_other": "{{anchors}} not online",
       "offsetsUnknown": "The measured frame uses an anchor outside this geometry. Only the shape is compared.",
       "prefill": "Replaces the survey sketch only. No settings are sent to devices.",
       "recent": "Recent",
-      "stackMeasured": "Measured pairs · {{pairs}}",
-      "stackPlanned": "Planned pairs · {{pairs}}",
-      "stackPair": "{{low}} + {{high}}",
       "shape": "Shape error after alignment · RMS {{rms}} · Worst {{worst}} ({{anchor}})",
       "skipped": "skipped",
+      "stackMeasured": "Measured pairs · {{pairs}}",
+      "stackPair": "{{low}} + {{high}}",
+      "stackPlanned": "Planned pairs · {{pairs}}",
       "summary": "{{count}} anchors · Origin {{origin}} · +X {{axis}}",
       "swapped": "{{a}} and {{b}} look swapped",
       "swappedRow": "swapped",
@@ -1050,7 +1063,6 @@
       "out_other": "Survey {{id}} · {{count}} anchors · {{out}} out"
     },
     "line": {
-      "drift": "drift {{drift}} cm",
       "excluded": "leaves out {{- anchors}}",
       "excludedAnchor": "{{anchor}} ({{why}})",
       "following_one": "survey {{id}} · {{count}} anchor used",
@@ -1199,7 +1211,6 @@
       "operationModes": "Operation modes",
       "optimizeForSingleUAV": "Optimize the interface for single UAV operation",
       "optimizeUIForTouch": "Optimize the interface for touchscreen devices",
-      "orientationXAxis": "Orientation (X+ axis)",
       "showMouseCoordinates": "Show mouse coordinates",
       "showScaleLine": "Show scale line"
     },
@@ -1211,24 +1222,21 @@
       "uavs": "UAVs"
     },
     "threeDView": {
-      "1x1": "10x10 meters",
-      "2x2": "20x20 meters",
-      "auto": "Automatic",
-      "dark": "Dark",
+      "1m": "1 m",
+      "5m": "5 m",
+      "dark": "Show night",
+      "detail": "Detail",
+      "detailAuto": "Automatic",
+      "detailHigh": "High",
+      "detailLow": "Low",
+      "detailMedium": "Medium",
       "environment": "Environment",
-      "grid": "Grid",
-      "indoor": "Indoor",
-      "light": "Light",
-      "lighting": "Lighting",
+      "grid": "Grid (halls without a 3D model)",
+      "light": "Lit",
+      "lighting": "Hall",
       "none": "No grid",
-      "outdoor": "Outdoor",
       "rendering": "Rendering",
-      "scenery": "Scenery",
-      "showAxes": "Show coordinate system axes",
-      "showHomePositions": "Show home positions",
-      "showLandingPositions": "Show landing positions",
-      "showStatistics": "Show rendering statistics (advanced)",
-      "showTrajectoriesOfSelection": "Show trajectories of selected UAVs"
+      "showStatistics": "Show rendering statistics (advanced)"
     },
     "uavs": {
       "batteryDisplayStyle": "Battery display style",
@@ -1253,13 +1261,13 @@
   "show": {
     "adaptToVenue": {
       "button": "Adapt to venue",
-      "description": "Fit show origin and orientation to the current drone positions",
-      "inProgress": "Fitting coordinate system to drone positions…",
+      "description": "Move the show onto the drones",
       "prerequisites": {
         "drones": "At least one drone with a known position must be active",
         "loaded": "A show file must be loaded",
         "outdoor": "The show must use an outdoor (georeferenced) environment"
-      }
+      },
+      "rotated": "Show rotated {{angle}}°"
     },
     "authorizationReq": "Authorization required before takeoff",
     "authorizeTheStart": "Authorize start of show",
@@ -1359,7 +1367,6 @@
           "boxUnselect": "Box unselect",
           "moveSelection": "Move selection",
           "pan": "Pan",
-          "rotate": "Rotate",
           "rotateSelection": "Rotate selection",
           "select": "Select",
           "toggleSelect": "Toggle select",
@@ -1588,6 +1595,50 @@
     "specifiedRelativeToShowOrientation": "Specified relative to show orientation",
     "unspecified": "Unspecified"
   },
+  "threeDView": {
+    "anchorOffline": "{{name}} · offline",
+    "anchorsUsed_one": "{{count}} anchor",
+    "anchorsUsed_other": "{{count}} anchors",
+    "chooseStage": "Choose the stage of this show at the top right. Until then it stands on the first one, and flight limits are not checked.",
+    "drones": "Drones",
+    "dronesHidden": "Preview of the show. The real drones are hidden.",
+    "fit": "Fit view",
+    "hallFailed": "The 3D hall could not be loaded. Import the venue again in the venue setup.",
+    "layers": {
+      "showAnchors": "Anchors",
+      "showAxes": "Axes",
+      "showHomePositions": "Take-off positions",
+      "showLandingPositions": "Landing positions",
+      "showLimits": "Flight limits",
+      "showNames": "Names of all drones",
+      "showTrajectoriesOfSelection": "Paths of the selected drones",
+      "title": "What to show"
+    },
+    "limitsUnchecked": "Choose a stage at the top right. Until then drones are not checked against flight limits.",
+    "mute": "Mute the music",
+    "noPlace": "Drones appear here once the anchors are surveyed or the map has an origin.",
+    "notAligned": "Drones appear here once the venue is aligned with the anchors.",
+    "old": "position {{age}} s old",
+    "pause": "Pause",
+    "placedByShow": "Drones are drawn relative to the show. Align the venue with the anchors to see where they really are.",
+    "play": "Play",
+    "previewLocked": "No preview while the show is authorized to start or running",
+    "problem": {
+      "ceiling": "above the ceiling",
+      "keepOut": "in the keep-out {{name}}",
+      "offPlan": "{{distance}} m off plan",
+      "region": "outside the flight area",
+      "tooHigh": "too high over {{name}}",
+      "tooLow": "too low over {{name}}"
+    },
+    "settings": "3D view settings",
+    "show": "Show",
+    "showFailed": "The paths of this show could not be read, so it cannot be drawn.",
+    "showNight": "Show night",
+    "stage": "Stage",
+    "surveyChanged": "The anchors were surveyed again. Drones are drawn with the old alignment; review it in the venue setup.",
+    "time": "Show time"
+  },
   "toolbox": {
     "paramUpload": "Parameter upload",
     "tooltip": "Toolbox",
@@ -1716,27 +1767,34 @@
     "noAvailableUAVs": "There are no available UAVs to upload to."
   },
   "venuePlan": {
-    "align": "Align venue",
+    "alignAnchors": "Align with anchors",
+    "anchorGap": "A{{number}} · {{gap}} cm",
+    "anchorsFew": "Aligning with the anchors needs three surveyed spots that are not in one line.",
+    "anchorsMatched": "The anchors stand as in the venue file ({{name}}). Look whether each one stands where it does on site: the same pattern turned round fits as well.",
+    "anchorsMissing": "Not surveyed: {{anchors}}.",
+    "anchorsMoved": "{{anchors}}: {{gap}} cm from the place in the venue file ({{name}}). Moved, swapped, or the file is out of date. Align by hand.",
+    "anchorsUnclear": "The anchors do not stand as in the venue file ({{name}}), and it is not clear which were moved. Check every tripod, then align by hand.",
     "apply": "Apply alignment",
     "assume": "I confirm that up on the drawing points north on the map.",
     "cancel": "Cancel",
     "cancelCheck": "Cancel check",
-    "changed": "The survey changed while you were editing. Reopen alignment to use the current survey.",
+    "changed": "The survey changed while you were editing. Start over with the current survey.",
     "check": "Check another point",
     "checkGap": "Check {{number}} · {{gap}} cm",
     "checkHint": "Choose a separate point on both sides. This check won’t move the overlay.",
-    "checks": "Largest independent check error · {{gap}} cm",
     "clear": "Clear alignment",
+    "close": "Close",
     "degenerate": "These points do not establish a direction. Choose points farther apart.",
     "details": "X {{x}}, Y {{y}}  ↔  N {{north}}, E {{east}} m",
     "duplicate": "This point is already paired. Choose another spot.",
     "east": "East (m)",
-    "edit": "Review alignment",
-    "empty": "Choose a venue plan (.json) to see the room on the map. Load anchor geometry separately in RTLS Survey.",
+    "empty": "Import a venue package (.axvenue) with a 3D hall, or a plan alone (.json).",
     "fileError": {
+      "anchors": "The anchors of this venue file cannot be used. {{problem}}",
       "corners": "The walls need at least 3 corners.",
       "duplicatePillar": "Two pillars are called {{where}}.",
-      "format": "This is not a venue plan file.",
+      "format": "This is not a venue file.",
+      "incomplete": "The venue package is damaged. Copy or download it again.",
       "missing": "Missing or wrong value: {{where}}",
       "north": "Cell north cannot be (0, 0).",
       "notJson": "The file is not JSON.",
@@ -1744,7 +1802,7 @@
       "shape": "Unknown pillar shape: {{where}}",
       "size": "A pillar's size must be above zero: {{where}}",
       "unreadable": "The file could not be read.",
-      "version": "This venue plan file has a version this Control cannot read."
+      "version": "This venue file has a version this Control cannot read."
     },
     "first": "Pick a spot on either side. Then pick the same spot on the other side.",
     "fitView": "Fit to view",
@@ -1759,9 +1817,8 @@
     "ne": "N {{a}} · E {{b}} m",
     "noFrame": "The main map needs a surveyed anchor with a map position. You can still preview the drawing here.",
     "noMarks": "No live references available. Use the grid or enter exact coordinates.",
-    "noPlan": "Venue drawing",
     "north": "North (m)",
-    "one": "One match · Angle confirmed manually",
+    "notStored": "The 3D hall could not be stored in this browser. Free some disk space and import the venue again.",
     "overlay": "Preview overlay",
     "pan": "Drag to pan · Scroll to zoom",
     "pickMap": "Pick the same spot on the Control map.",
@@ -1772,8 +1829,8 @@
     "replace": "Replace",
     "reset": "Start over",
     "second": "Choose a second spot far from the first to set the angle.",
+    "setup": "Venue setup",
     "stale": "The survey has changed or is unavailable. The overlay is hidden until the original survey returns or you align again.",
-    "start": "Match the same spot on the drawing and the Control map. Use two points far apart to set the angle.",
     "summary": "{{count}} matches · Largest gap {{gap}} cm",
     "undo": "Undo",
     "use": "Use",
@@ -1800,7 +1857,6 @@
     "show-control": "Show control",
     "three-d-view": "3D View",
     "uav-details": "UAV details",
-    "uav-list": "UAVs",
-    "venue-plan": "Venue plan"
+    "uav-list": "UAVs"
   }
 }

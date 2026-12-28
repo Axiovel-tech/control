@@ -43,14 +43,6 @@ export const UWB_RSSI_ZONES_DBM: Zones = { yellow: -85, red: -90 };
 export const NLOS_ANCHOR_ZONES: Zones = { yellow: 1, red: 3 };
 
 /**
- * A tag's live initiator ranges against the distances between the advertised
- * positions, metres: green under 5 cm, red above 10 cm, where the server's
- * Verify rule `anchors` warns. The stat includes the survey fit's own
- * residual on each pair, so it starts above zero with nothing moved.
- */
-export const SURVEY_DRIFT_ZONES_M: Zones = { yellow: 0.05, red: 0.1 };
-
-/**
  * Anchors the solver is outvoting. The other seven absorb one wrong range; at
  * two the solver can outvote the wrong anchor.
  */
@@ -83,7 +75,6 @@ export type FleetHealthMetricId =
   | 'imuTemperature'
   | 'uwbRssi'
   | 'anchorSet'
-  | 'surveyDrift'
   | 'nlosAnchors'
   | 'outvotedAnchors'
   | 'residual'
@@ -213,29 +204,6 @@ const describeAnchorSet = (
       };
 };
 
-/** The drift of a positioning tag; red only above the bound, as the server. */
-const describeSurveyDrift = (
-  stats: RtlsDeviceStats,
-  cell: RtlsTagCell
-): Omit<FleetHealthMetric, 'id'> => {
-  const drift = stats.surveyDriftM;
-  if (drift === undefined || !isTagPositioned(stats, cell)) {
-    return UNKNOWN;
-  }
-  return {
-    status:
-      drift > SURVEY_DRIFT_ZONES_M.red
-        ? Status.ERROR
-        : drift >= SURVEY_DRIFT_ZONES_M.yellow
-          ? Status.WARNING
-          : Status.SUCCESS,
-    text: {
-      key: 'rtlsFleetHealth.value.surveyDrift',
-      values: { drift: (drift * 100).toFixed(1) },
-    },
-  };
-};
-
 const describeWifi = (
   stats: RtlsDeviceStats
 ): Omit<FleetHealthMetric, 'id'> => {
@@ -297,7 +265,6 @@ export const describeFleetHealth = (
           }),
     },
     { id: 'anchorSet', ...describeAnchorSet(stats, cell) },
-    { id: 'surveyDrift', ...describeSurveyDrift(stats, cell) },
     {
       id: 'nlosAnchors',
       ...describeAnchorMask(stats.nlosMask, NLOS_ANCHOR_ZONES, anchorNames),

@@ -17,7 +17,6 @@ import {
   isUwbStartRefused,
   RtlsRole,
   wasPoweringDown,
-  worstRangeDeviation,
 } from './stats-utils';
 import {
   type RtlsAnchor,
@@ -77,9 +76,8 @@ export function getInitiatorMacs(
 }
 
 /**
- * A responder's TWR row towards its initiator: the peer whose MAC is an
- * initiator MAC, else the only peer it hears (a responder only ranges with
- * A0).
+ * A responder's TWR row towards A0: the peer whose MAC is A0's, else the only
+ * peer it hears.
  */
 export function findInitiatorPeer(
   twr: RtlsTwrPeer[] | undefined,
@@ -94,8 +92,47 @@ export function findInitiatorPeer(
   return peer ?? (twr.length === 1 ? twr[0] : undefined);
 }
 
-/** Formats an A0 distance with its spread, e.g. `14.10 m ±2 cm`. */
-export function formatInitiatorDistance(peer: RtlsTwrPeer | undefined): string {
+/** Names an anchor by its UWB MAC: its slot (`A3`) when the site list has it. */
+export type AnchorNamer = (anchor: { mac: number }) => string;
+
+/** One link to an initiator, as the anchor's TWR summary reports it. */
+export type InitiatorLink = {
+  /** The initiator, as `AnchorNamer` names it. */
+  name: string;
+  peer: RtlsTwrPeer;
+  /** The range check's reading, on the link it is against; else absent. */
+  deviationM?: number;
+};
+
+/**
+ * The anchor's links to the initiators it answers, in slot order. Its TWR
+ * summary holds one peer per initiator it answers, so every peer is one. The
+ * range check reports its worst link only, which carries the reading.
+ */
+export function describeInitiatorLinks(
+  twr: RtlsTwrPeer[] | undefined,
+  stats: RtlsDeviceStats | undefined,
+  nameOf: AnchorNamer
+): InitiatorLink[] {
+  const against = stats?.rangeDeviationInitiatorMac;
+  return (twr ?? [])
+    .flatMap((peer) =>
+      peer.peerMac === undefined
+        ? []
+        : [
+            {
+              name: nameOf({ mac: peer.peerMac }),
+              peer,
+              deviationM:
+                peer.peerMac === against ? stats?.rangeDeviationM : undefined,
+            },
+          ]
+    )
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+
+/** Formats a TWR distance with its spread, e.g. `14.10 m ±2 cm`. */
+export function formatPeerDistance(peer: RtlsTwrPeer | undefined): string {
   if (peer?.distanceM === undefined) {
     return '—';
   }
@@ -261,9 +298,13 @@ export function showsRangingFigures(
   );
 }
 
-/** The warning badges of an anchor row, most severe first. */
+/**
+ * The warning badges of an anchor row, most severe first. The range badge
+ * names the initiator of its link through `nameOf`.
+ */
 export function describeAnchorBadges(
-  stats: RtlsDeviceStats | undefined
+  stats: RtlsDeviceStats | undefined,
+  nameOf: AnchorNamer
 ): AnchorBadge[] {
   if (!stats) {
     return [];
@@ -298,17 +339,27 @@ export function describeAnchorBadges(
   }
   if (isRangeDeviating(stats)) {
     // non-null: a deviating range check has a reading
-    const deviation = worstRangeDeviation(stats)!;
+    const deviation = stats.rangeDeviationM!;
+    const against = stats.rangeDeviationInitiatorMac;
+    const closer = deviation < 0;
+    const cm = Math.round(Math.abs(deviation) * 100);
     badges.push({
       id: 'rangeDeviation',
       status: isRangeDanger(stats) ? Status.ERROR : Status.WARNING,
-      text: {
-        key:
-          deviation < 0
-            ? 'rtlsAnchor.badge.rangeCloser'
-            : 'rtlsAnchor.badge.rangeFarther',
-        values: { cm: Math.round(Math.abs(deviation) * 100) },
-      },
+      text:
+        against === undefined
+          ? {
+              key: closer
+                ? 'rtlsAnchor.badge.rangeCloser'
+                : 'rtlsAnchor.badge.rangeFarther',
+              values: { cm },
+            }
+          : {
+              key: closer
+                ? 'rtlsAnchor.badge.rangeCloserTo'
+                : 'rtlsAnchor.badge.rangeFartherTo',
+              values: { cm, anchor: nameOf({ mac: against }) },
+            },
       tooltip: { key: 'rtlsAnchor.badgeTooltip.rangeDeviation' },
     });
   }

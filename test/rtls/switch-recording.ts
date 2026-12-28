@@ -162,7 +162,6 @@ export const STATS = {
       surveyId: 12,
       anchorsUsed: 4,
       anchorsExcluded: 2,
-      surveyDriftM: 0.0312,
       // the show clock is valid in a cell with no survey: it says nothing
       // of whether the tag positions
       clockSyncOk: true,
@@ -227,7 +226,6 @@ export const STATS_TAG_NO_SURVEY = {
       surveyId: null,
       anchorsUsed: 0,
       anchorsExcluded: 4,
-      surveyDriftM: 0,
       clockSyncOk: true,
       anchorTable: [
         { row: null, mac: 1, state: 'no-position', systemId: 201 },

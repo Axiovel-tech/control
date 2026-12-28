@@ -2,6 +2,8 @@
  * @file Reading venue plan files (`<id>.venue-plan.json`).
  */
 
+import type { RtlsSurveyProfileError } from '~/features/rtls/survey-profile';
+
 import type {
   PlanPoint,
   VenuePlan,
@@ -11,10 +13,12 @@ import type {
   VenuePlanPillarShape,
 } from './types';
 
-type Json = string | number | boolean | null | Json[] | JsonObject;
-type JsonObject = { [key: string]: Json };
+export type Json = string | number | boolean | null | Json[] | JsonObject;
+export type JsonObject = { [key: string]: Json };
 
 export type VenuePlanFileErrorReason =
+  | 'anchors'
+  | 'incomplete'
   | 'notJson'
   | 'format'
   | 'version'
@@ -33,12 +37,19 @@ export type VenuePlanFileErrorReason =
 export class VenuePlanFileError extends Error {
   readonly reason: VenuePlanFileErrorReason;
   readonly where: string;
+  /** What is wrong with the anchors in the file, for the reason `anchors`. */
+  readonly anchors?: RtlsSurveyProfileError;
 
-  constructor(reason: VenuePlanFileErrorReason, where = '') {
+  constructor(
+    reason: VenuePlanFileErrorReason,
+    where = '',
+    anchors?: RtlsSurveyProfileError
+  ) {
     super(where ? `${reason}: ${where}` : reason);
     this.name = 'VenuePlanFileError';
     this.reason = reason;
     this.where = where;
+    this.anchors = anchors;
   }
 }
 
@@ -57,7 +68,10 @@ const isPillarShape = (value: string): value is VenuePlanPillarShape =>
 const isObject = (value: Json | undefined): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const objectAt = (value: Json | undefined, where: string): JsonObject => {
+export const objectAt = (
+  value: Json | undefined,
+  where: string
+): JsonObject => {
   if (!isObject(value)) {
     throw new VenuePlanFileError('missing', where);
   }
@@ -65,7 +79,7 @@ const objectAt = (value: Json | undefined, where: string): JsonObject => {
   return value;
 };
 
-const arrayAt = (
+export const arrayAt = (
   value: Json | undefined,
   where: string,
   optional = false
@@ -81,7 +95,7 @@ const arrayAt = (
   return value;
 };
 
-const stringAt = (value: Json | undefined, where: string): string => {
+export const stringAt = (value: Json | undefined, where: string): string => {
   if (typeof value !== 'string') {
     throw new VenuePlanFileError('missing', where);
   }
@@ -95,7 +109,7 @@ const optionalStringAt = (
 ): string | undefined =>
   value === undefined ? undefined : stringAt(value, where);
 
-const numberAt = (value: Json | undefined, where: string): number => {
+export const numberAt = (value: Json | undefined, where: string): number => {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new VenuePlanFileError('number', where);
   }
@@ -103,7 +117,7 @@ const numberAt = (value: Json | undefined, where: string): number => {
   return value;
 };
 
-const pointAt = (value: Json | undefined, where: string): PlanPoint => {
+export const pointAt = (value: Json | undefined, where: string): PlanPoint => {
   const items = arrayAt(value, where);
   if (items.length !== 2) {
     throw new VenuePlanFileError('missing', where);
@@ -112,7 +126,7 @@ const pointAt = (value: Json | undefined, where: string): PlanPoint => {
   return [numberAt(items[0], `${where}[0]`), numberAt(items[1], `${where}[1]`)];
 };
 
-const pointsAt = (value: Json | undefined, where: string): PlanPoint[] =>
+export const pointsAt = (value: Json | undefined, where: string): PlanPoint[] =>
   arrayAt(value, where).map((item, index) =>
     pointAt(item, `${where}[${index}]`)
   );
@@ -185,7 +199,7 @@ const parsePillars = (value: Json | undefined): VenuePlanPillar[] => {
   return pillars;
 };
 
-const parseJson = (text: string): Json => {
+export const parseJson = (text: string): Json => {
   try {
     const data: Json = JSON.parse(text);
     return data;

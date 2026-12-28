@@ -92,12 +92,10 @@ const migrations = {
     const { origin, view } = state.map ?? {};
     if (origin && isEqual(origin.position, [19.0622, 47.4733])) {
       origin.position = config.map.origin.position;
-      origin.angle = config.map.origin.angle;
     }
 
     if (view && isEqual(view.position, [19, 47.5]) && view.zoom === 11) {
       view.position = config.map.view.position;
-      view.angle = config.map.view.angle;
       view.zoom = config.map.view.zoom;
     }
 
@@ -142,10 +140,34 @@ const migrations = {
     }
   }),
   7: createNextState((state) => {
+    // The 3D view was rebuilt: no more outdoor scenery, and its state is no
+    // longer in the store
+    delete state.threeD;
+
+    const settings = state.settings?.threeD;
+    if (settings) {
+      delete settings.scenery;
+      delete settings.quality;
+      settings.detail = 'auto';
+      settings.grid = '1m';
+      settings.showAnchors = true;
+      settings.showLimits = false;
+      settings.showNames = false;
+      settings.showAxes = false;
+    }
+  }),
+  8: createNextState((state) => {
+    // The venue is set up in a dialog: an arrangement that holds the panel it
+    // had before starts again from the default layout
+    if (JSON.stringify(state.workbench)?.includes('"venue-plan"')) {
+      delete state.workbench;
+    }
+  }),
+  9: createNextState((state) => {
     // No setting skips the confirmation of drone commands any more
     delete state.settings?.uavs?.uavOperationConfirmationStyle;
   }),
-  8: createNextState((state) => {
+  10: createNextState((state) => {
     // A geofence breach lands in place by default. The old default, Return,
     // is stored with the mission and a show upload writes it to the drones,
     // so it is moved once; the operator can still choose Return afterwards.

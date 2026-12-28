@@ -7,7 +7,8 @@
  * cell origin again.
  */
 
-import { createSelector } from '@reduxjs/toolkit';
+import { createSelector, lruMemoize } from '@reduxjs/toolkit';
+import isEqual from 'lodash-es/isEqual';
 
 import { isGPSPositionValid } from '~/model/geography';
 import type { RootState } from '~/store/reducers';
@@ -55,5 +56,10 @@ export const getCellFrameOnMap = createSelector(
       type: 'neu',
       orientation: 0,
     });
+  },
+  {
+    // the anchors are reported again and again without having moved
+    memoize: lruMemoize,
+    memoizeOptions: { resultEqualityCheck: isEqual },
   }
 );

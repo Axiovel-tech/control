@@ -13,26 +13,33 @@ import Chip from '@mui/material/Chip';
 import type React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { StatusPill, Tooltip } from '@skybrush/mui-components';
+import { StatusLight, StatusPill, Tooltip } from '@skybrush/mui-components';
 
 import { BatteryFormatter } from '~/components/battery';
-import { type Status } from '~/components/semantics';
+import { Status } from '~/components/semantics';
 import BatteryIndicator from '~/components/BatteryIndicator';
 import {
+  type AnchorNamer,
   describeAnchorBadges,
   describeAnchorState,
   describeChargeBlock,
   describeCharging,
   describePowerInput,
   describeResetCause,
+  describeInitiatorLinks,
   describeUwbStatus,
-  findInitiatorPeer,
-  formatInitiatorDistance,
+  formatPeerDistance,
+  type InitiatorLink,
   isCharging,
   isDeviceLost,
   showsRangingFigures,
 } from '~/features/rtls/anchor-utils';
-import { type InitiatorEvidence, RtlsRole } from '~/features/rtls/stats-utils';
+import {
+  type InitiatorEvidence,
+  isRangeDanger,
+  isRangeDeviating,
+  RtlsRole,
+} from '~/features/rtls/stats-utils';
 import {
   type RtlsDevice,
   type RtlsDeviceStats,
@@ -54,12 +61,6 @@ const formatValue = (
   digits = 1
 ): string | undefined =>
   value === undefined ? undefined : `${value.toFixed(digits)} ${unit}`;
-
-/** Formats a TWR peer MAC for display (e.g. 0x0100). */
-const formatMac = (mac: number | undefined): string =>
-  mac === undefined
-    ? '—'
-    : `0x${mac.toString(16).padStart(4, '0').toUpperCase()}`;
 
 const joinKnown = (parts: Array<string | undefined>): string => {
   const known = parts.filter((part): part is string => part !== undefined);
@@ -167,24 +168,43 @@ export const AnchorStateChip = ({
   );
 };
 
+/** The status of a link's figure: the range check's level on its worst link. */
+const linkStatus = (
+  link: InitiatorLink,
+  stats: RtlsDeviceStats | undefined
+): Status | undefined =>
+  link.deviationM === undefined
+    ? undefined
+    : isRangeDanger(stats)
+      ? Status.ERROR
+      : isRangeDeviating(stats)
+        ? Status.WARNING
+        : undefined;
+
 /**
- * The ranging figures of the header line: the ranging rate and, on a
- * responder, its distance to A0 with the spread. Dashes while the anchor
- * rests or is lost, so the columns stay in place.
+ * The ranging figures of the header line: the ranging rate, then the
+ * distance with its spread to each initiator the anchor answers, by the
+ * initiator's slot; the link the range check warns on gets a dot. A
+ * responder that shows no link shows a dash, so the columns stay in place.
  */
 export const AnchorRangingFigures = ({
   device,
-  initiatorMacs,
+  nameAnchor,
   role,
   stats,
 }: {
   device: RtlsDevice;
-  initiatorMacs: ReadonlySet<number>;
+  nameAnchor: AnchorNamer;
   role: RtlsRole;
   stats: RtlsDeviceStats | undefined;
 }) => {
   const { t } = useTranslation();
   const live = showsRangingFigures(device, stats);
+  // a distance is live only while the anchor measures
+  const measuring = live && (stats?.rangingRateHz ?? 0) > 0;
+  const links = live
+    ? describeInitiatorLinks(device.twr, stats, nameAnchor)
+    : [];
   return (
     <>
       <HeaderStat
@@ -193,18 +213,17 @@ export const AnchorRangingFigures = ({
           (live ? formatValue(stats?.rangingRateHz, 'Hz') : undefined) ?? '—'
         }
       />
-      {role === RtlsRole.ANCHOR_RESPONDER && (
+      {links.map((link) => (
         <HeaderStat
-          label={t('rtlsAnchor.header.initiator')}
-          value={
-            // a distance is live only while the responder measures A0
-            live && (stats?.rangingRateHz ?? 0) > 0
-              ? formatInitiatorDistance(
-                  findInitiatorPeer(device.twr, initiatorMacs)
-                )
-              : '—'
-          }
+          key={link.name}
+          label={link.name}
+          status={linkStatus(link, stats)}
+          testId={`rtls-anchor-link-${link.name}`}
+          value={measuring ? formatPeerDistance(link.peer) : '—'}
         />
+      ))}
+      {links.length === 0 && role === RtlsRole.ANCHOR_RESPONDER && (
+        <HeaderStat label={t('rtlsAnchor.header.initiators')} value='—' />
       )}
     </>
   );
@@ -213,13 +232,15 @@ export const AnchorRangingFigures = ({
 /** The warning badges, the lock icon, the input source and the battery. */
 export const AnchorStatusCluster = ({
   locked,
+  nameAnchor,
   stats,
 }: {
   locked: boolean;
+  nameAnchor: AnchorNamer;
   stats: RtlsDeviceStats | undefined;
 }) => {
   const { t } = useTranslation();
-  const badges = describeAnchorBadges(stats);
+  const badges = describeAnchorBadges(stats, nameAnchor);
   const input = stats?.powerInput;
   const inputIcon = input === undefined ? undefined : INPUT_ICONS[input];
   const haveBattery =
@@ -274,34 +295,46 @@ export const AnchorStatusCluster = ({
 
 type T = ReturnType<typeof useTranslation>['t'];
 
+const cm = (metres: number): string => (metres * 100).toFixed(1);
+
 /**
- * The anchor's detail lines: battery, charging, input, UWB, motion, links
- * and boots, each only when the anchor reports it, then one line per TWR
- * peer it hears (distance, spread and freshness).
+ * The anchor's detail lines: battery, charging, input, UWB, survey, links
+ * and boots, each only when the anchor reports it, then one line per
+ * initiator it answers (distance, spread, samples and freshness); the range
+ * check's worst link adds its reading and a dot.
  */
 export const describeAnchorDetailLines = (
   t: T,
   stats: RtlsDeviceStats | undefined,
-  twr: RtlsTwrPeer[] | undefined
-): DetailLine[] => {
-  const lines: DetailLine[] = [
-    ...describeHealthLines(t, stats),
-    ...(twr ?? []).map((peer, index) => ({
-      key: `peer-${peer.peerMac ?? index}`,
-      name: t('rtlsAnchor.detail.peer', { mac: formatMac(peer.peerMac) }),
+  twr: RtlsTwrPeer[] | undefined,
+  nameAnchor: AnchorNamer
+): DetailLine[] => [
+  ...describeHealthLines(t, stats, nameAnchor),
+  ...describeInitiatorLinks(twr, stats, nameAnchor).map((link) => {
+    const status = linkStatus(link, stats);
+    return {
+      key: `link-${link.name}`,
+      name: (
+        <>
+          {t('rtlsAnchor.detail.link', { anchor: link.name })}
+          {status && <StatusLight inline size='small' status={status} />}
+        </>
+      ),
       value: joinKnown([
-        peer.distanceM === undefined
+        link.peer.distanceM === undefined
           ? undefined
-          : formatInitiatorDistance(peer),
-        peer.count === undefined
+          : formatPeerDistance(link.peer),
+        link.peer.count === undefined
           ? undefined
-          : t('rtlsAnchor.value.samples', { count: peer.count }),
-        formatValue(peer.ageMs, 'ms', 0),
+          : t('rtlsAnchor.value.samples', { count: link.peer.count }),
+        formatValue(link.peer.ageMs, 'ms', 0),
+        link.deviationM === undefined
+          ? undefined
+          : t('rtlsAnchor.value.linkDeviation', { cm: cm(link.deviationM) }),
       ]),
-    })),
-  ];
-  return lines;
-};
+    };
+  }),
+];
 
 const anyKnown = (...values: unknown[]): boolean =>
   values.some((value) => value !== undefined);
@@ -309,7 +342,11 @@ const anyKnown = (...values: unknown[]): boolean =>
 const dash = (value: number | string | undefined): number | string =>
   value ?? '—';
 
-type DetailGroup = (t: T, stats: RtlsDeviceStats) => string | undefined;
+type DetailGroup = (
+  t: T,
+  stats: RtlsDeviceStats,
+  nameAnchor: AnchorNamer
+) => string | undefined;
 
 const batteryLine: DetailGroup = (_t, stats) =>
   anyKnown(
@@ -373,25 +410,29 @@ const wifiLine: DetailGroup = (t, stats) =>
       })
     : undefined;
 
-/** The survey the anchor advertises and its live range against the surveyed one. */
-const surveyLine: DetailGroup = (t, stats) =>
-  anyKnown(stats.surveyId, stats.rangeDeviationM, stats.rangeDeviation2M)
+/**
+ * The survey the anchor advertises and its range check: the worst of its
+ * live ranges to the initiators against the surveyed ones, and to which.
+ */
+const surveyLine: DetailGroup = (t, stats, nameAnchor) => {
+  const deviation = stats.rangeDeviationM;
+  const against = stats.rangeDeviationInitiatorMac;
+  return anyKnown(stats.surveyId, deviation)
     ? joinKnown([
         stats.surveyId === undefined
           ? undefined
           : t('rtlsSurveyHealth.anchor.survey', { id: stats.surveyId }),
-        stats.rangeDeviationM === undefined
+        deviation === undefined
           ? undefined
-          : t('rtlsAnchor.value.rangeDeviation', {
-              cm: (stats.rangeDeviationM * 100).toFixed(1),
-            }),
-        stats.rangeDeviation2M === undefined
-          ? undefined
-          : t('rtlsAnchor.value.rangeDeviation2', {
-              cm: (stats.rangeDeviation2M * 100).toFixed(1),
-            }),
+          : against === undefined
+            ? t('rtlsAnchor.value.rangeDeviation', { cm: cm(deviation) })
+            : t('rtlsAnchor.value.rangeDeviationTo', {
+                anchor: nameAnchor({ mac: against }),
+                cm: cm(deviation),
+              }),
       ])
     : undefined;
+};
 
 const bootsLine: DetailGroup = (t, stats) =>
   anyKnown(stats.bootCount, stats.resetCause)
@@ -418,12 +459,13 @@ const DETAIL_GROUPS: Array<[string, DetailGroup]> = [
 
 const describeHealthLines = (
   t: T,
-  stats: RtlsDeviceStats | undefined
+  stats: RtlsDeviceStats | undefined,
+  nameAnchor: AnchorNamer
 ): DetailLine[] =>
   stats === undefined
     ? []
     : DETAIL_GROUPS.flatMap(([key, line]) => {
-        const value = line(t, stats);
+        const value = line(t, stats, nameAnchor);
         return value === undefined
           ? []
           : [{ key, name: t(`rtlsAnchor.detail.${key}`), value }];

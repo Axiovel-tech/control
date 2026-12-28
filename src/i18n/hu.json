@@ -227,9 +227,6 @@
     "allOff": "Mind ki",
     "allOn": "Mind be"
   },
-  "map": {
-    "resetRotation": "Forgatás visszaállítása"
-  },
   "mapCachingDialog": {
     "offlineMaps": "Offline térképek"
   },
@@ -275,22 +272,6 @@
   "mappingToggleButton": {
     "sortByMissionID": "Rendezés küldetés ID alapján"
   },
-  "navigationButtonGroup": {
-    "fly": "Repülés",
-    "resetZoom": "Nagyítás visszaállítása",
-    "rotateCamera": "A kamera drónok irányába forduljon",
-    "walk": "Séta"
-  },
-  "navigationInstructions": {
-    "altitude": "Magasság",
-    "arrows": "Nyilak",
-    "flyForwardBackward": "Repülés előre / hátra",
-    "lookAround": "Körbenézés",
-    "moveSideways": "Oldalmozgás",
-    "noInstruction": "Ehhez a navigációs módhoz nincs útmutató",
-    "run": "Futás",
-    "walkAround": "Sétálás"
-  },
   "notifications": {
     "connectedToServer": "Csatlakozva az Axio szerverhez"
   },
@@ -302,13 +283,12 @@
     "coordinateSystem": "Koordinátarendszer",
     "copyMapOriginToShow": "Térkép origó másolása műsor origóra",
     "copyShowOriginToMap": "Műsor origó másolása térkép origóra",
-    "fitCoordinateSysToCurrentDrone": "Koordinátarendszer illesztése az aktuális drón pozíciókra",
     "setToAverageAMSL": "Beállítás az aktív drónok átlagos AMSL-ére",
-    "showCoordinateSystemAppliedToMap": "A műsor koordinátarendszere alkalmazva a térképre.",
-    "showCoordinateSystemUpdatedFromMap": "A műsor koordinátarendszere frissítve a térképről.",
     "showIsControlledBasedOn": "A műsor ezalapján irányítva…",
     "showOrientation": "Műsor iránya",
     "showOrigin": "Műsor origója",
+    "showOriginAppliedToMap": "A műsor origója alkalmazva a térképre.",
+    "showOriginUpdatedFromMap": "A műsor origója frissítve a térképről.",
     "warningText": "Az automatikus műsor origó és irány számítás feltételezi, hogy az összes drón a műsor X tengelye felé mutat <underline>vagy</underline>, hogy a fenti beállítással meghatározta az eltolásukat az X tengelyhez képest. Az abszolút felszállási irányok nem támogatottak."
   },
   "parameterListSidebar": {
@@ -454,7 +434,6 @@
       "operationModes": "Üzemmódok",
       "optimizeForSingleUAV": "A felület optimalizálása egy drónos üzemmódhoz",
       "optimizeUIForTouch": "A felület optimalizálása érintőképernyős eszközökre",
-      "orientationXAxis": "Tájolás (X+ tengely)",
       "showMouseCoordinates": "Egérkoordináták megjelenítése",
       "showScaleLine": "Léptékvonal megjelenítése"
     },
@@ -466,24 +445,11 @@
       "uavs": "Drónok"
     },
     "threeDView": {
-      "1x1": "10x10 méteres",
-      "2x2": "20x20 méteres",
-      "auto": "Automatikus",
-      "dark": "Sötét",
       "environment": "Környezet",
       "grid": "Rács",
-      "indoor": "Beltér",
-      "light": "Világos",
-      "lighting": "Fényviszonyok",
       "none": "Nincs rács",
-      "outdoor": "Kültér",
       "rendering": "Renderelés",
-      "scenery": "Tér",
-      "showAxes": "Koordinátarendszer tengelyeinek megjelenítése",
-      "showHomePositions": "Kezdő pozíciók megjelenítése",
-      "showLandingPositions": "Leszállási pozíciók megjelenítése",
-      "showStatistics": "Renderelési statisztikák megjelenítése (haladó)",
-      "showTrajectoriesOfSelection": "A kiválaszott drónok röppályájának megjelenítése"
+      "showStatistics": "Renderelési statisztikák megjelenítése (haladó)"
     },
     "uavs": {
       "batteryDisplayStyle": "Töltöttség megjelenítési stílusa",
@@ -622,6 +588,14 @@
     "specifiedByAbsoluteCompassDirection": "Az abszolút iránytű irány határozza meg",
     "specifiedRelativeToShowOrientation": "A műsor irányához képest van megadva",
     "unspecified": "Nem meghatározott"
+  },
+  "threeDView": {
+    "layers": {
+      "showAxes": "Koordinátarendszer tengelyeinek megjelenítése",
+      "showHomePositions": "Kezdő pozíciók megjelenítése",
+      "showLandingPositions": "Leszállási pozíciók megjelenítése",
+      "showTrajectoriesOfSelection": "A kiválaszott drónok röppályájának megjelenítése"
+    }
   },
   "toolbox": {
     "paramUpload": "Paraméter feltöltése",

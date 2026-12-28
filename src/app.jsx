@@ -34,6 +34,7 @@ import ResponsiveLayout from './features/workbench/ResponsiveLayout';
 import Notifications from './features/snackbar/Notifications';
 import UAVDetailsDialog from './features/uavs/UAVDetailsDialog';
 import UploadDialog from './features/upload/UploadDialog';
+import VenueSetupDialog from './views/venue-plan/VenueSetupDialog';
 import {
   isWorkbenchLayoutFixed,
   shouldSidebarBeShown,
@@ -53,6 +54,7 @@ import store, {
 } from './store';
 import ThemeProvider from './theme';
 import registerUploadJobTypes from './upload-jobs';
+import { warnAboutInsecureAddress } from './utils/insecure-address';
 import workbench from './workbench';
 
 import 'tippy.js/dist/tippy.css';
@@ -97,6 +99,7 @@ const restoreWorkbench = (whenDone) => async () => {
 waitUntilStateRestored().then(() => {
   const disposer = registerUploadJobTypes();
   const sagaTask = sagaMiddleware.run(rootSaga);
+  warnAboutInsecureAddress();
   if (module.hot) {
     module.hot.dispose(() => {
       disposer();
@@ -174,6 +177,7 @@ const App = ({ onFirstRender }) => (
       <ShowConfiguratorDialog />
       <UAVDetailsDialog />
       <UploadDialog />
+      <VenueSetupDialog />
 
       <Notifications />
     </>

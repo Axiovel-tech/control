@@ -193,7 +193,7 @@ const config: Config = {
   // babel-jest, otherwise importing them (transitively, e.g. via
   // ~/utils/redux) throws "Cannot use import statement outside a module".
   transformIgnorePatterns: [
-    '/node_modules/(?!(@react-hookz|@skybrush|@ver0|color|color-convert|color-name|color-string|lodash-es|ol|p-min-delay|quickselect|rbush|yoctodelay)/)',
+    '/node_modules/(?!(@react-hookz|@skybrush|@ver0|color|color-convert|color-name|color-string|lodash-es|nanoid|ol|p-defer|p-map|p-min-delay|p-props|p-timeout|quickselect|rbush|yoctodelay)/)',
   ],
   // extensionsToTreatAsEsm: ['.ts', '.tsx'],
 

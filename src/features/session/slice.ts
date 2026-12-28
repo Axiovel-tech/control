@@ -6,6 +6,8 @@
 
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import { setShowAuthorization } from '~/features/show/slice';
+import type { ThreeDContent } from '~/features/three-d/content';
 import { type Identifier } from '~/utils/collections';
 
 export type SessionSliceState = {
@@ -22,12 +24,20 @@ export type SessionSliceState = {
    * ID of the feature that is (or was) closest to the mouse cursor on the map view
    */
   featureIdForTooltip?: Identifier;
+
+  /** What the user chose to see in the 3D view, if anything */
+  threeDContent?: ThreeDContent;
+
+  /** Whether the dialog that imports and aligns the venue is open */
+  isVenueSetupOpen: boolean;
 };
 
 const initialState: SessionSliceState = {
   broadcast: false,
   developerMode: false,
   featureIdForTooltip: undefined,
+  threeDContent: undefined,
+  isVenueSetupOpen: false,
 };
 
 const { actions, reducer } = createSlice({
@@ -48,10 +58,38 @@ const { actions, reducer } = createSlice({
     ) {
       state.featureIdForTooltip = action.payload;
     },
+
+    setThreeDContent(state, action: PayloadAction<ThreeDContent>) {
+      state.threeDContent = action.payload;
+    },
+
+    openVenueSetup(state) {
+      state.isVenueSetupOpen = true;
+    },
+
+    closeVenueSetup(state) {
+      state.isVenueSetupOpen = false;
+    },
+  },
+
+  extraReducers(builder) {
+    // Taking the authorization back can abort a show in flight. An earlier
+    // choice of the preview must not hide the drones then
+    builder.addCase(setShowAuthorization, (state, { payload }) => {
+      if (payload) {
+        state.threeDContent = 'drones';
+      }
+    });
   },
 });
 
-export const { setBroadcast, setDeveloperMode, setFeatureIdForTooltip } =
-  actions;
+export const {
+  closeVenueSetup,
+  openVenueSetup,
+  setBroadcast,
+  setDeveloperMode,
+  setFeatureIdForTooltip,
+  setThreeDContent,
+} = actions;
 
 export default reducer;

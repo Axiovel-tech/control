@@ -147,9 +147,6 @@
     "notConnected": "Pas de connexion au serveur",
     "notFromGCS": "Lumières non contrôlées par GCS"
   },
-  "map": {
-    "resetRotation": "Réinitialiser la rotation"
-  },
   "mapCachingDialog": {
     "offlineMaps": "Carte hors ligne"
   },
@@ -203,13 +200,12 @@
     "coordinateSystem": "Système de coordonnées",
     "copyMapOriginToShow": "Copier l'origine de la carte en point d'origine pour le SHOW",
     "copyShowOriginToMap": "Copier le point d'origine du SHOW en point d'origine de la carte",
-    "fitCoordinateSysToCurrentDrone": "Adapter le système de coordonnées aux positions actuelles des drones",
     "setToAverageAMSL": "Régler sur la moyenne AMSL des drones actifs",
-    "showCoordinateSystemAppliedToMap": "Voir le système de coordonnées appliqué pour la carte.",
-    "showCoordinateSystemUpdatedFromMap": "Afficher le système de coordonnées mis à jour à partir de la carte.",
     "showIsControlledBasedOn": "Le spectacle est contrôlé en fonction de…",
     "showOrientation": "Voir l'orientation",
     "showOrigin": "Voir l'origine",
+    "showOriginAppliedToMap": "Origine du show appliquée à la carte.",
+    "showOriginUpdatedFromMap": "Origine du show mise à jour à partir de la carte.",
     "warningText": "Le calcul automatique de l'origine et de l'orientation du SHOW suppose que tous les drones pointent vers l'axe X du spectacle <underline>ou</underline> que vous avez spécifié leur décalage par rapport à l'axe X avec le paramètre ci-dessus. Les caps de décollage absolus ne sont pas pris en charge."
   },
   "preferences": "Préférences",
@@ -273,24 +269,11 @@
       "uavs": "UAVs"
     },
     "threeDView": {
-      "1x1": "10x10 mètres",
-      "2x2": "20x20 mètres",
-      "auto": "Automatique",
-      "dark": "Noir",
       "environment": "Environnement",
       "grid": "Grille",
-      "indoor": "Intérieur",
-      "light": "Lumières",
-      "lighting": "Eclairage",
       "none": "Pas de grille",
-      "outdoor": "Extérieur",
       "rendering": "Rendu",
-      "scenery": "Scène",
-      "showAxes": "Afficher les axes du système de coordonnées",
-      "showHomePositions": "Voir la position initiale",
-      "showLandingPositions": "Voir la position d'atterrissage",
-      "showStatistics": "Afficher les statistiques de rendu (avancé)",
-      "showTrajectoriesOfSelection": "Voir les trajectoires des UAV sélectionnés"
+      "showStatistics": "Afficher les statistiques de rendu (avancé)"
     },
     "uavs": {
       "batteryDisplayStyle": "Style d'affichage des batteries",
@@ -400,6 +383,14 @@
     "specifiedByAbsoluteCompassDirection": "Spécifiée par la direction absolue du compas",
     "specifiedRelativeToShowOrientation": "Spécifié par rapport à l'orientation du spectacle",
     "unspecified": "Non spécifié"
+  },
+  "threeDView": {
+    "layers": {
+      "showAxes": "Afficher les axes du système de coordonnées",
+      "showHomePositions": "Voir la position initiale",
+      "showLandingPositions": "Voir la position d'atterrissage",
+      "showTrajectoriesOfSelection": "Voir les trajectoires des UAV sélectionnés"
+    }
   },
   "toolbox": {
     "paramUpload": "Chargement des paramètres",
