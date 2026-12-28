@@ -12,13 +12,14 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { memo, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 
 import { TooltipWithContainerFromContext as Tooltip } from '~/containerContext';
 import { showError, showNotification } from '~/features/snackbar/actions';
 import { type AppDispatch } from '~/store/reducers';
 
-import { setRtlsDeviceParameter } from './param-actions';
+import { READ_ONLY_RTLS_PARAMS, setRtlsDeviceParameter } from './param-actions';
 import { coerceParamValue, formatParamValue } from './param-formatting';
 import { getRtlsParamMetadata, type RtlsParamMetadata } from './param-metadata';
 import { type RtlsParam } from './types';
@@ -76,9 +77,16 @@ const MetadataTooltipContent = ({
 type RtlsParameterRowProps = {
   deviceId: string;
   param: RtlsParam;
+  /** Shows the value without letting it be changed (a locked anchor). */
+  readOnly?: boolean;
 };
 
-const RtlsParameterRow = ({ deviceId, param }: RtlsParameterRowProps) => {
+const RtlsParameterRow = ({
+  deviceId,
+  param,
+  readOnly: lockedReadOnly = false,
+}: RtlsParameterRowProps) => {
+  const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const [draft, setDraft] = useState<string>(
     formatParamValue(param.value, param.type)
@@ -93,6 +101,9 @@ const RtlsParameterRow = ({ deviceId, param }: RtlsParameterRowProps) => {
   const dirty = draft !== formatParamValue(param.value, param.type);
   const metadata = getRtlsParamMetadata(param.name);
   const enumLabel = enumLabelFor(metadata, draft);
+  // SLEEP and LOCK change elsewhere; a locked anchor takes no write
+  const readOnlyHint = READ_ONLY_RTLS_PARAMS[param.name];
+  const readOnly = readOnlyHint !== undefined || lockedReadOnly;
 
   const handleCommit = useCallback(async () => {
     if (!dirty || busy) {
@@ -115,11 +126,8 @@ const RtlsParameterRow = ({ deviceId, param }: RtlsParameterRowProps) => {
       if (result.accepted) {
         showNotification(`${param.name} updated`);
       } else {
-        showError(
-          `${param.name} rejected by device${
-            result.result ? `: ${result.result}` : ''
-          }`
-        );
+        const why = result.detail ?? result.result;
+        showError(`${param.name} rejected by device${why ? `: ${why}` : ''}`);
         // Revert the editor to the last known good value.
         setDraft(formatParamValue(param.value, param.type));
       }
@@ -165,7 +173,7 @@ const RtlsParameterRow = ({ deviceId, param }: RtlsParameterRowProps) => {
           variant='standard'
           size='small'
           value={draft}
-          disabled={busy}
+          disabled={busy || readOnly}
           slotProps={{
             input: {
               endAdornment: metadata?.unit ? (
@@ -185,11 +193,21 @@ const RtlsParameterRow = ({ deviceId, param }: RtlsParameterRowProps) => {
             = {enumLabel}
           </Typography>
         )}
+        {readOnlyHint !== undefined && (
+          <Typography
+            variant='caption'
+            color='text.secondary'
+            component='div'
+            data-testid='rtls-param-read-only'
+          >
+            {t(readOnlyHint)}
+          </Typography>
+        )}
       </TableCell>
       <TableCell align='right'>
         <Button
           size='small'
-          disabled={!dirty || busy}
+          disabled={!dirty || busy || readOnly}
           onClick={() => void handleCommit()}
         >
           Set

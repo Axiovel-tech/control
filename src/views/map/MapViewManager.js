@@ -1,13 +1,11 @@
 /**
  * @file Class for handling various parameters of an openlayers map's view.
- * (position, rotation, zoom)
+ * (position, zoom)
  */
 
 import round from 'lodash-es/round';
 import { isEmpty } from 'ol/extent';
 import { fromExtent } from 'ol/geom/Polygon';
-
-import { toDegrees, toRadians } from '~/utils/math';
 
 import {
   mapReferenceRequestSignal,
@@ -17,18 +15,16 @@ import {
 import {
   mapViewCoordinateFromLonLat,
   lonLatFromMapViewCoordinate,
-  normalizeAngle,
 } from '~/utils/geography';
 
 /**
  * Class for handling various parameters of an OpenLayers map's view.
- * (center, rotation, zoom)
+ * (center, zoom)
  */
 export default class MapViewManager {
   constructor() {
     this.callbacks = {
       center: [],
-      rotation: [],
       zoom: [],
     };
 
@@ -79,7 +75,7 @@ export default class MapViewManager {
    * @param {number} options.duration The desired duration of the transition.
    */
   scrollMapViewToLocation = (location, options) => {
-    const { center, rotation, zoom } = location;
+    const { center, zoom } = location;
     const { duration } = {
       duration: 1000,
       ...options,
@@ -92,10 +88,6 @@ export default class MapViewManager {
         center.lon,
         center.lat,
       ]);
-    }
-
-    if (rotation !== undefined) {
-      animationParameters.rotation = toRadians(-rotation);
     }
 
     if (zoom !== undefined) {
@@ -146,13 +138,6 @@ export default class MapViewManager {
         );
         for (const c of this.callbacks.center)
           c({ lon: center[0], lat: center[1] });
-        break;
-      }
-
-      case 'rotation': {
-        const rotation = toDegrees(-this.view.getRotation());
-        for (const c of this.callbacks.rotation) c(normalizeAngle(rotation));
-
         break;
       }
 

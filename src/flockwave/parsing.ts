@@ -33,14 +33,12 @@ export function convertRGB565ToCSSNotation(value: number): string {
 }
 
 const MESSAGES_WITH_RECEIPTS: Record<string, boolean> = {
-  'FW-UPLOAD': true,
   'LOG-DATA': true,
   'LOG-INF': true,
   'OBJ-CMD': true,
   'PRM-GET': true,
   'PRM-SET': true,
   'PRM-SET-MANY': true,
-  'UAV-CALIB': true,
   'UAV-FLY': true,
   'UAV-HALT': true,
   'UAV-HOVER': true,

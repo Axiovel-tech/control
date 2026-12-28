@@ -3,10 +3,10 @@
  * can use on the map.
  */
 
-import { type Options as DrawInteractionProps } from 'ol/interaction/Draw';
-import type Map from 'ol/Map';
-
-import { createRotatedBoxGeometryFunction } from '~/utils/geography';
+import {
+  createBox,
+  type Options as DrawInteractionProps,
+} from 'ol/interaction/Draw';
 
 /**
  * Enum containing constants for the tools that the user can use on the map.
@@ -45,13 +45,9 @@ export function isDrawingTool(tool: Tool): boolean {
  * drawing tool.
  *
  * @param tool - The tool identifier
- * @param map - The map on which the tool will be drawing
  * @returns The OpenLayers interaction props corresponding to the tool
  */
-export function toolToDrawInteractionProps(
-  tool: Tool,
-  map: Map
-): DrawInteractionProps {
+export function toolToDrawInteractionProps(tool: Tool): DrawInteractionProps {
   switch (tool) {
     case Tool.DRAW_POINT:
       return {
@@ -65,9 +61,7 @@ export function toolToDrawInteractionProps(
 
     case Tool.DRAW_RECTANGLE:
       return {
-        geometryFunction: createRotatedBoxGeometryFunction(() =>
-          map ? -map.getView().getRotation() : 0
-        ),
+        geometryFunction: createBox(),
         type: 'Circle',
       };
 

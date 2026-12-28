@@ -17,7 +17,6 @@ import {
   handleConnectionDeletionMessage,
   handleConnectionInformationMessage,
 } from './model/connections';
-import { handleDockInformationMessage } from './model/docks';
 import { handleObjectDeletionMessage } from './model/objects';
 
 import {
@@ -26,8 +25,12 @@ import {
   handleRtlsPositionMessage,
   handleRtlsStatsMessage,
 } from './features/rtls/handlers';
+import { handleRtlsSurveyMessage } from './features/rtls/survey';
+import { parseShowAudioStatus } from './features/show-audio/messages';
+import { setShowAudioServerStatus } from './features/show-audio/slice';
 
 import { batchAddInboundMessages } from './features/messages/slice';
+import { handleFirmwareUpdateMessage } from './features/firmware-update/handlers';
 import { showError, showNotification } from './features/snackbar/actions';
 import { semanticsFromSeverity } from './features/snackbar/utils';
 
@@ -56,7 +59,6 @@ messageHub.registerNotificationHandlers({
     handleConnectionDeletionMessage(message.body, dispatch),
   'CONN-INF': (message) =>
     handleConnectionInformationMessage(message.body, dispatch),
-  'DOCK-INF': (message) => handleDockInformationMessage(message.body, dispatch),
   'OBJ-DEL': (message) => handleObjectDeletionMessage(message.body, dispatch),
   'SYS-CLOSE': (message) => {
     if (message.body && message.body.reason) {
@@ -97,11 +99,15 @@ messageHub.registerNotificationHandlers({
     flock.handleUAVInformationMessage(message.body, dispatch),
   'X-DBG-REQ': (message) =>
     handleDebugRequest(message.body, messageHub.execute.sendDebugMessage),
+  'X-AP-OTA': (message) => handleFirmwareUpdateMessage(message.body, dispatch),
   'X-RTLS-INF': (message) =>
     handleRtlsInformationMessage(message.body, dispatch),
   'X-RTLS-OTA': (message) => handleRtlsOtaMessage(message.body, dispatch),
   'X-RTLS-POS': (message) => handleRtlsPositionMessage(message.body, dispatch),
   'X-RTLS-STATS': (message) => handleRtlsStatsMessage(message.body, dispatch),
+  'X-RTLS-SURVEY': (message) => handleRtlsSurveyMessage(message.body, dispatch),
+  'X-SHOW-AUDIO-INF': (message) =>
+    dispatch(setShowAudioServerStatus(parseShowAudioStatus(message.body))),
 });
 /* eslint-enable object-shorthand */
 

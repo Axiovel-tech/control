@@ -2,7 +2,7 @@ import type { ShowRTHTarget } from '~/flockwave/operations';
 
 export type ShowRTHSelection = {
   /**
-   * Whether every drone of the show returns. Overrides `selected`.
+   * Whether every listed plan holder returns. Overrides `selected`.
    */
   returnAll: boolean;
 
@@ -73,13 +73,14 @@ export function toggleShowRTHSelection(
  * Turns the dialog state into the request target, or `undefined` if nothing
  * would be sent.
  */
-export function getShowRTHTarget({
-  returnAll,
-  selected,
-}: ShowRTHSelection): ShowRTHTarget | undefined {
-  if (returnAll) {
-    return { all: true };
-  }
-
-  return selected.length > 0 ? { ids: [...selected] } : undefined;
+export function getShowRTHTarget(
+  { returnAll, selected }: ShowRTHSelection,
+  planHolders: readonly string[]
+): ShowRTHTarget | undefined {
+  // The server may know other drones. Even "return all" must stay within
+  // the plan holders that the operator sees in this dialog.
+  const ids = returnAll
+    ? [...planHolders]
+    : selected.filter((id) => planHolders.includes(id));
+  return ids.length > 0 ? { ids } : undefined;
 }

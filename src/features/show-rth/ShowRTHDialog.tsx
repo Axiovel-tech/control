@@ -35,12 +35,18 @@ type DispatchProps = {
   sendShowRTH: (selection: ShowRTHSelection) => void;
 };
 
-type Props = DispatchProps & StateProps;
+type Props = DispatchProps &
+  StateProps & {
+    broadcast: boolean;
+    onRegularRTH: () => void;
+  };
 
 const ShowRTHDialog = ({
+  broadcast,
   closeDialog,
   initialSelection,
   missionUAVIds,
+  onRegularRTH,
   planHolders,
   sendShowRTH,
   status,
@@ -55,7 +61,7 @@ const ShowRTHDialog = ({
   const sending = status.state === 'sending';
   const sent = status.state === 'sent';
   const canSend =
-    !sending && !sent && getShowRTHTarget(selection) !== undefined;
+    !sending && !sent && getShowRTHTarget(selection, planHolders) !== undefined;
 
   return (
     <DraggableDialog
@@ -75,9 +81,13 @@ const ShowRTHDialog = ({
           paddingX: 3,
         }}
       >
-        <Typography>{t('showRTHDialog.description')}</Typography>
+        <Typography>
+          {planHolders.length > 0
+            ? t('showRTHDialog.description')
+            : t('showRTHDialog.noUpload')}
+        </Typography>
         <ShowRTHDroneSelection
-          disabled={sending || sent}
+          disabled={sending || sent || planHolders.length === 0}
           rows={rows}
           selection={selection}
           onChange={setSelection}
@@ -85,6 +95,17 @@ const ShowRTHDialog = ({
         <ShowRTHOutcomeSummary status={status} />
       </Box>
       <DialogActions>
+        <Button
+          disabled={sending}
+          onClick={() => {
+            closeDialog();
+            onRegularRTH();
+          }}
+        >
+          {broadcast
+            ? t('showRTHDialog.regularAll')
+            : t('showRTHDialog.regularSelected')}
+        </Button>
         <Button disabled={sending} onClick={closeDialog}>
           {t('general.action.close')}
         </Button>

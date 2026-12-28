@@ -14,7 +14,7 @@ export type ShowRTHDialogState = {
   open: boolean;
 
   /**
-   * The drones that hold a certified RTH plan, as reported by the server when
+   * The drones that hold a certified RTH plan, according to upload results when
    * the dialog was opened.
    */
   planHolders: string[];

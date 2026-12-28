@@ -1,10 +1,9 @@
 # Axio Control
 
-> **Axiovel status:** this fork is the current production Control GUI App for
-> Axiovel indoor drone-light-show operations. It loads and assigns `.skyc`
-> shows and sends per-UAV `__show_upload` commands to the production Axio
-> Server. AV-Desktop is maintained separately as an experimental successor
-> candidate.
+> **Axiovel:** this fork is Axiovel's production ground control GUI for
+> indoor drone-light shows. It loads `.gdm` and `.skyc` shows and uploads them
+> per drone through Axio Server. Fork-specific notes for developers and agents
+> are in [AXIOVEL.md](AXIOVEL.md).
 
 Axio Control is Axiovel's production ground control station for drone light
 shows — the desktop and web frontend for the Axio Server.
@@ -38,11 +37,7 @@ library packages are intentionally kept compatible with upstream.
    to use the latter one or alternatively `git-shell` for the command above
    to run properly.)_
 
-3. Copy `.env.example` to `.env` and include your Bing Maps / Mapbox / Mapzen
-   API key in it if you want to support these map providers. (None of them
-   are required).
-
-4. Start a development web server with `npm start` inside the checkout, and
+3. Start a development web server with `npm start` inside the checkout, and
    navigate to http://localhost:8080 from your browser. Alternatively, run
    `npm run start:electron` to run Axio Control within its own desktop app
    window.

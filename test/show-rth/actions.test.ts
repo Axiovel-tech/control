@@ -7,19 +7,29 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 jest.mock('~/message-hub', () => ({
   __esModule: true,
   default: {
-    execute: { getShowRTHPlanHolders: jest.fn(), startShowRTH: jest.fn() },
+    execute: { startShowRTH: jest.fn() },
+    sendMessage: jest.fn(),
+    startAsyncOperation: jest.fn(() => Promise.resolve({})),
   },
 }));
-jest.mock('~/features/snackbar/actions', () => ({
-  __esModule: true,
-  showError: jest.fn(),
+jest.mock('~/store', () => ({ getState: () => ({}) }));
+jest.mock('~/utils/logging', () => () => ({}));
+jest.mock('~/features/prompt/actions', () => ({}));
+jest.mock('~/features/snackbar/actions', () => ({}));
+jest.mock('~/features/settings/selectors', () => ({
+  shouldConfirmUAVOperation: () => false,
 }));
+jest.mock('~/features/show/selectors', () => ({
+  getGdmShowInfo: (state: { show: { gdm?: unknown } }) => state.show.gdm,
+}));
+jest.mock('~/features/show/constants', () => ({ JOB_TYPE: 'showUpload' }));
 jest.mock('~/error-handling', () => ({
   errorToString: (error: unknown): string =>
     error instanceof Error ? error.message : String(error),
 }));
 jest.mock('~/features/mission/selectors', () => ({
   areFlightCommandsBroadcast: jest.fn(() => false),
+  getMissionMapping: (state: { mapping: string[] }) => state.mapping,
 }));
 jest.mock('~/features/uavs/selectors', () => ({
   getSelectedUAVIds: jest.fn(() => ['02']),
@@ -28,41 +38,60 @@ jest.mock('~/features/uavs/selectors', () => ({
 import { areFlightCommandsBroadcast } from '~/features/mission/selectors';
 import { requestReturnToHome, sendShowRTH } from '~/features/show-rth/actions';
 import reducer from '~/features/show-rth/slice';
-import { showError } from '~/features/snackbar/actions';
 import messageHub from '~/message-hub';
+import type { AppDispatch, AppThunk } from '~/store/reducers';
+import { createUAVOperationThunks } from '~/utils/messaging';
 
-const { getShowRTHPlanHolders, startShowRTH } = (
-  messageHub as unknown as {
-    execute: Record<
-      'getShowRTHPlanHolders' | 'startShowRTH',
-      jest.Mock<(...args: unknown[]) => Promise<unknown>>
-    >;
-  }
-).execute;
-
-const createStore = () =>
+const startShowRTH = jest.mocked(messageHub.execute.startShowRTH);
+const plans = [true, true, false, true, true];
+const createStore = (hasPlans?: boolean[]) =>
   configureStore({
-    reducer: { dialogs: combineReducers({ showRTH: reducer }) },
+    reducer: {
+      dialogs: combineReducers({ showRTH: reducer }),
+      show: () => ({
+        gdm: hasPlans && {
+          drones: hasPlans.map((hasRTHPlan) => ({
+            hasRTHPlan,
+            certified: true,
+          })),
+        },
+      }),
+      mapping: () => ['01', '02', '03', '04', '05'],
+      upload: () => ({
+        history: {
+          showUpload: [
+            {
+              perUavStatuses: {
+                '01': 'success',
+                '02': 'success',
+                '03': 'success',
+                '04': 'success',
+                '05': 'success',
+              },
+            },
+            { perUavStatuses: { '04': 'error', '05': 'outdated' } },
+          ],
+        },
+      }),
+    },
   });
 type Store = ReturnType<typeof createStore>;
 
-// The store below is typed without the thunk-aware AppDispatch of the real
-// application store; a structural cast keeps the tests honest at runtime.
-const dispatchThunk = async (store: Store, thunk: unknown): Promise<void> =>
-  (store.dispatch as unknown as (action: unknown) => Promise<void>)(thunk);
+// The test store only carries the slices read by the RTH commands.
+const dispatchThunk = <R>(store: Store, thunk: AppThunk<R>) =>
+  (store.dispatch as AppDispatch)(thunk);
 
 let store: Store;
 
 beforeEach(() => {
-  store = createStore();
+  store = createStore(plans);
 });
 
 describe('requestReturnToHome', () => {
-  test('opens the dialog when drones hold a plan', async () => {
-    getShowRTHPlanHolders.mockResolvedValueOnce(['01', '02']);
+  test('opens the dialog when drones hold a plan', () => {
     const fallback = jest.fn();
 
-    await dispatchThunk(store, requestReturnToHome(fallback));
+    dispatchThunk(store, requestReturnToHome(fallback));
 
     const dialog = store.getState().dialogs.showRTH;
     expect(fallback).not.toHaveBeenCalled();
@@ -74,40 +103,65 @@ describe('requestReturnToHome', () => {
     });
   });
 
-  test('starts with return all in broadcast mode', async () => {
+  test('starts with return all in broadcast mode', () => {
     jest.mocked(areFlightCommandsBroadcast).mockReturnValueOnce(true);
-    getShowRTHPlanHolders.mockResolvedValueOnce(['01', '02']);
 
-    await dispatchThunk(store, requestReturnToHome(jest.fn()));
+    dispatchThunk(store, requestReturnToHome(jest.fn()));
 
     expect(store.getState().dialogs.showRTH.initialSelection.returnAll).toBe(
       true
     );
   });
 
-  test('runs the regular RTH when no drone holds a plan', async () => {
-    getShowRTHPlanHolders.mockResolvedValueOnce([]);
+  test.each([
+    ['.skyc', undefined],
+    ['.gdm without plans', [false]],
+  ] as const)(
+    'runs regular RTH immediately for %s without a network query',
+    (_, flags) => {
+      store = createStore(flags && [...flags]);
+      const actions = createUAVOperationThunks({
+        getTargetedUAVIds: () => ['02'],
+        getTransportOptions: () => ({ channel: 1, broadcast: false }),
+      });
+      dispatchThunk(
+        store,
+        requestReturnToHome(() => dispatchThunk(store, actions.returnToHome()))
+      );
+      const hub = jest.mocked(messageHub);
+      expect(hub.startAsyncOperation.mock.calls).toEqual([
+        [
+          {
+            type: 'UAV-RTH',
+            ids: ['02'],
+            transport: { channel: 1, broadcast: false },
+          },
+          undefined,
+        ],
+      ]);
+      expect(hub.sendMessage.mock.calls).toHaveLength(0);
+      expect(startShowRTH).not.toHaveBeenCalled();
+      expect(store.getState().dialogs.showRTH.open).toBe(false);
+    }
+  );
+
+  test('offers an explicit fallback when the plan upload failed', () => {
+    store = createStore([false, false, false, true]);
     const fallback = jest.fn();
-
-    await dispatchThunk(store, requestReturnToHome(fallback));
-
-    expect(fallback).toHaveBeenCalledTimes(1);
-    expect(store.getState().dialogs.showRTH.open).toBe(false);
-  });
-
-  test('sends nothing when the server cannot be asked', async () => {
-    getShowRTHPlanHolders.mockRejectedValueOnce(new Error('timed out'));
-    const fallback = jest.fn();
-
-    await dispatchThunk(store, requestReturnToHome(fallback));
-
+    dispatchThunk(store, requestReturnToHome(fallback));
     expect(fallback).not.toHaveBeenCalled();
-    expect(store.getState().dialogs.showRTH.open).toBe(false);
-    expect(showError).toHaveBeenCalledTimes(1);
+    expect(store.getState().dialogs.showRTH).toMatchObject({
+      open: true,
+      planHolders: [],
+    });
   });
 });
 
 describe('sendShowRTH', () => {
+  beforeEach(() => {
+    dispatchThunk(store, requestReturnToHome(jest.fn()));
+  });
+
   test('records the outcome', async () => {
     const outcome = {
       branchTimeUs: 42_000_000,
@@ -135,7 +189,7 @@ describe('sendShowRTH', () => {
 
     await dispatchThunk(store, sendShowRTH({ returnAll: true, selected: [] }));
 
-    expect(startShowRTH).toHaveBeenCalledWith({ all: true });
+    expect(startShowRTH).toHaveBeenCalledWith({ ids: ['01', '02'] });
     expect(store.getState().dialogs.showRTH.status).toEqual({
       state: 'error',
       error: 'RTH refused: The show is not running',

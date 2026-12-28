@@ -36,8 +36,7 @@ module.exports = merge(baseConfig, {
   },
 
   plugins: [
-    // process and Buffer polyfills are needed for AFrame to work nicely as of
-    // 1.1.0
+    // process and Buffer polyfills are needed by libraries made for Node.js
     new webpack.ProvidePlugin({
       Buffer: ['buffer', 'Buffer'],
       process: require.resolve('process/browser'),
@@ -48,7 +47,7 @@ module.exports = merge(baseConfig, {
       favicon: path.resolve(projectRoot, 'assets', 'icons', 'favicon.ico'),
       meta: htmlMetaTags,
       template: path.resolve(projectRoot, 'index.html'),
-      filename: path.resolve(outputDir, 'index.html'),
+      filename: 'index.html',
       hash: true /* for cache busting */,
       title: 'Axio Control | Drone Light Show Ground Control',
     }),

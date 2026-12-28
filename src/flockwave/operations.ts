@@ -9,15 +9,13 @@ import type {
   Response_ACKNAK,
   Response_EXTRELOAD,
   Response_EXTSETCFG,
-  RTKSurveySettings,
 } from '@skybrush/flockwave-spec';
 
 import { errorToString } from '~/error-handling';
-import type { Coordinate3D } from '~/utils/math';
+import { createUploadError } from '~/features/upload/errors';
 
 import {
   createBulkParameterUploadRequest,
-  createFirmwareUploadRequest,
   createParameterSettingRequest,
 } from './builders';
 import type MessageHub from './messages';
@@ -183,37 +181,24 @@ export async function setParameters(
 }
 
 /**
- * Sets the source of the RTK corrections that the server broadcasts to the
- * connected drones.
- */
-export async function setRTKCorrectionsSource(
-  hub: MessageHub,
-  presetId: string | null
-) {
-  const response = await hub.sendMessage({
-    type: 'X-RTK-SOURCE',
-    id: presetId,
-  });
-
-  if (response.body.type !== 'ACK-ACK') {
-    throw new Error('Failed to set new RTK correction source');
-  }
-}
-
-/**
  * Sets the configuration of the current drone show on the server.
  */
 export async function setShowConfiguration(
   hub: MessageHub,
   config: DroneShowConfiguration
 ) {
-  const response = await hub.sendMessage({
+  const response = await hub.sendMessage<
+    MessageBody<'ACK-ACK'> | Response_ACKNAK
+  >({
     type: 'SHOW-SETCFG',
     configuration: config,
   });
 
   if (response.body.type !== 'ACK-ACK') {
-    throw new Error('Failed to set new show configuration on the server');
+    throw new Error(
+      response.body.reason ??
+        'Failed to set new show configuration on the server'
+    );
   }
 }
 
@@ -283,39 +268,6 @@ export type ShowRTHOutcome = {
 };
 
 /**
- * Asks the server which drones hold a certified `.gdm` RTH plan.
- *
- * Resolves to an empty list when no drone holds one, including when the
- * server does not know the request at all (an older server cannot hold
- * `.gdm` shows either).
- */
-export async function getShowRTHPlanHolders(
-  hub: MessageHub,
-  { timeout = 2 }: { timeout?: number } = {}
-): Promise<string[]> {
-  const response = await hub.sendMessage(
-    { type: 'X-SHOW-RTH-INF' },
-    { timeout }
-  );
-  const { body } = response;
-
-  if (body.type === 'ACK-NAK') {
-    return [];
-  }
-
-  if (
-    body.type !== 'X-SHOW-RTH-INF' ||
-    !('ids' in body) ||
-    !Array.isArray(body.ids) ||
-    !body.ids.every((id) => typeof id === 'string')
-  ) {
-    throw new Error('Invalid response to RTH plan query.');
-  }
-
-  return body.ids;
-}
-
-/**
  * Sends the given drones home along their certified `.gdm` RTH paths.
  *
  * The server picks the branch time: the first one far enough ahead for the
@@ -365,45 +317,6 @@ export async function startShowRTH(
   }
 
   return { branchTimeUs, succeeded, failures };
-}
-
-/**
- * Asks the RTK framework on the server to start a new survey on the current
- * RTK connection.
- */
-export async function startRTKSurvey(
-  hub: MessageHub,
-  settings: RTKSurveySettings
-) {
-  const response = await hub.sendMessage({
-    type: 'RTK-SURVEY',
-    settings,
-  });
-
-  if (response.body.type !== 'ACK-ACK') {
-    throw new Error('Failed to start RTK survey on the server');
-  }
-}
-
-/**
- * Sets the RTK antenna position on the server by submitting explicit
- * survey settings that contain a fixed position instead of starting a survey.
- */
-export async function setRTKAntennaPosition(
-  hub: MessageHub,
-  { position, accuracy }: { position: Coordinate3D; accuracy: number }
-) {
-  const response = await hub.sendMessage({
-    type: 'X-RTK-SURVEY',
-    settings: {
-      position,
-      accuracy,
-    },
-  });
-
-  if (response.body.type !== 'ACK-ACK') {
-    throw new Error('Failed to set RTK antenna position on the server');
-  }
 }
 
 /**
@@ -459,7 +372,8 @@ export async function uploadDroneShow(
       }
     );
   } catch (error) {
-    throw new Error(
+    // A refusal that retrying cannot fix becomes a NonRetryableUploadError
+    throw createUploadError(
       errorToString(
         (error as any).message || error,
         `Failed to upload show data to UAV ${uavId}`
@@ -469,49 +383,36 @@ export async function uploadDroneShow(
 }
 
 /**
- * Ask the server to update the firmware of a given component.
+ * Asks the server to upload a precompiled `.gdmb` show payload to a given UAV.
+ *
+ * Uses the `__gdm_upload` command of Axio Server, next to `__show_upload`
+ * that carries `.skyc` shows. `config` holds the show-level settings that do
+ * not come from the show file (coordinate system, AMSL reference, geofence,
+ * mission).
  */
-export async function uploadFirmware(
+export async function uploadGdmShow(
   hub: MessageHub,
   {
-    objectId,
-    target,
-    blob,
-  }: { objectId: string; target: string; blob: string },
-  options: Pick<AsyncOperationOptions, 'onProgress'>
-) {
-  const command = createFirmwareUploadRequest(objectId, target, blob);
-  try {
-    await hub.startAsyncOperationForSingleId(objectId, command, options);
-  } catch (error) {
-    const errorString = errorToString(error);
-    // Currently we assume that we can only post a firmware update to a UAV;
-    // this might change in the future but so far we are okay
-    throw new Error(
-      `Failed to upload firmware update to UAV ${objectId}: ${errorString}`
-    );
-  }
-}
-
-/**
- * Asks the server to upload a mission in some mission format to a given UAV.
- */
-export async function uploadMission(
-  hub: MessageHub,
-  { uavId, data, format }: { uavId: string; data: string; format: string },
+    uavId,
+    gdmb,
+    showHash,
+    config,
+  }: {
+    uavId: string;
+    gdmb: string;
+    showHash: string;
+    config: Record<string, unknown>;
+  },
   options: AsyncResponseHandlerOptions
 ) {
   validateObjectId(uavId);
 
-  // HACK HACK HACK we are (ab)using the command execution mechanism. This is
-  // probably okay as a temporary solution, but we might need a better solution
-  // in the long term.
   try {
     await hub.sendCommandRequest(
       {
         uavId,
-        command: '__mission_upload',
-        args: [data, format],
+        command: '__gdm_upload',
+        kwds: { gdmb, showHash, config },
       },
       {
         timeout: 300 /* five minutes, should be longer than the timeout on the server */,
@@ -519,82 +420,31 @@ export async function uploadMission(
       }
     );
   } catch (error) {
-    throw new Error(
+    // A refusal that retrying cannot fix becomes a NonRetryableUploadError
+    throw createUploadError(
       errorToString(
         (error as any).message || error,
-        `Failed to upload mission to UAV ${uavId}`
+        `Failed to upload .gdm show data to UAV ${uavId}`
       )
     );
   }
 }
 
-/**
- * Custom class of errors representing server side plan generation problems.
- */
-export class ServerPlanError extends Error {
-  constructor(message?: string) {
-    super(message);
-    this.name = 'ServerPlanError';
-  }
-}
-
-/**
- * Sends a request to the server to plan a mission with the given parameters.
- */
-export async function planMission(
-  hub: MessageHub,
-  { id, parameters }: { id: string; parameters: Record<string, unknown> }
-) {
-  const response = await hub.sendMessage<
-    | (MessageBody<'X-MSN-PLAN'> & { result: Record<string, unknown> })
-    | Response_ACKNAK
-  >({ type: 'X-MSN-PLAN', id, parameters });
-
-  const { type } = response.body;
-  if (type !== 'X-MSN-PLAN') {
-    throw new ServerPlanError(response.body.reason);
-  }
-
-  const { result } = response.body;
-  if (result?.format !== 'skybrush-live/mission-items') {
-    throw new Error(
-      `Mission plan has an unknown format: ${String(result?.format)}`
-    );
-  }
-
-  const { payload } = result;
-  if (
-    !(typeof payload === 'object' && payload !== null) ||
-    !('version' in payload && payload?.version == 1) ||
-    !('items' in payload && Array.isArray(payload?.items))
-  ) {
-    throw new Error('Mission plan response must be in version 1 format');
-  }
-
-  return payload;
-}
-
 const _operations = {
   configureExtension,
-  getShowRTHPlanHolders,
-  planMission,
   reloadExtension,
   resetUAV,
   resumeShow,
   sendDebugMessage,
   setParameter,
   setParameters,
-  setRTKAntennaPosition,
-  setRTKCorrectionsSource,
   setShowConfiguration,
   setShowLightConfiguration,
   startCollectiveRTH,
-  startRTKSurvey,
   startShowRTH,
   suspendShow,
   uploadDroneShow,
-  uploadFirmware,
-  uploadMission,
+  uploadGdmShow,
 };
 
 type RemoveHubArg<F> = F extends (hub: MessageHub, ...args: infer A) => infer R

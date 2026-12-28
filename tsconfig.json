@@ -13,5 +13,6 @@
     "strict": true,
     "target": "esnext",
     "typeRoots": ["./types", "./node_modules/@types"]
-  }
+  },
+  "exclude": ["build", "dist", "node_modules"]
 }

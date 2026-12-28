@@ -13,6 +13,7 @@ import reducer, {
   rtlsSleepTransactionEnded,
   rtlsSleepTransactionStarted,
   setRtlsAnchors,
+  setRtlsCellSurvey,
   setRtlsDevicesFromStatus,
   setRtlsOtaJob,
   updateRtlsPositions,
@@ -105,6 +106,28 @@ describe('rtls slice', () => {
     expect(state.stats.byId['3']).toMatchObject({ id: '3', solveRateHz: 10 });
     expect(state.stats.byId['4']).toBeDefined();
     expect(state.stats.lastUpdatedAt).toBe(200);
+  });
+
+  test("the cell's survey is the server's, and goes with the server", () => {
+    const survey = {
+      id: 12,
+      anchors: 7,
+      notSurveyed: ['203'],
+      otherSurvey: [],
+      rangeDeviation: [],
+      rangeDanger: [],
+      excluding: {},
+    };
+    let state = reducer(initial(), setRtlsCellSurvey(survey));
+    expect(state.cellSurvey).toEqual(survey);
+    // a later report replaces it whole
+    state = reducer(state, setRtlsCellSurvey({ ...survey, notSurveyed: [] }));
+    expect(state.cellSurvey?.notSurveyed).toEqual([]);
+    expect(reducer(state, clearRtlsDevices()).cellSurvey).toBeUndefined();
+  });
+
+  test('nothing of a fleet geometry check is kept', () => {
+    expect(initial()).not.toHaveProperty('geometry');
   });
 
   test("a device's stats survive a single-device stats broadcast for another device", () => {
@@ -457,5 +480,27 @@ describe('rtls slice', () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+});
+
+describe('the Tags panel clock', () => {
+  test('only tag stats move it', () => {
+    let state = reducer(
+      undefined,
+      setRtlsDevicesFromStatus({
+        '1': { online: true, role: 'anchor-initiator' },
+        '7': { online: true, role: 'tag' },
+      })
+    );
+    state = reducer(
+      state,
+      updateRtlsStats({ byId: { '1': { id: '1' } }, lastUpdatedAt: 100 })
+    );
+    expect(state.stats.lastUpdatedAt).toBe(undefined);
+    state = reducer(
+      state,
+      updateRtlsStats({ byId: { '7': { id: '7' } }, lastUpdatedAt: 200 })
+    );
+    expect(state.stats.lastUpdatedAt).toBe(200);
   });
 });

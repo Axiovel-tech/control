@@ -6,7 +6,7 @@ jest.mock('~/error-handling', () => ({
 }));
 
 import type MessageHub from '~/flockwave/messages';
-import { getShowRTHPlanHolders, startShowRTH } from '~/flockwave/operations';
+import { startShowRTH } from '~/flockwave/operations';
 
 const respond = (body: Record<string, unknown>) => ({
   '$fw.version': '1.0',
@@ -37,42 +37,6 @@ const hub = {
 
 beforeEach(() => {
   sendMessage.mockReset();
-});
-
-describe('getShowRTHPlanHolders', () => {
-  test('returns the drones that hold a plan', async () => {
-    sendMessage.mockResolvedValueOnce(
-      respond({ type: 'X-SHOW-RTH-INF', ids: ['01', '02'] })
-    );
-
-    await expect(getShowRTHPlanHolders(hub)).resolves.toEqual(['01', '02']);
-    expect(sendMessage).toHaveBeenCalledWith(
-      { type: 'X-SHOW-RTH-INF' },
-      { timeout: 2 }
-    );
-  });
-
-  test('treats a server that does not know the request as having no plan', async () => {
-    sendMessage.mockResolvedValueOnce(
-      respond({ type: 'ACK-NAK', reason: 'No handler' })
-    );
-
-    await expect(getShowRTHPlanHolders(hub)).resolves.toEqual([]);
-  });
-
-  test('rejects a malformed response', async () => {
-    sendMessage.mockResolvedValueOnce(
-      respond({ type: 'X-SHOW-RTH-INF', ids: [1] })
-    );
-
-    await expect(getShowRTHPlanHolders(hub)).rejects.toThrow('Invalid');
-  });
-
-  test('propagates a timeout', async () => {
-    sendMessage.mockRejectedValueOnce(new Error('timed out'));
-
-    await expect(getShowRTHPlanHolders(hub)).rejects.toThrow('timed out');
-  });
 });
 
 describe('startShowRTH', () => {

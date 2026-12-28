@@ -20,11 +20,7 @@ import {
   formatDurationHMS,
 } from '~/utils/formatting';
 import { FlatEarthCoordinateSystem } from '~/utils/geography';
-import {
-  convexHull2D,
-  createGeometryFromPoints,
-  getCentroid,
-} from '~/utils/math';
+import { convexHull2D, createGeometryFromPoints } from '~/utils/math';
 import { findNearestNeighborsDistance } from '~/utils/nearestNeighbors';
 
 import {
@@ -50,6 +46,7 @@ import {
   getSwarmSpecification,
   getTrajectories,
   hasLoadedShowFile,
+  isGdmShowUncertified,
   isLoadingShowFile,
   isShowIndoor,
   isShowUsingYawControl,
@@ -181,19 +178,6 @@ export const getFirstPointsOfTrajectoriesInWorldCoordinates = createSelector(
   getOutdoorShowToWorldCoordinateSystemTransformation,
   transformPointsOrFillWithUndefined
 );
-
-/**
- * Returns the geometric center of the first points of all the trajectories, in
- * world coordinates.
- */
-export const getCenterOfFirstPointsOfTrajectoriesInWorldCoordinates =
-  createSelector(
-    getFirstPointsOfTrajectoriesInWorldCoordinates,
-    (firstPoints) => {
-      const [lon, lat] = getCentroid(firstPoints.map((p) => [p.lon, p.lat]));
-      return { lon, lat };
-    }
-  );
 
 /**
  * Gets the coordinates of the polygon that is to be used as a geofence. These
@@ -376,6 +360,10 @@ export const getShowValidationResult = (state) => {
 
   if (!hasLoadedShowFile(state)) {
     return 'notLoaded';
+  }
+
+  if (isGdmShowUncertified(state)) {
+    return 'gdmNotCertified';
   }
 
   if (!areTakeoffPositionsFarEnough(state)) {

@@ -10,7 +10,9 @@ import RotationField from '~/components/RotationField';
 
 /**
  * Composite component that allows the user to specify the type, origin and
- * orientation of a full flat-Earth coordinate system.
+ * orientation of a full flat-Earth coordinate system. The orientation is left
+ * out for coordinate systems that cannot be rotated, i.e. when there is no
+ * `onOrientationChanged` handler.
  */
 const CoordinateSystemFields = ({
   orientation,
@@ -43,14 +45,18 @@ const CoordinateSystemFields = ({
       variant='filled'
       onChange={onOriginChanged}
     />
-    <Box sx={{ p: 1 }} />
-    <RotationField
-      style={{ minWidth: 160 }}
-      label={orientationLabel}
-      value={orientation}
-      variant='filled'
-      onChange={onOrientationChanged}
-    />
+    {onOrientationChanged && (
+      <>
+        <Box sx={{ p: 1 }} />
+        <RotationField
+          style={{ minWidth: 160 }}
+          label={orientationLabel}
+          value={orientation}
+          variant='filled'
+          onChange={onOrientationChanged}
+        />
+      </>
+    )}
   </Box>
 );
 

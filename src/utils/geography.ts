@@ -25,22 +25,14 @@ import {
   Polygon,
 } from 'ol/geom';
 import GeometryCollection from 'ol/geom/GeometryCollection';
-import { type GeometryFunction } from 'ol/interaction/Draw';
 import VectorLayer from 'ol/layer/Vector';
 import type Map from 'ol/Map';
 import * as Projection from 'ol/proj';
 import type RenderFeature from 'ol/render/Feature';
 import VectorSource from 'ol/source/Vector';
 import { getArea, getLength } from 'ol/sphere';
-import { type Vector3 } from 'three';
 
 import { type Feature, FeatureType } from '~/model/features';
-import {
-  type Altitude,
-  AltitudeReference,
-  type Heading,
-  HeadingMode,
-} from '~/model/geography';
 
 import {
   formatArea,
@@ -50,10 +42,8 @@ import {
 } from './formatting';
 import {
   type Coordinate2D,
-  type Coordinate3D,
   createGeometryFromPoints,
   euclideanDistance2D,
-  isCoordinate2D,
   toDegrees,
   toRadians,
 } from './math';
@@ -84,8 +74,6 @@ export type Latitude = number & { [_Latitude]: void };
 
 export type LonLat = [Longitude, Latitude];
 export type LatLon = [Latitude, Longitude];
-export type LatLonObject = { lat: Latitude; lon: Longitude };
-
 const _Easting: unique symbol = Symbol('Easting');
 export type Easting = number & { [_Easting]: void };
 
@@ -122,80 +110,6 @@ export function bearing(first: LonLat, second: LonLat): number {
   const theta = Math.atan2(y, x);
   return ((theta * 180) / Math.PI + 360) % 360;
 }
-
-/**
- * Returns the final bearing when going from one point to another on a
- * sphere along a great circle.
- *
- * The spherical coordinates must be specified in degrees, in longitude-latitude
- * order.
- *
- * @param first - The first point
- * @param second - The second point
- * @returns Bearing, in degrees, in the [0; 360) range
- */
-export function finalBearing(first: LonLat, second: LonLat): number {
-  const angle = bearing(second, first);
-  return (angle + 180) % 360;
-}
-
-/**
- * Creates an OpenLayers geometry function used by the "draw" interaction
- * to draw a box whose sides are parallel to axes obtained by rotating the
- * principal axes with the given angle.
- *
- * @param angle - The rotation angle of the axes or
- *                a function that returns the angle when invoked
- * @returns The geometry function
- */
-export const createRotatedBoxGeometryFunction =
-  (angle: number | (() => number)): GeometryFunction =>
-  (coordinates, optGeometry) => {
-    if (
-      coordinates.length !== 2 ||
-      !isCoordinate2D(coordinates[0]) ||
-      !isCoordinate2D(coordinates[1])
-    ) {
-      throw new TypeError('Must be called with two points only');
-    }
-
-    // Get the effective angle
-    const effectiveAngle = typeof angle === 'number' ? angle : angle();
-
-    // Translate the rectangle spanned by the two coordinates
-    // such that its center is at the origin, then undo the rotation
-    // of the map
-    const [a, b] = coordinates;
-    const mid: Coordinate2D = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const newA = Coordinate.rotate(
-      [a[0] - mid[0], a[1] - mid[1]],
-      effectiveAngle
-    );
-    const newB = Coordinate.rotate(
-      [b[0] - mid[0], b[1] - mid[1]],
-      effectiveAngle
-    );
-
-    // Get the extents of the rectangle, get the four
-    // corners and then rotate and translate them back
-    const extent = Extent.boundingExtent([newA, newB]);
-    const newCoordinates = [
-      Extent.getBottomLeft(extent),
-      Extent.getBottomRight(extent),
-      Extent.getTopRight(extent),
-      Extent.getTopLeft(extent),
-      Extent.getBottomLeft(extent),
-    ].map((coordinate) =>
-      Coordinate.add(Coordinate.rotate(coordinate, -effectiveAngle), mid)
-    );
-
-    if (optGeometry) {
-      optGeometry.setCoordinates([newCoordinates]);
-      return optGeometry;
-    }
-
-    return new Polygon([newCoordinates]);
-  };
 
 /**
  * Finds a single feature with a given global ID on all layers of an
@@ -460,77 +374,6 @@ export const translateBy = curry(
   }
 );
 
-const createSafeWrapper =
-  <S, T>(func: (value: S) => T) =>
-  (value: S, defaultValue: T): T => {
-    if (isNil(value)) {
-      return defaultValue;
-    }
-
-    try {
-      return func(value);
-    } catch {
-      return defaultValue;
-    }
-  };
-
-/**
- * Formats the given altitude-with-reference object in a way that is suitable
- * for presentation on the UI.
- */
-export const formatAltitudeWithReference = (altitude: Altitude): string => {
-  const { reference, value } = altitude;
-  const formattedValue = formatDistance(value);
-
-  switch (reference) {
-    case AltitudeReference.MSL: {
-      return formattedValue + ' AMSL';
-    }
-
-    case AltitudeReference.HOME: {
-      return formattedValue + ' above home';
-    }
-
-    case AltitudeReference.GROUND: {
-      return formattedValue + ' above ground';
-    }
-
-    default: {
-      return `${formattedValue} above unknown reference: ${String(reference)}`;
-    }
-  }
-};
-
-/**
- * Formats the given altitude-with-reference object in a way that is suitable
- * for presentation on the UI, ensuring that falsy values are replaced with a
- * default value.
- */
-export const safelyFormatAltitudeWithReference = createSafeWrapper(
-  formatAltitudeWithReference
-);
-
-/**
- * Formats the given heading-with-mode object in a way that is suitable
- * for presentation on the UI.
- */
-export const formatHeadingWithMode = (heading: Heading): string => {
-  const { mode, value } = heading;
-  const formattedValue = value.toFixed(1) + '\u00B0';
-
-  if (mode === HeadingMode.WAYPOINT) {
-    return 'Always face next waypoint';
-  } else if (mode === HeadingMode.ABSOLUTE) {
-    return formattedValue;
-  } else {
-    return `${formattedValue} @ unknown mode: ${String(mode)}`;
-  }
-};
-
-export const safelyFormatHeadingWithMode = createSafeWrapper(
-  formatHeadingWithMode
-);
-
 /**
  * Formats the given OpenLayers coordinate into the usual latitude-longitude
  * representation in a format suitable for the UI.
@@ -712,7 +555,6 @@ export const translateLonLatWithMapViewDelta = (
  * that it doesn't break anything.
  */
 export class FlatEarthCoordinateSystem {
-  _vec: Coordinate3D = [0, 0, 0]; // dummy vector used to avoid allocations
   _origin: LonLat;
   _orientation: number;
   _ellipsoid: EllipsoidModel;
@@ -766,7 +608,6 @@ export class FlatEarthCoordinateSystem {
       throw new TypeError('invalid orientation');
     }
 
-    this._vec = [0, 0, 0]; // dummy vector used to avoid allocations
     this._origin = origin;
     this._orientation = toRadians(orientation);
     this._ellipsoid = ellipsoid;
@@ -833,33 +674,6 @@ export class FlatEarthCoordinateSystem {
    */
   toLonLatAhl(coords: [number, number, number]): [number, number, number] {
     return [...this.toLonLat([coords[0], coords[1]]), coords[2]];
-  }
-
-  /**
-   * Updates a THREE.Vector3 object from a longitude-latitude-AHL triplet.
-   *
-   * This function is designed in a way that it avoids object allocations at
-   * all costs.
-   *
-   * Note that this function also flips the Y axis if needed because Three.js
-   * is always right-handed.
-   *
-   * @param vec - The vector to update
-   * @param lon - The longitude
-   * @param lat - The latitude
-   * @param ahl - The altitude above home level
-   */
-  updateVector3FromLonLatAhl(
-    vec: Vector3,
-    lon: number,
-    lat: number,
-    ahl: number
-  ): void {
-    this._updateArrayFromLonLat(this._vec, lon, lat);
-
-    vec.x = this._vec[0];
-    vec.y = this._type === 'nwu' ? this._vec[1] : -this._vec[1];
-    vec.z = ahl;
   }
 
   /**
@@ -1008,23 +822,6 @@ export function normalizePolygon([
 }
 
 type ScaledJSONGPSCoordinate = [number, number];
-
-/**
- * Converts a longitude-latitude pair to a representation that is safe to be
- * transferred in JSON over to the server without worrying about floating-point
- * rounding errors.
- *
- * @param  coords  the longitude-latitude pair to convert, represented
- *         as an object with a `lon` and a `lat` key.
- * @return the JSON representation, scaled up to 1e7 degrees. Note
- *         that it returns the <em>latitude</em> first
- */
-export const toScaledJSONFromObject = (
-  coords: LatLonObject
-): ScaledJSONGPSCoordinate => [
-  Math.round(coords.lat * 1e7),
-  Math.round(coords.lon * 1e7),
-];
 
 /**
  * Converts a longitude-latitude pair to a representation that is safe to be

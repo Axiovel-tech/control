@@ -1,1 +1,1 @@
-export { default } from './ThreeDTopLevelView';
+export { default } from './ThreeDViewPanel';

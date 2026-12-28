@@ -66,21 +66,25 @@ describe('toggleShowRTHSelection', () => {
 });
 
 describe('getShowRTHTarget', () => {
-  test('return all overrides the selection', () => {
-    expect(getShowRTHTarget({ returnAll: true, selected: ['01'] })).toEqual({
-      all: true,
-    });
+  const holders = ['01', '02'];
+  test('return all sends only the displayed plan holders', () => {
+    expect(
+      getShowRTHTarget({ returnAll: true, selected: ['01'] }, holders)
+    ).toEqual({ ids: holders });
   });
 
-  test('sends the selected drones', () => {
+  test('sends only selected drones with confirmed plans', () => {
     expect(
-      getShowRTHTarget({ returnAll: false, selected: ['01', '03'] })
-    ).toEqual({ ids: ['01', '03'] });
+      getShowRTHTarget({ returnAll: false, selected: ['01', '03'] }, holders)
+    ).toEqual({ ids: ['01'] });
   });
 
-  test('sends nothing without a selection', () => {
+  test('sends nothing without a selection or confirmed upload', () => {
     expect(
-      getShowRTHTarget({ returnAll: false, selected: [] })
+      getShowRTHTarget({ returnAll: false, selected: [] }, holders)
+    ).toBeUndefined();
+    expect(
+      getShowRTHTarget({ returnAll: true, selected: [] }, [])
     ).toBeUndefined();
   });
 });

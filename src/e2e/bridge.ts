@@ -25,6 +25,7 @@ import {
   BRIDGE_GLOBAL_NAME,
   BRIDGE_PROTOCOL_VERSION,
   type E2EBridge,
+  type FirmwareUpdateSnapshot,
 } from './types';
 
 /**
@@ -47,8 +48,8 @@ const toJsonSafe = (value: unknown): unknown => {
   // ever visited. A "seen" set would report the second occurrence of any
   // repeated object as circular, and this store repeats objects constantly:
   // `EMPTY_COLLECTION` from utils/collections is the literal initial state of
-  // the clocks, docks, connections and beacons slices, and none of them are
-  // rehydrated into fresh objects. A test reading `state.docks.order.length`
+  // the clocks, connections and beacons slices, and none of them are
+  // rehydrated into fresh objects. A test reading `state.beacons.order.length`
   // would silently get 10 — the length of the string '[Circular]' — instead
   // of 0.
   //
@@ -105,6 +106,21 @@ const toJsonSafe = (value: unknown): unknown => {
  */
 const typedStore: { getState(): RootState } = store;
 
+const getFirmwareSnapshot = (): FirmwareUpdateSnapshot => {
+  const { artifact, loadingTargets, runs } =
+    typedStore.getState().firmwareUpdate;
+  return {
+    artifactReady: Boolean(artifact),
+    loadingTargets,
+    runs: Object.fromEntries(
+      Object.entries(runs).map(([id, run]) => [
+        id,
+        { ...run, error: run.error ? { ...run.error } : undefined },
+      ])
+    ),
+  };
+};
+
 const createBridge = (): E2EBridge => ({
   version: BRIDGE_PROTOCOL_VERSION,
 
@@ -118,6 +134,8 @@ const createBridge = (): E2EBridge => ({
   messages: getMessages,
 
   clearMessages,
+
+  firmwareSnapshot: getFirmwareSnapshot,
 
   getShowStageStatuses() {
     return getSetupStageStatuses(typedStore.getState());

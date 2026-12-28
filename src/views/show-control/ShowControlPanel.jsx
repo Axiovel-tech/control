@@ -1,14 +1,13 @@
 import Box from '@mui/material/Box';
 import List from '@mui/material/List';
 
-import { hasFeature } from '~/utils/configuration';
-
+import AdaptToVenueDialog from './AdaptToVenueDialog';
 import AuthorizationButton from './AuthorizationButton';
 import EnvironmentEditorDialog from './EnvironmentEditorDialog';
-import LoadShowFromCloudDialog from './LoadShowFromCloudDialog';
 import ManualPreflightChecksDialog from './ManualPreflightChecksDialog';
 import OnboardPreflightChecksDialog from './OnboardPreflightChecksDialog';
 import ShowControlPanelUpperSegment from './ShowControlPanelUpperSegment';
+import ShowMusicRow from './ShowMusicRow';
 import StartTimeDialog from './StartTimeDialog';
 import TakeoffAreaSetupDialog from './TakeoffAreaSetupDialog';
 
@@ -22,12 +21,13 @@ const ShowControlPanel = () => (
 
     <Box className='bottom-bar'>
       <List dense disablePadding>
+        <ShowMusicRow />
         <AuthorizationButton />
       </List>
     </Box>
 
-    {hasFeature('loadShowFromCloud') && <LoadShowFromCloudDialog />}
     <EnvironmentEditorDialog />
+    <AdaptToVenueDialog />
     <StartTimeDialog />
     <TakeoffAreaSetupDialog />
     <OnboardPreflightChecksDialog />

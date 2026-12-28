@@ -1,8 +1,6 @@
 import { errorToString } from '~/error-handling';
 import { areFlightCommandsBroadcast } from '~/features/mission/selectors';
-import { showError } from '~/features/snackbar/actions';
 import { getSelectedUAVIds } from '~/features/uavs/selectors';
-import i18n from '~/i18n';
 import messageHub from '~/message-hub';
 import type { AppThunk } from '~/store/reducers';
 
@@ -11,6 +9,7 @@ import {
   getShowRTHTarget,
   type ShowRTHSelection,
 } from './selection';
+import { selectShowRTHDialog, selectShowRTHPlanHolders } from './selectors';
 import { openShowRTHDialog, setShowRTHStatus } from './slice';
 
 /**
@@ -19,32 +18,17 @@ import { openShowRTHDialog, setShowRTHStatus } from './slice';
  * When drones hold a certified `.gdm` RTH plan, opens the dialog that selects
  * which of them return. Otherwise calls `fallback`, which is the RTH command
  * of a show without such a plan (every `.skyc` show).
- *
- * If the server cannot be asked, nothing is sent: a `.gdm` show must not
- * silently fall back to an uncertified RTH.
  */
 export const requestReturnToHome =
   (fallback: () => void): AppThunk =>
-  async (dispatch, getState) => {
-    let planHolders: string[];
-    try {
-      planHolders = await messageHub.execute.getShowRTHPlanHolders();
-    } catch (error) {
-      showError(
-        i18n.t('showRTHDialog.planQueryFailed', {
-          error: errorToString(error),
-        }),
-        { permanent: true }
-      );
-      return;
-    }
-
-    if (planHolders.length === 0) {
+  (dispatch, getState) => {
+    const state = getState();
+    const planHolders = selectShowRTHPlanHolders(state);
+    if (planHolders === undefined) {
       fallback();
       return;
     }
 
-    const state = getState();
     dispatch(
       openShowRTHDialog({
         planHolders,
@@ -61,9 +45,10 @@ export const requestReturnToHome =
  * Sends the selected drones home along their certified RTH paths.
  */
 export const sendShowRTH =
-  (selection: ShowRTHSelection): AppThunk =>
-  async (dispatch) => {
-    const target = getShowRTHTarget(selection);
+  (selection: ShowRTHSelection): AppThunk<Promise<void>> =>
+  async (dispatch, getState) => {
+    const { planHolders } = selectShowRTHDialog(getState());
+    const target = getShowRTHTarget(selection, planHolders);
     if (target === undefined) {
       return;
     }

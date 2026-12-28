@@ -1,5 +1,6 @@
 import groupBy from 'lodash-es/groupBy';
 import isNil from 'lodash-es/isNil';
+import mean from 'lodash-es/mean';
 import orderBy from 'lodash-es/orderBy';
 import sortBy from 'lodash-es/sortBy';
 import { getDistance as haversineDistance } from 'ol/sphere';
@@ -63,18 +64,6 @@ export const getColorOverrideToUAVIdsMap = createSelector(
     return result;
   }
 );
-
-/**
- * Returns the IDs of the UAVs whose LED light color is currently being overridden to the
- * given color.
- */
-export const getUAVIdsWithColorOverride = (
-  state: RootState,
-  color: string
-): string[] => {
-  const overrideMap = getColorOverrideToUAVIdsMap(state);
-  return overrideMap[color] ?? EMPTY_ARRAY;
-};
 
 /**
  * Returns the list of UAV IDs that should be shown on the UI, in the
@@ -148,6 +137,21 @@ export const getAverageHeadingOfActiveUAVs = (state: RootState) => {
     .map((uavId) => getCurrentHeadingByUavId(state, uavId))
     .filter((x) => typeof x === 'number');
   return getMeanAngle(headings);
+};
+
+/**
+ * Returns the average altitude of the active UAVs above mean sea level, or
+ * undefined if none of them knows its altitude.
+ */
+export const getAverageAMSLOfActiveUAVs = (
+  state: RootState
+): number | undefined => {
+  // This will include drones that are sleeping, but that's okay.
+  // See discussion in https://github.com/skybrush-io/live/issues/80
+  const altitudes = getActiveUAVIds(state)
+    .map((uavId) => getCurrentGPSPositionByUavId(state, uavId)?.amsl)
+    .filter((amsl): amsl is number => Number.isFinite(amsl));
+  return altitudes.length > 0 ? mean(altitudes) : undefined;
 };
 
 /**
