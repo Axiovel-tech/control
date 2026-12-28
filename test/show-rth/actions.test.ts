@@ -37,7 +37,7 @@ jest.mock('~/features/uavs/selectors', () => ({
 
 import { areFlightCommandsBroadcast } from '~/features/mission/selectors';
 import { requestReturnToHome, sendShowRTH } from '~/features/show-rth/actions';
-import reducer from '~/features/show-rth/slice';
+import reducer, { closeShowRTHDialog } from '~/features/show-rth/slice';
 import messageHub from '~/message-hub';
 import type { AppDispatch, AppThunk } from '~/store/reducers';
 import { createUAVOperationThunks } from '~/utils/messaging';
@@ -193,6 +193,30 @@ describe('sendShowRTH', () => {
     expect(store.getState().dialogs.showRTH.status).toEqual({
       state: 'error',
       error: 'RTH refused: The show is not running',
+    });
+  });
+
+  test('ignores a late result after the dialog is reopened', async () => {
+    let finish!: (outcome: Awaited<ReturnType<typeof startShowRTH>>) => void;
+    startShowRTH.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    const pending = dispatchThunk(
+      store,
+      sendShowRTH({ returnAll: false, selected: ['01'] })
+    );
+    expect(store.getState().dialogs.showRTH.status.state).toBe('sending');
+
+    store.dispatch(closeShowRTHDialog());
+    dispatchThunk(store, requestReturnToHome(jest.fn()));
+    finish({ branchTimeUs: 42_000_000, succeeded: ['01'], failures: {} });
+    await pending;
+
+    expect(store.getState().dialogs.showRTH).toMatchObject({
+      open: true,
+      status: { state: 'idle' },
     });
   });
 

@@ -66,7 +66,6 @@ const ShowRTHDialog = ({
   return (
     <DraggableDialog
       fullWidth
-      disableEscapeKeyDown={sending}
       maxWidth='sm'
       open
       title={t('showRTHDialog.title')}
@@ -95,8 +94,8 @@ const ShowRTHDialog = ({
         <ShowRTHOutcomeSummary status={status} />
       </Box>
       <DialogActions>
+        {/* Regular RTH stays available while a request is pending. */}
         <Button
-          disabled={sending}
           onClick={() => {
             closeDialog();
             onRegularRTH();
@@ -106,9 +105,7 @@ const ShowRTHDialog = ({
             ? t('showRTHDialog.regularAll')
             : t('showRTHDialog.regularSelected')}
         </Button>
-        <Button disabled={sending} onClick={closeDialog}>
-          {t('general.action.close')}
-        </Button>
+        <Button onClick={closeDialog}>{t('general.action.close')}</Button>
         <Button
           color='error'
           disabled={!canSend}

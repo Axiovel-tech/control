@@ -10,7 +10,11 @@ import {
   type ShowRTHSelection,
 } from './selection';
 import { selectShowRTHDialog, selectShowRTHPlanHolders } from './selectors';
-import { openShowRTHDialog, setShowRTHStatus } from './slice';
+import {
+  openShowRTHDialog,
+  setShowRTHStatus,
+  type ShowRTHStatus,
+} from './slice';
 
 /**
  * Handles the RTH button.
@@ -53,13 +57,20 @@ export const sendShowRTH =
       return;
     }
 
-    dispatch(setShowRTHStatus({ state: 'sending' }));
+    const sending: ShowRTHStatus = { state: 'sending' };
+    dispatch(setShowRTHStatus(sending));
+
+    let result: ShowRTHStatus;
     try {
       const outcome = await messageHub.execute.startShowRTH(target);
-      dispatch(setShowRTHStatus({ state: 'sent', ...outcome }));
+      result = { state: 'sent', ...outcome };
     } catch (error) {
-      dispatch(
-        setShowRTHStatus({ state: 'error', error: errorToString(error) })
-      );
+      result = { state: 'error', error: errorToString(error) };
+    }
+
+    // The operator may have closed or reopened the dialog in the meantime; a
+    // late result must not block the new request.
+    if (selectShowRTHDialog(getState()).status === sending) {
+      dispatch(setShowRTHStatus(result));
     }
   };
