@@ -4,7 +4,7 @@ import { createNextState } from '@reduxjs/toolkit';
 import isEqual from 'lodash-es/isEqual';
 import { createMigrate } from 'redux-persist';
 
-import { BatteryThresholdType } from '~/features/safety/model';
+import { BatteryThresholdType, GeofenceAction } from '~/features/safety/model';
 import {
   DEFAULT_BATTERY_CELL_COUNT,
   LIPO_CRITICAL_VOLTAGE_THRESHOLD,
@@ -161,6 +161,13 @@ const migrations = {
     // had before starts again from the default layout
     if (JSON.stringify(state.workbench)?.includes('"venue-plan"')) {
       delete state.workbench;
+    }
+  }),
+  9: createNextState((state) => {
+    // The fence action is the drones' own parameter: the old default, Return,
+    // is no longer written over it on every upload
+    if (state.mission?.geofenceAction === GeofenceAction.RETURN) {
+      state.mission.geofenceAction = GeofenceAction.KEEP_CURRENT;
     }
   }),
 };
