@@ -10,11 +10,11 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { PAD_CHECK_M, PAD_MARGIN_M } from '~/features/show-height/constants';
-import type {
-  DroneHeight,
-  HeightNotice,
-  HeightNoticeLevel,
-  UnreadDrone,
+import {
+  type DroneHeight,
+  type HeightNotice,
+  isAlarming,
+  type UnreadDrone,
 } from '~/features/show-height/evaluate';
 import type { NoFloorReason } from '~/features/show-height/floor';
 import {
@@ -24,11 +24,12 @@ import {
 } from '~/features/show-height/labels';
 import type { NoReadingReason } from '~/features/show-height/reading';
 
-const SEVERITIES: Record<HeightNoticeLevel, AlertColor> = {
-  info: 'success',
-  warning: 'warning',
-  strong: 'error',
-};
+const severityOf = (notice: HeightNotice): AlertColor =>
+  isAlarming(notice)
+    ? 'error'
+    : notice.level === 'info'
+      ? 'success'
+      : 'warning';
 
 const NO_FLOOR_KEYS: Record<NoFloorReason, string> = {
   noOrigin: 'showHeight.noFloor.noOrigin',
@@ -61,6 +62,10 @@ const describeNotice = (notice: HeightNotice, t: TFunction): string => {
       return t(NO_FLOOR_KEYS[notice.reason]);
     case 'commonOffset':
       return describeCommonOffset(notice.offset, t);
+    case 'stageMeasured':
+      return t('showHeight.stage.measured', {
+        cm: centimetres(notice.stageHeight),
+      });
     case 'lowClearance':
       return t('showHeight.lowClearance', {
         cm: Math.round(notice.clearance * 100),
@@ -100,7 +105,7 @@ export const HeightNotices = ({ notices }: { notices: HeightNotice[] }) => {
       data-testid='show-height-dialog.notice'
       data-kind={notice.kind}
       data-level={notice.level}
-      severity={SEVERITIES[notice.level]}
+      severity={severityOf(notice)}
     >
       {describeNotice(notice, t)}
       {notice.kind === 'commonOffset' && notice.level !== 'info' && (

@@ -56,6 +56,7 @@ import {
   setEnvironmentType,
 } from '~/features/show/slice';
 import {
+  changeStageHeight,
   confirmShowHeight,
   startShowHeightOver,
 } from '~/features/show-height/actions';
@@ -146,6 +147,26 @@ describe('the show height dialog', () => {
     store.dispatch(_averagingFinished(readingsAbove(...tags)));
     return render(store, <ShowHeightDialog />);
   };
+
+  test('fills in the stage that the drones measure, to be confirmed', () => {
+    const store = createStore();
+    store.run(changeStageHeight(undefined));
+    store.dispatch(_averagingFinished(readingsAbove(0.44, 0.44, 0.94)));
+    store.dispatch(openShowHeightDialog());
+    const markup = render(store, <ShowHeightDialog />);
+    expect(markup).toContain('value="0.40"');
+    expect(markup).toContain('showHeight.stageFromDrones()');
+    expect(markup).toContain('showHeight.stage.measured(40)');
+    expect(markup).toContain('data-testid="show-height-dialog.acknowledge"');
+    expect(markup).toContain('MuiAlert-colorWarning');
+    expect(markup).not.toContain('MuiAlert-colorError');
+
+    store.run(changeStageHeight(0.4));
+    const entered = render(store, <ShowHeightDialog />);
+    expect(entered).toContain('value="0.4"');
+    expect(entered).not.toContain('showHeight.stageFromDrones');
+    expect(entered).not.toContain('show-height-dialog.acknowledge');
+  });
 
   test('puts the strong notices first and says what to do', () => {
     const markup = dialogWith(0.09, 0.09, 0.14, 0.14);

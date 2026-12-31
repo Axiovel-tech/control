@@ -26,6 +26,7 @@ import showReducer, {
 import showHeightSaga from '~/features/show-height/saga';
 import showHeightReducer, {
   _averagingFinished,
+  _stageHeightChanged,
 } from '~/features/show-height/slice';
 import uavsReducer from '~/features/uavs/slice';
 import uploadReducer from '~/features/upload/slice';
@@ -69,7 +70,10 @@ export const show = (showHash: string, pads: number[]) =>
     },
   });
 
-/** A store with the slices the step reads, a loaded show and fresh heights. */
+/**
+ * A store with the slices the step reads, a loaded show, fresh heights and 0
+ * entered as the stage height.
+ */
 export const createStore = () => {
   const sagas = createSagaMiddleware();
   const store = configureStore({
@@ -108,5 +112,6 @@ export const createStore = () => {
   dispatch(rtlsSurveyProfileLoaded({ cell: CELL, profile: PROFILE }));
   dispatch(setRtlsAnchors(surveyedAnchors()));
   dispatch(_averagingFinished(readingsAbove(0.07, 0.07, 0.57)));
+  dispatch(_stageHeightChanged(0));
   return { dispatch, run, state, store };
 };

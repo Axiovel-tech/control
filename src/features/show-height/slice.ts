@@ -39,8 +39,11 @@ export type StaleReason = 'survey' | 'floor' | 'show' | 'stage' | 'startedOver';
 
 export type ShowHeightSliceState = {
   dialogOpen: boolean;
-  /** Planned height of the stage above the hall floor, metres. */
-  stageHeight: number;
+  /**
+   * Height of the stage above the hall floor that the operator entered,
+   * metres; until then the drones give it.
+   */
+  stageHeight?: number;
   /** The heights read last, by drone. */
   readings: Record<string, PadReading>;
   /** When the average that runs now was started. */
@@ -54,7 +57,6 @@ export type ShowHeightSliceState = {
 
 const initialState: ShowHeightSliceState = {
   dialogOpen: false,
-  stageHeight: 0,
   readings: {},
 };
 
@@ -70,7 +72,7 @@ const { actions, reducer } = createSlice({
       state.dialogOpen = false;
     }),
 
-    _stageHeightChanged(state, { payload }: PayloadAction<number>) {
+    _stageHeightChanged(state, { payload }: PayloadAction<number | undefined>) {
       state.stageHeight = payload;
     },
 

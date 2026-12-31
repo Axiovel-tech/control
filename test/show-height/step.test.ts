@@ -328,6 +328,32 @@ describe('show height step', () => {
     expect(configOf(state(), '1').padHeightOffset).toBe(0.08);
   });
 
+  test('the drones give the stage height until the operator enters one', () => {
+    const { dispatch, run, state } = createStore();
+    run(changeStageHeight(undefined));
+    dispatch(_averagingFinished(readingsAbove(0.29, 0.29, 0.79)));
+    run(confirmShowHeight());
+    expect(state().showHeight.record?.stageHeight).toBe(0.25);
+    expect(configOf(state(), '1')).toMatchObject({
+      amslReference: ORIGIN_AMSL - 1.21,
+      padHeightOffset: 0,
+    });
+
+    // later readings do not move what is set, nor does the same height typed
+    dispatch(_averagingFinished(readingsAbove(0.39, 0.39, 0.89)));
+    run(changeStageHeight(0.25));
+    expect(getShowHeightDecision(state())).toBe('set');
+    expect(getShowHeightDraft(state())?.stageHeight).toBe(0.25);
+
+    run(changeStageHeight(0.2));
+    expect(getShowHeightDecision(state())).toBe('stale');
+    run(confirmShowHeight());
+    expect(configOf(state(), '1')).toMatchObject({
+      amslReference: ORIGIN_AMSL - 1.26,
+      padHeightOffset: 0.15,
+    });
+  });
+
   test('nothing changes the height while an upload runs', () => {
     const { dispatch, run, state } = createStore();
     run(confirmShowHeight());
