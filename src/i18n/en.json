@@ -1480,7 +1480,7 @@
     "title": "Adapt show to venue"
   },
   "showHeight": {
-    "acknowledge": "I checked this. Set the height anyway.",
+    "acknowledge": "I checked this",
     "averaging": "Averaging the heights…",
     "confirm": "Set show height",
     "confirmDrones": "Save the new readings",
@@ -1545,8 +1545,10 @@
       "asPlanned": "The stage is at its planned height.",
       "higher": "The stage is {{cm}} cm higher than planned, the anchors stand lower, or the tag sits higher on the drone.",
       "lower": "The stage is {{cm}} cm lower than planned, the anchors stand higher, or the tag sits lower on the drone.",
-      "measure": "Measure the stage once with a tape. The show keeps its height above the hall floor."
+      "measure": "Measure the stage once with a tape. The show keeps its height above the hall floor.",
+      "measured": "The drones measure a stage of {{cm}} cm, and the show counts from there. Type the right height if the stage is another one."
     },
+    "stageFromDrones": "Measured by the drones",
     "stageHeight": "Stage above hall floor",
     "startOver": "Set again for all drones",
     "step": {

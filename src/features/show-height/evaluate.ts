@@ -2,12 +2,15 @@
  * @file The show height and what the drones on their pads say about it.
  *
  * Heights are metres, up, in the anchors' frame, whose 0 is at `ORIGIN_ALT`.
- * The show's own 0 stands at `showZero` = floor + stage + tag. A drone's
+ * The show's own 0 stands at `showZero` = floor + stage + tag. Unless the
+ * operator entered the stage, it is as high as the drones stand. A drone's
  * offset is its measured height minus its planned one; the offset the fleet
  * has in common is its median, and what is left is the drone's own error. When
  * two halves of the fleet stand apart, their middle suits neither: the half
  * closer to the plan counts then.
  */
+
+import clamp from 'lodash-es/clamp';
 
 import {
   FLEET_NOTICE_M,
@@ -15,6 +18,7 @@ import {
   GROUP_GAP_M,
   GROUP_SPREAD_M,
   MAX_PAD_OFFSET_M,
+  MAX_STAGE_HEIGHT_M,
   MIN_CLEARANCE_M,
   PAD_CHECK_M,
   PAD_MARGIN_M,
@@ -51,6 +55,7 @@ export type HeightNoticeLevel = 'info' | 'warning' | 'strong';
 export type HeightNotice =
   | { kind: 'noFloor'; level: 'warning'; reason: NoFloorReason }
   | { kind: 'commonOffset'; level: HeightNoticeLevel; offset: number }
+  | { kind: 'stageMeasured'; level: HeightNoticeLevel; stageHeight: number }
   | { kind: 'lowClearance'; level: 'strong'; clearance: number }
   | { kind: 'fewRead'; level: 'strong'; read: number; total: number }
   | { kind: 'singleDrone'; level: 'warning' }
@@ -71,6 +76,8 @@ export type HeldShowHeight = {
   amslReference: number;
   /** The offset the fleet has in common (`c`). */
   commonOffset: number;
+  /** The stage above the hall floor; absent when the floor is not known. */
+  stageHeight?: number;
 };
 
 export type ShowHeightEvaluation = HeldShowHeight & {
@@ -175,16 +182,12 @@ export const mayStillTakeOff = ({ error, offset }: DroneHeight): boolean =>
   roundMm(Math.abs(error) - PAD_MARGIN_M) <= UNCERTAIN_MARGIN_M &&
   roundMm(Math.abs(offset) - MAX_PAD_OFFSET_M) <= UNCERTAIN_MARGIN_M;
 
-const commonOffsetNotice = (offset: number): HeightNotice => ({
-  kind: 'commonOffset',
-  level:
-    Math.abs(offset) > FLEET_STRONG_M
-      ? 'strong'
-      : Math.abs(offset) > FLEET_NOTICE_M
-        ? 'warning'
-        : 'info',
-  offset,
-});
+const levelOf = (height: number): HeightNoticeLevel =>
+  Math.abs(height) > FLEET_STRONG_M
+    ? 'strong'
+    : Math.abs(height) > FLEET_NOTICE_M
+      ? 'warning'
+      : 'info';
 
 /**
  * What the readings are worth as the height of the whole fleet; it does not
@@ -251,6 +254,7 @@ function groupSpreadNotices(
 function noticesOf(
   { floor, noFloor, tiersDiffer }: SurveyHeights,
   commonOffset: number,
+  measuredStage: number | undefined,
   groups: readonly HeightGroup[],
   lowest: number | undefined
 ): HeightNotice[] {
@@ -262,7 +266,19 @@ function noticesOf(
       reason: noFloor ?? 'noProfile',
     });
   } else {
-    notices.push(commonOffsetNotice(commonOffset));
+    notices.push(
+      measuredStage
+        ? {
+            kind: 'stageMeasured',
+            level: levelOf(measuredStage),
+            stageHeight: measuredStage,
+          }
+        : {
+            kind: 'commonOffset',
+            level: levelOf(commonOffset),
+            offset: commonOffset,
+          }
+    );
   }
   const clearance =
     lowest === undefined ? undefined : roundMm(lowest - commonOffset);
@@ -292,6 +308,10 @@ const SAME_AS_TWO_HEIGHTS: Array<HeightNotice['kind']> = [
 const mostSeriousFirst = (notices: HeightNotice[]): HeightNotice[] =>
   notices.sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
 
+/** Whether something is wrong; a high stage only has to be confirmed. */
+export const isAlarming = ({ kind, level }: HeightNotice): boolean =>
+  level === 'strong' && kind !== 'stageMeasured';
+
 /** Whether the show height may only be set with an extra confirmation. */
 export const needsConfirmation = (notices: readonly HeightNotice[]): boolean =>
   notices.some(({ level }) => level === 'strong');
@@ -301,6 +321,9 @@ export const canBeUploaded = ({
   commonOffset,
 }: Pick<HeldShowHeight, 'commonOffset'>): boolean =>
   Math.abs(commonOffset) <= MAX_PAD_OFFSET_M;
+
+const nearestToZero = (offsets: number[]): number =>
+  offsets.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a));
 
 /**
  * Works out the show height from the hall floor and the stage height, or
@@ -319,7 +342,8 @@ export function evaluateShowHeight({
   pads: readonly PlannedPad[];
   readings: Readonly<Record<string, PadReading>>;
   survey: SurveyHeights;
-  stageHeight: number;
+  /** What the operator entered; without it the drones give the stage. */
+  stageHeight?: number;
   /** The lowest planned height after the climb. */
   lowest?: number;
   held?: HeldShowHeight;
@@ -344,23 +368,32 @@ export function evaluateShowHeight({
   }
 
   const { floor } = survey;
+  // a height that is set stays, wherever the drones stand
+  const halves = held === undefined ? twoHalves(measured) : undefined;
+  const offsetFrom = (zero: number) =>
+    nearestToZero(
+      (halves ?? [{ raised: middle }]).map(({ raised }) => raised - zero)
+    );
+  const measuredStage =
+    held === undefined && floor !== undefined && stageHeight === undefined
+      ? clamp(
+          Math.round(offsetFrom(floor + TAG_HEIGHT_M) * 100) / 100,
+          0,
+          MAX_STAGE_HEIGHT_M
+        )
+      : undefined;
+  const stage =
+    held === undefined ? (stageHeight ?? measuredStage ?? 0) : held.stageHeight;
   const showZero = roundMm(
     held !== undefined
       ? held.amslReference - originAmsl
       : floor === undefined
         ? middle
-        : floor + stageHeight + TAG_HEIGHT_M
-  );
-  // a height that is set stays, wherever the drones stand
-  const halves = held === undefined ? twoHalves(measured) : undefined;
-  const offsets = (halves ?? [{ raised: middle }]).map(
-    ({ raised }) => raised - showZero
+        : floor + (stage ?? 0) + TAG_HEIGHT_M
   );
   const commonOffset =
     held?.commonOffset ??
-    (floor === undefined
-      ? 0
-      : roundMm(offsets.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a))));
+    (floor === undefined ? 0 : roundMm(offsetFrom(showZero)));
   const drones = measured
     .map(({ planned, height }) =>
       droneHeight(planned, height, { showZero, commonOffset })
@@ -380,7 +413,9 @@ export function evaluateShowHeight({
     showZero,
     amslReference: roundMm(originAmsl + showZero),
     commonOffset,
-    ...(floor === undefined ? {} : { floor: roundMm(floor) }),
+    ...(floor === undefined
+      ? {}
+      : { floor: roundMm(floor), stageHeight: stage }),
     drones,
     unread: pads.flatMap((planned) => {
       const reading = readings[planned.uavId];
@@ -394,7 +429,7 @@ export function evaluateShowHeight({
         ? readingNotices(drones, pads.length, floor, halves)
         : []),
       ...[
-        ...noticesOf(survey, commonOffset, groups, lowest),
+        ...noticesOf(survey, commonOffset, measuredStage, groups, lowest),
         ...groupSpreadNotices(groups, drones),
       ].filter(
         ({ kind }) =>

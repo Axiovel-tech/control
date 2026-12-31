@@ -69,16 +69,23 @@ export const openShowHeightDialogAndRead = (): AppThunk => (dispatch) => {
   void dispatch(readPadHeights());
 };
 
-/** Changes the stage height; a record set with another one no longer holds. */
+/**
+ * Changes the stage height, or leaves it to the drones when there is none. A
+ * record set with another one no longer holds.
+ */
 export const changeStageHeight =
-  (stageHeight: number): AppThunk =>
+  (stageHeight: number | undefined): AppThunk =>
   (dispatch, getState) => {
     const { stageHeight: current, record } = getShowHeightState(getState());
     if (stageHeight === current || isUploadInProgress(getState())) {
       return;
     }
     dispatch(_stageHeightChanged(stageHeight));
-    if (record?.stageHeight !== undefined) {
+    if (
+      stageHeight !== undefined &&
+      record?.stageHeight !== undefined &&
+      record.stageHeight !== stageHeight
+    ) {
       dispatch(showHeightBecameStale('stage'));
     }
   };
@@ -129,7 +136,7 @@ export const confirmShowHeight = (): AppThunk => (dispatch, getState) => {
     return;
   }
 
-  const { showZero, commonOffset, amslReference, floor, drones } = draft;
+  const { showZero, commonOffset, amslReference, stageHeight, drones } = draft;
   const { surveyId, originAmsl, floorsAmsl } = getSurveyHeights(state);
   dispatch(
     showHeightSet({
@@ -140,9 +147,7 @@ export const confirmShowHeight = (): AppThunk => (dispatch, getState) => {
       originAmsl,
       floorsAmsl,
       showHash,
-      ...(floor === undefined
-        ? {}
-        : { stageHeight: getShowHeightState(state).stageHeight }),
+      ...(stageHeight === undefined ? {} : { stageHeight }),
       setAt: Date.now(),
       drones: byDrone(drones),
     })

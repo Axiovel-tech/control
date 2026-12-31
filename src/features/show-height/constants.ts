@@ -25,10 +25,13 @@ export const MAX_PAD_OFFSET_M = 0.5;
  */
 export const UNCERTAIN_MARGIN_M = 0.03;
 
-/** Past this common offset the operator gets a notice. */
+/** The highest stage above the hall floor. */
+export const MAX_STAGE_HEIGHT_M = 20;
+
+/** Past this common offset or measured stage the operator gets a notice. */
 export const FLEET_NOTICE_M = 0.1;
 
-/** Past this common offset the operator must confirm. */
+/** Past this one the operator must confirm. */
 export const FLEET_STRONG_M = 0.3;
 
 /** Two height groups that differ by more than this get a warning. */

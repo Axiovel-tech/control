@@ -184,6 +184,47 @@ describe('show height', () => {
     expect(levelsOf(result.notices)).toEqual({ commonOffset: 'info' });
   });
 
+  test.each([
+    ['a stage', [0.25, 0.25, 0.75], 0.25, 0, { stageMeasured: 'warning' }],
+    // one box too many does not move the show
+    ['one of three', [0.4, 0.6, 0.9], 0.4, 0, { stageMeasured: 'strong' }],
+    [
+      'readings a little high',
+      [0.034, 0.034, 0.534],
+      0.03,
+      0.004,
+      { stageMeasured: 'info' },
+    ],
+    // a stage is never below the floor
+    [
+      'readings too low',
+      [-0.2, -0.2, 0.3],
+      0,
+      -0.2,
+      { commonOffset: 'warning' },
+    ],
+  ])(
+    'without an entry the drones give the stage: %s',
+    (_name, raised, stageHeight, commonOffset, notices) => {
+      const result = evaluate(
+        [0, 0, 0.5],
+        raised.map((height) => height + TAG),
+        { stageHeight: undefined }
+      );
+      expect(result.stageHeight).toBe(stageHeight);
+      expect(result.showZero).toBeCloseTo(-1.5 + stageHeight + TAG);
+      expect(result.commonOffset).toBeCloseTo(commonOffset);
+      expect(levelsOf(result.notices)).toEqual(notices);
+    }
+  );
+
+  test('an entry counts, whatever the drones measure', () => {
+    const result = evaluate([0, 0], [0.29, 0.29], { stageHeight: 0 });
+    expect(result.stageHeight).toBe(0);
+    expect(result.commonOffset).toBe(0.25);
+    expect(levelsOf(result.notices)).toEqual({ commonOffset: 'warning' });
+  });
+
   test('drones on planned boxes are on plan', () => {
     const { drones } = evaluate(
       [0, 0.5, 0, 0.5],
