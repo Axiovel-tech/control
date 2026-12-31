@@ -88,7 +88,7 @@ const storeWithProblems = () => {
   const { dispatch, run } = store;
   dispatch(openOnboardPreflightChecksDialog());
   run(confirmShowHeight());
-  dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.17)));
+  dispatch(_averagingFinished(readingsAbove(0.47, 0.07, 0.17)));
   run(confirmShowHeight());
   dispatch(_setMapping(['1', '9', '3']));
   return store;
@@ -125,6 +125,18 @@ describe('the drones that will refuse to take off', () => {
   });
 });
 
+describe('a drone that can take off but may stand on a wrong box', () => {
+  test.each(Object.entries(PLACES))('is named in the %s', (_name, place) => {
+    const store = createStore();
+    store.dispatch(openOnboardPreflightChecksDialog());
+    store.dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.57)));
+    store.run(confirmShowHeight());
+    const markup = render(store, place);
+    expect(markup).toContain('showHeight.problem.toCheck(1)');
+    expect(markup).not.toContain('showHeight.problem.tooHigh');
+  });
+});
+
 describe('the show height dialog', () => {
   const dialogWith = (...tags: number[]) => {
     const store = createStore();
@@ -136,7 +148,7 @@ describe('the show height dialog', () => {
   };
 
   test('puts the strong notices first and says what to do', () => {
-    const markup = dialogWith(0.09, 0.09, 0.29, 0.29);
+    const markup = dialogWith(0.09, 0.09, 0.14, 0.14);
     const places = [
       'data-level="strong"',
       'show-height-dialog.outside',
@@ -145,6 +157,15 @@ describe('the show height dialog', () => {
     ].map((text) => markup.indexOf(text));
     expect(places).not.toContain(-1);
     expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  test('tells drones to check from those that stay on the ground', () => {
+    const markup = dialogWith(0.07, 0.27, 0.57, 0.17);
+    expect(markup).toContain('showHeight.drone.outsideAction(1)');
+    expect(markup).toContain('showHeight.drone.toCheckAction(1)');
+    expect(markup).toMatch(/data-uav="2" data-outside="false"/);
+    expect(markup).toMatch(/data-uav="2" data-state="check"/);
+    expect(markup).toMatch(/data-uav="4" data-outside="true"/);
   });
 
   test('has no row of offsets while no whole group is inside', () => {

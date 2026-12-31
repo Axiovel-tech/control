@@ -1497,6 +1497,10 @@
       "outside_one": "{{count}} drone stands outside its take-off margin of ±{{margin}} cm",
       "outside_other": "{{count}} drones stand outside their take-off margin of ±{{margin}} cm",
       "row": "{{drone}}, pad at {{pad}} m: {{problem}}",
+      "toCheckAction_one": "It can take off. Check that it stands on the right box.",
+      "toCheckAction_other": "They can take off. Check that they stand on the right boxes.",
+      "toCheck_one": "{{count}} drone stands more than {{margin}} cm off",
+      "toCheck_other": "{{count}} drones stand more than {{margin}} cm off",
       "tooHigh": "{{cm}} cm too high",
       "tooLow": "{{cm}} cm too low"
     },
@@ -1522,16 +1526,18 @@
     "noReadings": "No drone in the show gives a height.",
     "problem": {
       "title": "Heights on the pads:",
+      "toCheck": "Check the height: {{drones}}",
       "tooHigh": "Too high to take off: {{drones}}",
       "tooLow": "Too low to take off: {{drones}}",
-      "unchecked": "Height not checked: {{drones}}"
+      "unchecked": "Height not read: {{drones}}"
     },
     "readAgain": "Read again",
     "sideView": {
-      "allowed": "Drones may stand here (±{{cm}} cm)",
+      "allowed": "Can take off, check the box (±{{cm}} cm)",
       "floor": "Hall floor",
       "label": "Side view of the drones on their pads",
       "offset": "Off plan",
+      "onPad": "On the pad (±{{cm}} cm)",
       "pad": "Pad",
       "planned": "Planned pad",
       "stage": "Planned stage",

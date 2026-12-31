@@ -7,7 +7,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
-import { PAD_MARGIN_M } from '~/features/show-height/constants';
+import { PAD_CHECK_M, PAD_MARGIN_M } from '~/features/show-height/constants';
 import type {
   PlannedPad,
   ShowHeightEvaluation,
@@ -32,10 +32,10 @@ const TOP = 44;
 const BOTTOM = 62;
 const FONT = 13;
 
-/** How strongly the band where drones may stand is filled. */
-const ALLOWED_OPACITY = 0.2;
+/** How strongly the bands where drones may stand are filled. */
+const BAND_OPACITY = 0.2;
 
-/** Drones closer than this only get a name when they are outside. */
+/** Drones closer than this only get a name when something is wrong. */
 const MIN_PITCH_FOR_NAMES = 26;
 
 type Scale = (height: number) => number;
@@ -55,14 +55,15 @@ const DroneMark = ({
   const { error, height, state, uavId, x } = drone;
   const color = {
     inside: palette.success.main,
+    check: palette.warning.main,
     outside: palette.error.main,
     unread: palette.text.disabled,
   }[state];
   const feet = y(height);
-  const outside = state === 'outside';
-  const tooLow = outside && error !== undefined && error < 0;
+  const off = state === 'outside' || state === 'check';
+  const tooLow = off && error !== undefined && error < 0;
   const label =
-    outside && error !== undefined
+    off && error !== undefined
       ? `${uavId}: ${signedCentimetres(error)} cm`
       : uavId;
   return (
@@ -98,15 +99,15 @@ const DroneMark = ({
         r={half * 0.45}
         fill={state === 'unread' ? palette.background.paper : color}
       />
-      {(named || outside) && (
+      {(named || off) && (
         <text
           x={x}
           // away from the neighbours, which stand at the right height
           y={tooLow ? feet + 15 : feet - 19}
           fontSize={FONT}
-          fontWeight={outside ? 700 : 400}
+          fontWeight={off ? 700 : 400}
           textAnchor='middle'
-          fill={outside ? color : palette.text.primary}
+          fill={off ? color : palette.text.primary}
           stroke={palette.background.paper}
           strokeWidth={3}
           strokeOpacity={0.7}
@@ -130,7 +131,11 @@ const GroupMark = ({
   y: Scale;
 }) => {
   const { palette } = useTheme();
-  const { allowed, left, offset, pad, planned, right } = group;
+  const { allowed, left, offset, onPad, pad, planned, right } = group;
+  const bands = [
+    { band: allowed, color: palette.warning.main },
+    { band: onPad, color: palette.success.main },
+  ];
   const width = right - left;
   return (
     <g data-pad={pad}>
@@ -144,15 +149,19 @@ const GroupMark = ({
           stroke={palette.divider}
         />
       )}
-      {allowed && (
-        <rect
-          x={left}
-          y={y(allowed.to)}
-          width={width}
-          height={y(allowed.from) - y(allowed.to)}
-          fill={palette.success.main}
-          fillOpacity={ALLOWED_OPACITY}
-        />
+      {bands.map(
+        ({ band, color }) =>
+          band && (
+            <rect
+              key={color}
+              x={left}
+              y={y(band.to)}
+              width={width}
+              height={y(band.from) - y(band.to)}
+              fill={color}
+              fillOpacity={BAND_OPACITY}
+            />
+          )
       )}
       <line
         x1={left}
@@ -210,7 +219,14 @@ const Legend = () => {
       </span>
       <span>
         <LegendMark
-          color={alpha(palette.success.main, ALLOWED_OPACITY)}
+          color={alpha(palette.success.main, BAND_OPACITY)}
+          height={12}
+        />
+        {t('showHeight.sideView.onPad', { cm: centimetres(PAD_CHECK_M) })}
+      </span>
+      <span>
+        <LegendMark
+          color={alpha(palette.warning.main, BAND_OPACITY)}
           height={12}
         />
         {t('showHeight.sideView.allowed', { cm: centimetres(PAD_MARGIN_M) })}

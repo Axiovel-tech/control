@@ -54,9 +54,9 @@ import {
   startShowHeightOver,
 } from '~/features/show-height/actions';
 import {
-  getOutsideDrones,
   getShowHeightDecision,
   getShowHeightDraft,
+  getShowHeightProblems,
   getUncheckedPads,
   isShowHeightUsed,
 } from '~/features/show-height/selectors';
@@ -275,9 +275,8 @@ describe('show height step', () => {
     );
     run(confirmShowHeight());
     expect(getUncheckedPads(state())).toEqual([]);
-    expect(getOutsideDrones(state()).map(({ uavId }) => uavId)).toEqual([
-      '1',
-      '9',
+    expect(getShowHeightProblems(state())).toEqual([
+      { kind: 'toCheck', uavIds: ['1', '9'], uncertainIds: [] },
     ]);
     expect(state().showHeight.record).toMatchObject({
       setAt,
@@ -299,13 +298,13 @@ describe('show height step', () => {
 
   test('a corrected drone needs a new upload, the others do not', () => {
     const { dispatch, run, state } = createStore();
-    dispatch(_averagingFinished(readingsAbove(0.07, 0.37, 0.57)));
+    dispatch(_averagingFinished(readingsAbove(0.07, 0.47, 0.57)));
     run(confirmShowHeight());
     uploadTo(dispatch, ['1', '2', '3']);
 
     dispatch(_averagingFinished(readingsAbove(0.09, 0.07, 0.57)));
     run(confirmShowHeight());
-    expect(getOutsideDrones(state())).toEqual([]);
+    expect(getShowHeightProblems(state())).toEqual([]);
     expect(configOf(state(), '2')).toMatchObject(SET);
     expect(uploadedDrones(state())).toEqual(['1', '3']);
 

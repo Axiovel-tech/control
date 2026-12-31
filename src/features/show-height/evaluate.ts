@@ -16,6 +16,7 @@ import {
   GROUP_SPREAD_M,
   MAX_PAD_OFFSET_M,
   MIN_CLEARANCE_M,
+  PAD_CHECK_M,
   PAD_MARGIN_M,
   TAG_HEIGHT_M,
   UNCERTAIN_MARGIN_M,
@@ -36,6 +37,8 @@ export type DroneHeight = PlannedPad & {
   error: number;
   /** The drone will, or when just past its margin may, refuse to take off. */
   outside: boolean;
+  /** Not outside, but far enough off that somebody should check its box. */
+  toCheck: boolean;
 };
 
 export type UnreadDrone = PlannedPad & { missing: NoReadingReason };
@@ -109,7 +112,7 @@ type FleetHalf = { raised: number; uavIds: string[] };
 
 /**
  * The lower and the upper half of the drones by how far they are raised, when
- * a gap wider than the margin lies between them.
+ * a gap wider than drones on one height differ lies between them.
  */
 function twoHalves(
   drones: readonly RaisedDrone[]
@@ -119,7 +122,7 @@ function twoHalves(
   if (
     middle < 1 ||
     !Number.isInteger(middle) ||
-    roundMm(sorted[middle].raised - sorted[middle - 1].raised) <= PAD_MARGIN_M
+    roundMm(sorted[middle].raised - sorted[middle - 1].raised) <= PAD_CHECK_M
   ) {
     return undefined;
   }
@@ -129,7 +132,7 @@ function twoHalves(
       median(
         members
           .map(({ raised }) => raised)
-          .filter((raised) => Math.abs(raised - nearest) <= PAD_MARGIN_M)
+          .filter((raised) => Math.abs(raised - nearest) <= PAD_CHECK_M)
       ) ?? nearest,
     uavIds: [...members]
       .sort((a, b) => a.planned.slot - b.planned.slot)
@@ -151,13 +154,15 @@ function droneHeight(
 ): DroneHeight {
   const offset = roundMm(measured - planned.pad - showZero);
   const error = roundMm(offset - commonOffset);
+  const outside =
+    Math.abs(error) > PAD_MARGIN_M || Math.abs(offset) > MAX_PAD_OFFSET_M;
   return {
     ...planned,
     measured: roundMm(measured),
     offset,
     error,
-    outside:
-      Math.abs(error) > PAD_MARGIN_M || Math.abs(offset) > MAX_PAD_OFFSET_M,
+    outside,
+    toCheck: !outside && Math.abs(error) > PAD_CHECK_M,
   };
 }
 
@@ -219,7 +224,7 @@ const readingNotices = (
 
 /**
  * The height group whose drones stand farthest apart. Those outside their
- * margin do not count: they are named already.
+ * margin or to be checked do not count: they are named already.
  */
 function groupSpreadNotices(
   groups: readonly HeightGroup[],
@@ -230,14 +235,14 @@ function groupSpreadNotices(
       pad,
       difference: roundMm(
         spread(
-          drones.flatMap(({ uavId, outside, offset }) =>
-            !outside && uavIds.includes(uavId) ? offset : []
+          drones.flatMap(({ uavId, outside, toCheck, offset }) =>
+            !outside && !toCheck && uavIds.includes(uavId) ? offset : []
           )
         )
       ),
     }))
     .sort((a, b) => b.difference - a.difference);
-  return widest !== undefined && widest.difference > PAD_MARGIN_M
+  return widest !== undefined && widest.difference > PAD_CHECK_M
     ? [{ kind: 'groupSpread', level: 'warning', ...widest }]
     : [];
 }

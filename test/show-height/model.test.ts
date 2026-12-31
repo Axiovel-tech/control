@@ -192,22 +192,29 @@ describe('show height', () => {
     expect(drones.map(({ error }) => error)).toEqual([0, 0, 0, 0]);
   });
 
-  test('8 cm off flies, 20 cm off is outside and comes first', () => {
+  test('8 cm off is fine, 20 cm is to check, 40 cm is outside and first', () => {
     const { drones, commonOffset } = evaluate(
-      [0, 0, 0, 0, 0],
-      [TAG, TAG, TAG, TAG + 0.08, TAG - 0.2]
+      [0, 0, 0, 0, 0, 0],
+      [TAG, TAG, TAG, TAG + 0.08, TAG - 0.2, TAG + 0.4]
     );
     expect(commonOffset).toBe(0);
-    expect(drones[0]).toMatchObject({
-      uavId: '5',
-      error: -0.2,
-      outside: true,
-    });
-    expect(drones[1]).toMatchObject({
-      uavId: '4',
-      error: 0.08,
-      outside: false,
-    });
+    expect(drones.slice(0, 3)).toMatchObject([
+      { uavId: '6', error: 0.4, outside: true, toCheck: false },
+      { uavId: '5', error: -0.2, outside: false, toCheck: true },
+      { uavId: '4', error: 0.08, outside: false, toCheck: false },
+    ]);
+  });
+
+  test.each([
+    [0.15, false, false],
+    [0.151, true, false],
+    [0.35, true, false],
+    [0.351, false, true],
+  ])('%d m off: to check %s, outside %s', (off, toCheck, outside) => {
+    for (const error of [off, -off]) {
+      const [drone] = evaluate([0, 0, 0], [TAG, TAG, TAG + error]).drones;
+      expect(drone).toMatchObject({ uavId: '3', error, toCheck, outside });
+    }
   });
 
   test.each([
@@ -243,7 +250,7 @@ describe('show height', () => {
   const BOXES = [0, 0, 0.5, 0.5];
 
   test.each([
-    // the planned pads, how far each drone is off, the drones off, the halves
+    // the planned pads, how far each drone is off, those to check, the halves
     ['2 + 2', FLAT, [0, 0, 0.3, 0.3], ['3', '4'], ['1', '2'], ['3', '4']],
     ['2 + 2 low', FLAT, [0, 0, -0.3, -0.3], ['3', '4'], ['3', '4'], ['1', '2']],
     ['on boxes', BOXES, [0, 0, 0.3, 0.3], ['3', '4'], ['1', '2'], ['3', '4']],
@@ -267,15 +274,15 @@ describe('show height', () => {
     ],
   ])(
     'the half on its pads counts, not the middle: %s',
-    (_name, pads, off, outside, low, high) => {
+    (_name, pads, off, toCheck, low, high) => {
       const result = evaluate(
         pads,
         pads.map((pad, index) => pad + TAG + off[index])
       );
       expect(result.commonOffset).toBe(0);
       expect(
-        result.drones.filter((d) => d.outside).map(({ uavId }) => uavId)
-      ).toEqual(outside);
+        result.drones.filter((d) => d.toCheck).map(({ uavId }) => uavId)
+      ).toEqual(toCheck);
       expect(result.notices).toEqual([
         { kind: 'twoHeights', level: 'strong', difference: 0.3, low, high },
         { kind: 'commonOffset', level: 'info', offset: 0 },
@@ -287,7 +294,7 @@ describe('show height', () => {
   test('noise does not decide which half counts', () => {
     const result = evaluate(FLAT, [0.11, 0.08, 0.43, 0.4]);
     expect(result.commonOffset).toBeCloseTo(0.055);
-    expect(result.drones.map(({ outside }) => outside)).toEqual([
+    expect(result.drones.map(({ toCheck }) => toCheck)).toEqual([
       true,
       true,
       false,
@@ -302,7 +309,7 @@ describe('show height', () => {
       survey: surveyHeights(surveyedAnchors(), undefined),
     });
     expect(result.showZero).toBeCloseTo(-1.5 + 0.3);
-    expect(result.drones.every(({ outside }) => outside)).toBe(true);
+    expect(result.drones.every(({ toCheck }) => toCheck)).toBe(true);
     expect(levelsOf(result.notices)).toEqual({
       twoHeights: 'strong',
       noFloor: 'warning',
@@ -395,7 +402,7 @@ describe('show height', () => {
     const apart = (by: number, ...others: number[]) =>
       evaluate([0, 0, ...others.map(() => 0)], [TAG, TAG + by, ...others]);
     const result = apart(0.28, TAG + 0.14);
-    expect(result.drones.some(({ outside }) => outside)).toBe(false);
+    expect(result.drones.some(({ toCheck }) => toCheck)).toBe(false);
     expect(result.notices).toContainEqual({
       kind: 'groupSpread',
       level: 'warning',
@@ -403,10 +410,13 @@ describe('show height', () => {
       difference: 0.28,
     });
     expect(levelsOf(apart(0.15).notices)).not.toHaveProperty('groupSpread');
-    // the drone that is off is named as outside already
-    const named = apart(0.29, TAG, TAG);
-    expect(named.drones[0]).toMatchObject({ uavId: '2', outside: true });
-    expect(levelsOf(named.notices)).not.toHaveProperty('groupSpread');
+    // the drone that is off is named already
+    const toCheck = apart(0.29, TAG, TAG);
+    expect(toCheck.drones[0]).toMatchObject({ uavId: '2', toCheck: true });
+    expect(levelsOf(toCheck.notices)).not.toHaveProperty('groupSpread');
+    const outside = apart(0.4, TAG, TAG);
+    expect(outside.drones[0]).toMatchObject({ uavId: '2', outside: true });
+    expect(levelsOf(outside.notices)).not.toHaveProperty('groupSpread');
   });
 
   test('one drone without a floor cannot be checked, and it says so', () => {
@@ -580,8 +590,10 @@ describe('side view', () => {
       expect.closeTo(0.8),
       expect.closeTo(1.1),
     ]);
-    expect(low.drones.map(({ state }) => state)).toEqual(['inside', 'outside']);
-    expect(low.allowed?.from).toBeCloseTo(0.65);
+    expect(low.drones.map(({ state }) => state)).toEqual(['inside', 'check']);
+    expect(low.onPad?.from).toBeCloseTo(0.65);
+    expect(low.allowed?.from).toBeCloseTo(0.5);
+    expect(low.allowed?.to).toBeCloseTo(1.15);
     expect(high.right).toBeCloseTo(600);
   });
 

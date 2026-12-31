@@ -201,7 +201,7 @@ describe('authorizing the start', () => {
 
   test('asks first about drones that will refuse to take off', () => {
     const { dispatch, run } = store;
-    dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.17)));
+    dispatch(_averagingFinished(readingsAbove(0.47, 0.07, 0.17)));
     run(confirmShowHeight());
     void run(toggleShowAuthorization());
     expect(prompt(store).message).toEqual([
@@ -212,7 +212,7 @@ describe('authorizing the start', () => {
 
   test('does not say that a drone with an old show stays down', () => {
     const { dispatch, run } = store;
-    dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.17)));
+    dispatch(_averagingFinished(readingsAbove(0.47, 0.07, 0.17)));
     run(confirmShowHeight());
     upload(store, ['3'], ['3']);
     void run(toggleShowAuthorization());
@@ -222,11 +222,19 @@ describe('authorizing the start', () => {
     ]);
   });
 
+  test('asks nothing about a drone that is only to be checked', async () => {
+    store.dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.57)));
+    store.run(confirmShowHeight());
+    await store.run(toggleShowAuthorization());
+    expect(authorized(store)).toBe(true);
+    expect(prompt(store).open).toBe(false);
+  });
+
   test.each([
-    [0.169, 'tooHighUncertain'],
-    [0.2, 'tooHigh'],
-    [-0.169, 'tooLowUncertain'],
-    [-0.2, 'tooLow'],
+    [0.369, 'tooHighUncertain'],
+    [0.4, 'tooHigh'],
+    [-0.369, 'tooLowUncertain'],
+    [-0.4, 'tooLow'],
   ])('a drone off by %s m is told as %s', (error, text) => {
     const { dispatch, run } = store;
     const readings = readingsAbove(0.07 + error, 0.07, 0.57);
