@@ -4,8 +4,8 @@ import { useSelector } from 'react-redux';
 import { getShowHeightProblems } from './selectors';
 
 /**
- * The drones that will refuse to take off from where they stand, and those
- * whose height was not checked, one line for each problem.
+ * The drones that will refuse to take off from where they stand, those whose box
+ * may be wrong and those whose height was not read, one line for each problem.
  */
 const ShowHeightProblems = () => {
   const { t } = useTranslation();

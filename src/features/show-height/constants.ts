@@ -7,7 +7,14 @@
 export const TAG_HEIGHT_M = 0.04;
 
 /** A drone farther than this from its pad height refuses to take off. */
-export const PAD_MARGIN_M = 0.15;
+export const PAD_MARGIN_M = 0.35;
+
+/**
+ * A drone farther than this from its pad height takes off, but may stand on a
+ * wrong box. Drones at rest on one floor differ by 4 to 5 cm; below the lowest
+ * anchors and near the edge of a hall it can be more.
+ */
+export const PAD_CHECK_M = 0.15;
 
 /** The same, common offset included; the server takes no larger one. */
 export const MAX_PAD_OFFSET_M = 0.5;

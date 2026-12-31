@@ -4,8 +4,9 @@
  * Heights are to scale; across, the drones stand side by side in slot order.
  */
 
-import { PAD_MARGIN_M } from './constants';
+import { MAX_PAD_OFFSET_M, PAD_CHECK_M, PAD_MARGIN_M } from './constants';
 import {
+  type DroneHeight,
   heightGroups,
   type PlannedPad,
   type ShowHeightEvaluation,
@@ -16,7 +17,7 @@ export type SideViewDrone = {
   x: number;
   /** Where its feet are; on its planned pad while nothing was read. */
   height: number;
-  state: 'inside' | 'outside' | 'unread';
+  state: 'inside' | 'check' | 'outside' | 'unread';
   /**
    * How far from where it should stand, or from its plan when only that is too
    * far; absent without a reading.
@@ -24,14 +25,18 @@ export type SideViewDrone = {
   error?: number;
 };
 
+type Band = { from: number; to: number };
+
 export type SideViewGroup = {
   pad: number;
   left: number;
   right: number;
   /** The planned level of its pads. */
   planned: number;
-  /** Where its drones may stand. */
-  allowed?: { from: number; to: number };
+  /** Where its drones take off from. */
+  allowed?: Band;
+  /** Where nobody has to check them. */
+  onPad?: Band;
   /** How far its drones stand from their plan, when all are inside. */
   offset?: number;
   drones: SideViewDrone[];
@@ -84,6 +89,25 @@ const groupWidths = (counts: readonly number[], width: number): number[] => {
   );
 };
 
+/**
+ * The heights up to `margin` from where the drones of a group should stand, but
+ * never farther from their plan than they take off from.
+ */
+const bandAround = (
+  planned: number,
+  commonOffset: number,
+  margin: number
+): Band => ({
+  from: planned + Math.max(commonOffset - margin, -MAX_PAD_OFFSET_M),
+  to: planned + Math.min(commonOffset + margin, MAX_PAD_OFFSET_M),
+});
+
+const stateOf = ({
+  outside,
+  toCheck,
+}: DroneHeight): Exclude<SideViewDrone['state'], 'unread'> =>
+  outside ? 'outside' : toCheck ? 'check' : 'inside';
+
 export function sideView(
   pads: readonly PlannedPad[],
   evaluation: ShowHeightEvaluation | undefined,
@@ -115,14 +139,13 @@ export function sideView(
             uavId,
             x,
             height: stage + drone.pad + drone.offset,
-            state: drone.outside ? 'outside' : 'inside',
+            state: stateOf(drone),
             error:
               drone.outside && Math.abs(drone.error) <= PAD_MARGIN_M
                 ? drone.offset
                 : drone.error,
           };
     });
-    const middle = level + (evaluation?.commonOffset ?? 0);
     const group: SideViewGroup = {
       pad,
       left,
@@ -131,7 +154,8 @@ export function sideView(
       ...(evaluation === undefined
         ? {}
         : {
-            allowed: { from: middle - PAD_MARGIN_M, to: middle + PAD_MARGIN_M },
+            allowed: bandAround(level, evaluation.commonOffset, PAD_MARGIN_M),
+            onPad: bandAround(level, evaluation.commonOffset, PAD_CHECK_M),
           }),
       offset: drones.every(({ state }) => state === 'inside')
         ? offset

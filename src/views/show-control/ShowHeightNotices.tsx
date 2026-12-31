@@ -9,7 +9,7 @@ import Typography from '@mui/material/Typography';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
-import { PAD_MARGIN_M } from '~/features/show-height/constants';
+import { PAD_CHECK_M, PAD_MARGIN_M } from '~/features/show-height/constants';
 import type {
   DroneHeight,
   HeightNotice,
@@ -110,47 +110,69 @@ export const HeightNotices = ({ notices }: { notices: HeightNotice[] }) => {
   ));
 };
 
-const describeOutside = (
-  { error, offset }: DroneHeight,
+const describeOff = (
+  { error, offset, outside }: DroneHeight,
   t: TFunction
 ): string =>
-  Math.abs(error) > PAD_MARGIN_M
+  !outside || Math.abs(error) > PAD_MARGIN_M
     ? t(error > 0 ? 'showHeight.drone.tooHigh' : 'showHeight.drone.tooLow', {
         cm: centimetres(error),
       })
     : t('showHeight.drone.farFromPlan', { cm: centimetres(offset) });
 
-/** Every drone with its own error: those outside their margin first. */
+/** The drones that stand wrong, one line each. */
+const DronesOff = ({ drones }: { drones: DroneHeight[] }) => {
+  const { t } = useTranslation();
+  return (
+    <Box
+      component='ul'
+      sx={{ m: 0, pl: 2.5, maxHeight: 120, overflowY: 'auto' }}
+    >
+      {drones.map((drone) => (
+        <li
+          key={drone.uavId}
+          data-testid='show-height-dialog.drone'
+          data-uav={drone.uavId}
+          data-outside={drone.outside}
+        >
+          {t('showHeight.drone.row', {
+            drone: drone.uavId,
+            pad: metres(drone.pad),
+            problem: describeOff(drone, t),
+          })}
+        </li>
+      ))}
+    </Box>
+  );
+};
+
+/**
+ * Every drone with its own error: those outside their margin first, then those
+ * to be checked.
+ */
 export const DroneHeightList = ({ drones }: { drones: DroneHeight[] }) => {
   const { t } = useTranslation();
   const outside = drones.filter((drone) => drone.outside);
-  const inside = drones.filter((drone) => !drone.outside);
-  const margin = centimetres(PAD_MARGIN_M);
+  const toCheck = drones.filter((drone) => drone.toCheck);
+  const inside = drones.filter((drone) => !drone.outside && !drone.toCheck);
+  const margin = centimetres(PAD_CHECK_M);
   return (
     <>
       {outside.length > 0 && (
         <Alert severity='error' data-testid='show-height-dialog.outside'>
-          {t('showHeight.drone.outside', { count: outside.length, margin })}
-          <Box
-            component='ul'
-            sx={{ m: 0, pl: 2.5, maxHeight: 120, overflowY: 'auto' }}
-          >
-            {outside.map((drone) => (
-              <li
-                key={drone.uavId}
-                data-testid='show-height-dialog.drone'
-                data-uav={drone.uavId}
-                data-outside='true'
-              >
-                {t('showHeight.drone.row', {
-                  drone: drone.uavId,
-                  pad: metres(drone.pad),
-                  problem: describeOutside(drone, t),
-                })}
-              </li>
-            ))}
-          </Box>
+          {t('showHeight.drone.outside', {
+            count: outside.length,
+            margin: centimetres(PAD_MARGIN_M),
+          })}
+          <DronesOff drones={outside} />
           {t('showHeight.drone.outsideAction', { count: outside.length })}
+        </Alert>
+      )}
+      {toCheck.length > 0 && (
+        <Alert severity='warning' data-testid='show-height-dialog.to-check'>
+          {t('showHeight.drone.toCheck', { count: toCheck.length, margin })}
+          <DronesOff drones={toCheck} />
+          {t('showHeight.drone.toCheckAction', { count: toCheck.length })}
         </Alert>
       )}
       {inside.length > 0 && (

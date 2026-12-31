@@ -85,7 +85,7 @@ const readyStore = () => {
 
 /** Drone 1 stands too high and drone 3 too low: both will refuse. */
 const standWrong = ({ dispatch, run }: TestStore) => {
-  dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.17)));
+  dispatch(_averagingFinished(readingsAbove(0.47, 0.07, 0.17)));
   run(confirmShowHeight());
 };
 
@@ -144,11 +144,19 @@ describe('authorizing the start', () => {
     expect(authorized(store)).toBe(true);
   });
 
+  test('asks nothing about a drone that is only to be checked', async () => {
+    store.dispatch(_averagingFinished(readingsAbove(0.27, 0.07, 0.57)));
+    store.run(confirmShowHeight());
+    await store.run(toggleShowAuthorization());
+    expect(authorized(store)).toBe(true);
+    expect(prompt(store).open).toBe(false);
+  });
+
   test.each([
-    [0.169, 'tooHighUncertain'],
-    [0.2, 'tooHigh'],
-    [-0.169, 'tooLowUncertain'],
-    [-0.2, 'tooLow'],
+    [0.369, 'tooHighUncertain'],
+    [0.4, 'tooHigh'],
+    [-0.369, 'tooLowUncertain'],
+    [-0.4, 'tooLow'],
   ])('a drone off by %s m is told as %s', (error, text) => {
     const { dispatch, run } = store;
     const readings = readingsAbove(0.07 + error, 0.07, 0.57);

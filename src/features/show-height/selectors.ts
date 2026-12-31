@@ -99,19 +99,19 @@ export const getShowHeightDraft: AppSelector<ShowHeightEvaluation | undefined> =
       evaluateShowHeight({ pads, readings, survey, stageHeight, lowest, held })
   );
 
-/** The drones the record found outside their margin, where they still stand. */
-export const getOutsideDrones: AppSelector<DroneHeight[]> = createSelector(
+/** What the record says of the drones that still stand where it read them. */
+const getCheckedDrones: AppSelector<DroneHeight[]> = createSelector(
   getPlannedPads,
   (state: RootState) => getShowHeightState(state).record,
   (pads, record) =>
     pads.flatMap(({ uavId, slot }) => {
       const drone = record?.drones[uavId];
-      return drone?.outside && drone.slot === slot ? [drone] : [];
+      return drone?.slot === slot ? [drone] : [];
     })
 );
 
 export type ShowHeightProblem = {
-  kind: 'tooHigh' | 'tooLow' | 'unchecked';
+  kind: 'tooHigh' | 'tooLow' | 'toCheck' | 'unchecked';
   uavIds: string[];
   /** Those of them that may take off all the same. */
   uncertainIds: string[];
@@ -122,15 +122,17 @@ export const getShowHeightProblems: AppSelector<ShowHeightProblem[]> =
   createSelector(
     (state: RootState) =>
       isShowHeightUsed(state) && getShowHeightDecision(state) === 'set',
-    getOutsideDrones,
+    getCheckedDrones,
     getUncheckedPads,
-    (isSet, outside, unchecked) => {
+    (isSet, checked, unchecked) => {
+      const outside = checked.filter((drone) => drone.outside);
       const uncertain = new Set(
         outside.filter(mayStillTakeOff).map(({ uavId }) => uavId)
       );
       const problems: Array<[ShowHeightProblem['kind'], PlannedPad[]]> = [
         ['tooHigh', outside.filter(standsTooHigh)],
         ['tooLow', outside.filter((drone) => !standsTooHigh(drone))],
+        ['toCheck', checked.filter(({ toCheck }) => toCheck)],
         ['unchecked', unchecked],
       ];
       return isSet
