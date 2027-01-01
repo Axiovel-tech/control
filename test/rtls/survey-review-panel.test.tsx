@@ -238,9 +238,6 @@ describe('7. the lock is offered after the commit, under its results', () => {
           offline={[]}
           locked={locked}
           nameOf={nameOf}
-          currentInitiators={[]}
-          changeInitiators={false}
-          onChangeInitiators={noop}
           onCommit={noop}
           onLock={noop}
         />
