@@ -68,6 +68,7 @@ export function parseShowAudioStatus(
     startTime: finiteOrNull(body.startTime),
     offsetMs: finiteOrNull(body.offsetMs) ?? 0,
     device: stringOrNull(body.device),
+    test: body.test === true,
     error: stringOrNull(body.error),
   };
 }
@@ -132,6 +133,14 @@ export async function clearShowAudio(hub: MessageHub): Promise<void> {
 
 export async function stopShowAudio(hub: MessageHub): Promise<void> {
   await send(hub, { type: 'X-SHOW-AUDIO-STOP' });
+}
+
+/**
+ * Asks the server to play the loaded track, or a test tone if it has none, on
+ * its audio output right away.
+ */
+export async function testShowAudio(hub: MessageHub): Promise<void> {
+  await send(hub, { type: 'X-SHOW-AUDIO-TEST' });
 }
 
 export async function setShowAudioOffset(

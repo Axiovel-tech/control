@@ -1,4 +1,5 @@
 import Stop from '@mui/icons-material/Stop';
+import VolumeUp from '@mui/icons-material/VolumeUp';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -16,6 +17,7 @@ import { Status } from '~/components/semantics';
 import {
   setShowMusicOffset,
   stopShowMusic,
+  testShowMusic,
 } from '~/features/show-audio/actions';
 import {
   getServerTrackOfLoadedShow,
@@ -28,7 +30,11 @@ import {
   type ShowAudioSyncState,
   type ShowAudioTrack,
 } from '~/features/show-audio/types';
-import { applyOffsetDraft, canStopMusic } from '~/features/show-audio/utils';
+import {
+  applyOffsetDraft,
+  canStopMusic,
+  canTestMusic,
+} from '~/features/show-audio/utils';
 import { hasLoadedShowFile } from '~/features/show/selectors';
 import type { RootState } from '~/store/reducers';
 import { formatDuration } from '~/utils/formatting';
@@ -41,6 +47,7 @@ type Props = Readonly<{
   sync: ShowAudioSyncState;
   onSetOffset: (offsetMs: number) => Promise<boolean>;
   onStop: () => void;
+  onTest: () => void;
 }>;
 
 function describeStatus(
@@ -72,6 +79,13 @@ function describeStatus(
     (musicName === undefined ? server.track !== null : !serverTrackOfShow);
   if (mismatch) {
     return [Status.ERROR, t('show.music.mismatch')];
+  }
+
+  if (server.test && server.state !== 'error') {
+    return [
+      Status.SUCCESS,
+      t(server.track ? 'show.music.testing' : 'show.music.testingTone'),
+    ];
   }
 
   switch (server.state) {
@@ -169,10 +183,11 @@ const OffsetField = ({
 
 /**
  * Compact row that shows the music of the loaded show and the state of the
- * music player of the server, with the playback offset and an abort button.
+ * music player of the server, with the playback offset, a button
+ * that tests the audio output and an abort button.
  */
 const ShowMusicRow = (props: Props) => {
-  const { server, onSetOffset, onStop } = props;
+  const { server, sync, onSetOffset, onStop, onTest } = props;
   const { t } = useTranslation();
   const [status, detail] = describeStatus(props, t);
 
@@ -187,6 +202,18 @@ const ShowMusicRow = (props: Props) => {
             value={server?.offsetMs ?? 0}
             onCommit={onSetOffset}
           />
+          <Tooltip content={t('show.music.test')}>
+            <span>
+              <IconButton
+                aria-label={t('show.music.test')}
+                disabled={!canTestMusic(server, sync)}
+                edge='end'
+                onClick={onTest}
+              >
+                <VolumeUp />
+              </IconButton>
+            </span>
+          </Tooltip>
           <Tooltip content={t('show.music.stop')}>
             <span>
               <IconButton
@@ -201,7 +228,7 @@ const ShowMusicRow = (props: Props) => {
           </Tooltip>
         </Box>
       }
-      sx={{ paddingRight: 20 }}
+      sx={{ paddingRight: 25 }}
     >
       <StatusLight status={status} />
       <ListItemText primary={describeTrack(props, t)} secondary={detail} />
@@ -222,5 +249,6 @@ export default connect(
   {
     onSetOffset: setShowMusicOffset,
     onStop: stopShowMusic,
+    onTest: testShowMusic,
   }
 )(ShowMusicRow);

@@ -1,7 +1,11 @@
 import { describe, expect, test } from '@jest/globals';
 
 import { type ShowAudioStatus } from '~/features/show-audio/types';
-import { applyOffsetDraft, canStopMusic } from '~/features/show-audio/utils';
+import {
+  applyOffsetDraft,
+  canStopMusic,
+  canTestMusic,
+} from '~/features/show-audio/utils';
 
 const status = (changes: Partial<ShowAudioStatus>): ShowAudioStatus => ({
   track: null,
@@ -10,6 +14,7 @@ const status = (changes: Partial<ShowAudioStatus>): ShowAudioStatus => ({
   offsetMs: 0,
   device: null,
   error: null,
+  test: false,
   ...changes,
 });
 
@@ -42,6 +47,37 @@ describe('canStopMusic', () => {
     expect(canStopMusic(undefined)).toBe(false);
     expect(canStopMusic(status({ track }))).toBe(false);
     expect(canStopMusic(status({ startTime: 1_791_000_000 }))).toBe(false);
+  });
+});
+
+describe('canTestMusic', () => {
+  const synced = { status: 'synced' } as const;
+
+  test('the output can be tested with and without music, outside a show', () => {
+    expect(canTestMusic(status({ track }), synced)).toBe(true);
+    expect(canTestMusic(status({}), { status: 'idle' })).toBe(true);
+    expect(
+      canTestMusic(
+        status({ state: 'finished', track, startTime: 1_791_000_000 }),
+        synced
+      )
+    ).toBe(true);
+  });
+
+  test('not without a player, with a start set or during an upload', () => {
+    expect(canTestMusic(undefined, synced)).toBe(false);
+    expect(
+      canTestMusic(status({ track, startTime: 1_791_000_000 }), synced)
+    ).toBe(false);
+    expect(
+      canTestMusic(status({}), { status: 'uploading', progress: 0.5 })
+    ).toBe(false);
+  });
+
+  test('a running test, even one that fails to open the output, can be stopped', () => {
+    const testing = status({ state: 'error', test: true });
+    expect(canTestMusic(testing, synced)).toBe(false);
+    expect(canStopMusic(testing)).toBe(true);
   });
 });
 

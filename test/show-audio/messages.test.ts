@@ -18,6 +18,7 @@ describe('parseShowAudioStatus', () => {
         offsetMs: -15,
         device: 'default',
         error: null,
+        test: true,
       })
     ).toEqual({
       track: {
@@ -31,12 +32,13 @@ describe('parseShowAudioStatus', () => {
       offsetMs: -15,
       device: 'default',
       error: null,
+      test: true,
     });
   });
 
   test('treats an unknown player state as an error and a missing track as none', () => {
     expect(
       parseShowAudioStatus({ track: null, state: 'exploded' })
-    ).toMatchObject({ track: null, state: 'error', offsetMs: 0 });
+    ).toMatchObject({ track: null, state: 'error', offsetMs: 0, test: false });
   });
 });
