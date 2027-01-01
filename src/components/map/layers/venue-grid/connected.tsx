@@ -16,7 +16,7 @@ type VenueGridLayerProps = {
 const DEFAULT_HALF_EXTENT = 30; /* meters */
 
 /**
- * Metric grid of the venue, aligned with the show coordinate system.
+ * Metric grid of the venue around the map origin, always aligned with north.
  */
 export const VenueGridLayer = ({ layer, zIndex }: VenueGridLayerProps) => {
   const coordinateSystem = useSelector(getFlatEarthCoordinateTransformer);
@@ -31,7 +31,7 @@ export const VenueGridLayer = ({ layer, zIndex }: VenueGridLayerProps) => {
   return (
     <VenueGridLayerPresentation
       coordinateSystem={coordinateSystem}
-      coordinateSystemKey={`${origin.position?.join(',')}/${origin.angle}/${origin.type}`}
+      coordinateSystemKey={`${origin.position?.join(',')}/${origin.type}`}
       halfExtent={
         typeof halfExtent === 'number' && halfExtent > 0
           ? halfExtent

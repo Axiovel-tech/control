@@ -57,11 +57,10 @@ import {
   plannedTrajectoryIdToGlobalId,
 } from '~/model/identifiers';
 import { MissionItemType } from '~/model/missions';
-import { getMapOriginRotationAngle } from '~/selectors/map';
 import { hasFeature } from '~/utils/configuration';
 import { formatMissionId } from '~/utils/formatting';
 import { mapViewCoordinateFromLonLat } from '~/utils/geography';
-import { closePolygon, toRadians } from '~/utils/math';
+import { closePolygon } from '~/utils/math';
 import CustomPropTypes from '~/utils/prop-types';
 import {
   dashedThinOutline,
@@ -317,23 +316,16 @@ const MISSION_ITEM_LINE_STRING_GLOBAL_ID = plannedTrajectoryIdToGlobalId(
 );
 const MISSION_ORIGIN_GLOBAL_ID = originIdToGlobalId(MISSION_ORIGIN_ID);
 
-const mapOriginMarker = (
-  coordinateSystemType,
-  mapOrigin,
-  orientation,
-  selection
-) => {
+const mapOriginMarker = (coordinateSystemType, mapOrigin, selection) => {
   if (mapOrigin) {
     const tail = mapViewCoordinateFromLonLat(mapOrigin);
     const armLength =
       50 /* meters */ / getPointResolution('EPSG:3857', 1, tail);
-    const headY = [0, coordinateSystemType === 'nwu' ? armLength : -armLength];
-    const headX = [armLength, 0];
+    const headX = [0, armLength];
+    const headY = [coordinateSystemType === 'nwu' ? -armLength : armLength, 0];
     const selected =
       selection.includes(MAP_ORIGIN_GLOBAL_ID + '$x') ||
       selection.includes(MAP_ORIGIN_GLOBAL_ID + '$y');
-    Coordinate.rotate(headX, toRadians(90 - orientation));
-    Coordinate.rotate(headY, toRadians(90 - orientation));
     Coordinate.add(headY, tail);
     Coordinate.add(headX, tail);
 
@@ -611,7 +603,6 @@ const MissionInfoVectorSource = ({
   missionOrientation,
   missionOrigin,
   missionIndicesForTrajectories,
-  orientation = 0,
   returnToHomeItems,
   selectedTool,
   selection,
@@ -634,7 +625,7 @@ const MissionInfoVectorSource = ({
             TAKEOFF_LANDING_POSITION_CHARACTER_WIDTH
           : 0,
       }),
-      mapOriginMarker(coordinateSystemType, mapOrigin, orientation, selection),
+      mapOriginMarker(coordinateSystemType, mapOrigin, selection),
       missionAreaBoundaries(missionItemsWithAreas, selection, selectedTool),
       missionWaypointMarkers(
         currentItemIndex,
@@ -677,7 +668,6 @@ MissionInfoVectorSource.propTypes = {
   missionOrientation: CustomPropTypes.angle,
   missionOrigin: PropTypes.arrayOf(PropTypes.number),
   missionIndicesForTrajectories: PropTypes.arrayOf(PropTypes.number),
-  orientation: CustomPropTypes.angle,
   returnToHomeItems: PropTypes.arrayOf(PropTypes.object),
   selectedTool: PropTypes.string,
   selection: PropTypes.arrayOf(PropTypes.string),
@@ -735,7 +725,6 @@ export const MissionInfoLayer = connect(
       layer?.parameters?.showTrajectoriesOfSelection
         ? getSelectedMissionIndicesForTrajectoryDisplay(state)
         : undefined,
-    orientation: getMapOriginRotationAngle(state),
     returnToHomeItems: getMissionItemsOfTypeWithIndices(
       state,
       MissionItemType.RETURN_TO_HOME

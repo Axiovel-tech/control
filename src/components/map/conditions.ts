@@ -31,19 +31,6 @@ export const platformModifierKeyOrShiftKeyOnly: Condition = (mapBrowserEvent) =>
   platformModifierKeyOnly(mapBrowserEvent) || shiftKeyOnly(mapBrowserEvent);
 
 /**
- * Helper condition that accepts Alt and Shift being held down
- * during an openlayers interaction with the middle mouse button.
- *
- * @param mapBrowserEvent - The actual event
- * @returns Whether the condition was met
- */
-export const altShiftKeyAndMiddleMouseButton: Condition = (mapBrowserEvent) =>
-  mapBrowserEvent.originalEvent instanceof MouseEvent &&
-  mapBrowserEvent.originalEvent.button === 1 &&
-  mapBrowserEvent.originalEvent.shiftKey &&
-  mapBrowserEvent.originalEvent.altKey;
-
-/**
  * Helper condition that checks for a context menu event.
  *
  * @param mapBrowserEvent - The actual event

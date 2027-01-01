@@ -1,9 +1,12 @@
+import Architecture from '@mui/icons-material/Architecture';
+import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 
+import { openVenueSetup } from '~/features/session/slice';
 import { getShowTitle } from '~/features/show/selectors';
 import {
   getStage,
@@ -12,7 +15,7 @@ import {
 } from '~/features/venue-plan/selectors';
 import { chooseStage } from '~/features/venue-plan/slice';
 
-/** Name of the venue, and the stage that the show stands on. */
+/** Opens the setup of the venue, and chooses the stage of the show. */
 const VenueBar = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -23,9 +26,19 @@ const VenueBar = () => {
 
   return (
     <>
-      <Typography noWrap variant='body2' sx={{ minWidth: 0, mx: 1 }}>
-        {plan?.name}
-      </Typography>
+      <Button
+        color='inherit'
+        data-testid='venue-setup'
+        size='small'
+        startIcon={<Architecture />}
+        title={t('venuePlan.setup')}
+        sx={{ minWidth: 0, mr: 1 }}
+        onClick={() => dispatch(openVenueSetup())}
+      >
+        <Typography noWrap component='span' variant='body2'>
+          {plan?.name ?? t('venuePlan.setup')}
+        </Typography>
+      </Button>
       {stage !== undefined && stages.length > 1 && (
         <Select
           disableUnderline
