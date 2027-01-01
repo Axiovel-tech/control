@@ -155,8 +155,8 @@ const gateBlockKey = (
 /**
  * The i18n key of why a held fit is not committed as it is: an anchor of it
  * went offline, the sketch moved on since it was made (its gate is then of
- * another sketch) and is to be refitted or cannot be (`refitProblemKey`), a
- * planned initiator was not measured, or its gate.
+ * another sketch) and is to be refitted or cannot be (`refitProblemKey`), or
+ * its gate.
  */
 const fitBlockKey = (
   gate: RtlsSurveyGate,
@@ -165,22 +165,18 @@ const fitBlockKey = (
     groupOffline,
     fitStale,
     refitProblemKey,
-    initiatorMissing,
   }: {
     acknowledged: boolean;
     groupOffline: boolean;
     fitStale: boolean;
     refitProblemKey?: string;
-    initiatorMissing: boolean;
   }
 ): string | undefined =>
   groupOffline
     ? 'rtlsSurvey.commit.surveyAgain'
     : fitStale
       ? (refitProblemKey ?? 'rtlsSurvey.commit.refitFirst')
-      : initiatorMissing
-        ? 'rtlsSurvey.commit.initiatorMissing'
-        : gateBlockKey(gate, acknowledged);
+      : gateBlockKey(gate, acknowledged);
 
 /**
  * What the page offers for one cell, from the survey as the server last
@@ -203,7 +199,6 @@ export function surveyControls({
   elsewhere = false,
   groupOffline = false,
   fitStale = false,
-  initiatorMissing = false,
 }: Pick<RtlsSurveySliceState, 'survey' | 'pending' | 'available'> & {
   /** The warnings now shown are acknowledged. */
   acknowledged: boolean;
@@ -213,7 +208,6 @@ export function surveyControls({
   elsewhere?: boolean;
   groupOffline?: boolean;
   fitStale?: boolean;
-  initiatorMissing?: boolean;
 }): RtlsSurveyControls {
   const phase = survey?.state;
   const idle = pending === undefined;
@@ -235,7 +229,6 @@ export function surveyControls({
         groupOffline,
         fitStale,
         refitProblemKey,
-        initiatorMissing,
       }))
     : undefined;
 

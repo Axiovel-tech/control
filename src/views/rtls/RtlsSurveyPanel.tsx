@@ -285,8 +285,6 @@ const RtlsSurveyPanel = () => {
               survey={survey}
               controls={controls}
               offline={page.offline}
-              timeReference={page.timeReference}
-              initiators={page.initiators}
               locked={locked}
               nameOf={nameOf}
               onCommit={() => void dispatch(commitRtlsSurvey(cell, survey))}
