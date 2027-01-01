@@ -148,7 +148,7 @@ const initialState: UploadSliceState = {
     backAction: undefined,
   },
   settings: {
-    autoRetry: false,
+    autoRetry: true,
     flashFailed: false,
     restrictToGlobalSelection: false,
   },

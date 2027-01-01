@@ -70,6 +70,12 @@ const uploadProgressCallback = (uavId, { progress }) =>
 const STOP = Symbol('STOP');
 
 /**
+ * How many times a failed upload is retried automatically on the same drone
+ * within a single upload job.
+ */
+const MAX_AUTOMATIC_RETRIES = 3;
+
+/**
  * Saga that runs a single upload worker.
  */
 // Exported for tests
@@ -158,7 +164,8 @@ export function* runUploadWorker(chan, failed) {
  * Saga that manages the execution of an upload operation to multiple drones
  * with a set of worker sagas forked off from the main uploader saga.
  */
-function* forkingWorkerManagementSaga(spec, job) {
+// Exported for tests
+export function* forkingWorkerManagementSaga(spec, job) {
   const { executor, selector } = spec;
   if (!executor) {
     console.warn(
@@ -170,6 +177,7 @@ function* forkingWorkerManagementSaga(spec, job) {
   const chan = yield call(channel, buffers.fixed(1));
   const workerCount = yield select(getMaximumConcurrentUploadTaskCount);
   const failed = [];
+  const retries = {};
   const workers = [];
 
   let finished = false;
@@ -205,18 +213,24 @@ function* forkingWorkerManagementSaga(spec, job) {
 
       // No job in the upload queue. If there are jobs that failed _in this
       // session_ and the user wants to retry failed jobs automatically, it
-      // is time to put them back in the queue.
+      // is time to put them back in the queue. Drones that are out of retries
+      // stay in the list of failed ones.
       const shouldRetry = yield select(shouldRetryFailedUploadsAutomatically);
-      if (shouldRetry && failed.length > 0) {
-        const toEnqueue = [...failed];
-        failed.length = 0;
+      const toEnqueue = shouldRetry
+        ? failed.filter((id) => (retries[id] ?? 0) < MAX_AUTOMATIC_RETRIES)
+        : [];
+      if (toEnqueue.length > 0) {
+        for (const id of toEnqueue) {
+          failed.splice(failed.indexOf(id), 1);
+          retries[id] = (retries[id] ?? 0) + 1;
+        }
 
         // Do not call retryFailedUploads() here because that would retry
         // _all_ failed uploads, even the ones that failed in a previous
         // session
         yield put(_enqueueFailedUploads(toEnqueue));
       } else {
-        // No failed jobs or we don't want to restart them automatically.
+        // No failed jobs or we don't restart them automatically.
         // Let's check whether there are any jobs still in progress; we need
         // to wait for them to complete because the user may still check
         // the "Retry failed uploads" checkbox any time.
