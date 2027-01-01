@@ -9,21 +9,13 @@ import { connect } from 'react-redux';
 import { StatusLight } from '@skybrush/mui-components';
 
 import { Status } from '~/components/semantics';
-import { setCommandsAreBroadcast } from '~/features/mission/slice';
-import { isRtlsShowGateRefused } from '~/features/rtls/selectors';
-import { showNotification } from '~/features/snackbar/actions';
-import { MessageSemantics } from '~/features/snackbar/types';
-import i18n from '~/i18n';
+import { toggleShowAuthorization } from '~/features/show/authorization';
 import {
   countUAVsTakingOffAutomatically,
   isShowAuthorizedToStartLocally,
 } from '~/features/show/selectors';
-import {
-  setShowAuthorization,
-  synchronizeShowSettings,
-} from '~/features/show/slice';
 import { getSetupStageStatuses } from '~/features/show/stages';
-import type { AppDispatch, RootState } from '~/store/reducers';
+import type { RootState } from '~/store/reducers';
 
 const buttonStyle: SxProps<typeof ListItemButton> = {
   '&.Mui-selected': {
@@ -101,22 +93,6 @@ export default connect(
   }),
   // mapDispatchToProps
   {
-    onClick: () => (dispatch: AppDispatch, getState: () => RootState) => {
-      const state = getState();
-      const newAuthorizationState = !isShowAuthorizedToStartLocally(state);
-      if (newAuthorizationState && isRtlsShowGateRefused(state)) {
-        // the server refuses a new authorization until the anchors are locked
-        showNotification({
-          message: i18n.t('rtlsAnchorLock.step.lockFirst'),
-          semantics: MessageSemantics.WARNING,
-        });
-        return;
-      }
-      dispatch(setShowAuthorization(newAuthorizationState));
-      dispatch(synchronizeShowSettings('toServer'));
-      if (newAuthorizationState) {
-        dispatch(setCommandsAreBroadcast(true));
-      }
-    },
+    onClick: toggleShowAuthorization,
   }
 )(AuthorizationButton);

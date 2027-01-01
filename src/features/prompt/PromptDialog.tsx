@@ -25,6 +25,7 @@ type PromptDialogFormProps = Pick<
   | 'cancelButtonLabel'
   | 'initialValues'
   | 'message'
+  | 'preferCancel'
   | 'schema'
   | 'submitButtonLabel'
 > &
@@ -41,6 +42,7 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
   message,
   onCancel,
   onSubmit,
+  preferCancel,
   schema,
   submitButtonLabel,
   type,
@@ -50,7 +52,24 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
     <DialogContent>
       {message && (
         <Box sx={{ py: 1 }}>
-          <DialogContentText>{message}</DialogContentText>
+          <DialogContentText
+            data-testid='prompt-dialog.message'
+            sx={{ whiteSpace: 'pre-line' }}
+          >
+            {typeof message === 'string'
+              ? message
+              : message.map(({ subject, text }) => (
+                  <Box key={text} component='span' sx={{ display: 'block' }}>
+                    <Box
+                      component='strong'
+                      sx={{ color: 'text.primary', fontWeight: 700 }}
+                    >
+                      {subject}
+                    </Box>{' '}
+                    {text}
+                  </Box>
+                ))}
+          </DialogContentText>
         </Box>
       )}
       {/* TODO: Make sure that `GENERIC` prompt dialogs always have `schema` */}
@@ -75,14 +94,21 @@ const PromptDialogForm: React.FunctionComponent<PromptDialogFormProps> = ({
       {type === PromptDialogType.CONFIRMATION && (
         <DialogActions style={{ padding: 0 }}>
           <Button
-            color='primary'
+            color={preferCancel ? 'warning' : 'primary'}
+            data-testid='prompt-dialog.confirm'
             onClick={(): void => {
               onSubmit({ formData: { confirmed: true } });
             }}
           >
             {submitButtonLabel ?? t('general.action.confirm')}
           </Button>
-          <Button onClick={onCancel}>
+          <Button
+            autoFocus={preferCancel}
+            color={preferCancel ? 'primary' : undefined}
+            data-testid='prompt-dialog.cancel'
+            variant={preferCancel ? 'contained' : undefined}
+            onClick={onCancel}
+          >
             {cancelButtonLabel ?? t('general.action.cancel')}
           </Button>
         </DialogActions>

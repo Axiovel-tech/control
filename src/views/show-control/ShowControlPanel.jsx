@@ -7,6 +7,7 @@ import EnvironmentEditorDialog from './EnvironmentEditorDialog';
 import ManualPreflightChecksDialog from './ManualPreflightChecksDialog';
 import OnboardPreflightChecksDialog from './OnboardPreflightChecksDialog';
 import ShowControlPanelUpperSegment from './ShowControlPanelUpperSegment';
+import ShowHeightDialog from './ShowHeightDialog';
 import ShowMusicRow from './ShowMusicRow';
 import StartTimeDialog from './StartTimeDialog';
 import TakeoffAreaSetupDialog from './TakeoffAreaSetupDialog';
@@ -30,6 +31,7 @@ const ShowControlPanel = () => (
     <AdaptToVenueDialog />
     <StartTimeDialog />
     <TakeoffAreaSetupDialog />
+    <ShowHeightDialog />
     <OnboardPreflightChecksDialog />
     <ManualPreflightChecksDialog />
   </Box>

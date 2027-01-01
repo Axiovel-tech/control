@@ -390,6 +390,11 @@ export type RtlsAnchor = {
     east?: number;
     down?: number;
   };
+  /**
+   * Its altitude above mean sea level, metres: `ned` through the cell's
+   * origin, so absent while no tag gave the server that.
+   */
+  amsl?: number;
   /** The survey ID it stores; absent while it is not surveyed. */
   surveyId?: number;
   /** Its survey declared every anchor at one height. */

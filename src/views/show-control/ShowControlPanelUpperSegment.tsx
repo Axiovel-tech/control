@@ -17,6 +17,7 @@ import LoadShowFromFileButton from './LoadShowFromFileButton';
 import LockAnchorsButton from './LockAnchorsButton';
 import ManualPreflightChecksButton from './ManualPreflightChecksButton';
 import OnboardPreflightChecksButton from './OnboardPreflightChecksButton';
+import ShowHeightButton from './ShowHeightButton';
 import ShowUploadDialogButton from './ShowUploadDialogButton';
 import StartTimeButton from './StartTimeButton';
 import TakeoffAreaButton from './TakeoffAreaButton';
@@ -44,6 +45,7 @@ const ShowControlPanelUpperSegment = ({
         <EnvironmentButton />
         {environmentType === 'outdoor' && <AdaptToVenueButton />}
         <TakeoffAreaButton />
+        <ShowHeightButton />
         {environmentType === 'outdoor' && <GeofenceButton />}
         <ShowUploadDialogButton />
 

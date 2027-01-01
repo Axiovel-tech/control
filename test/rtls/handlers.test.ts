@@ -257,6 +257,7 @@ describe('rtls handlers', () => {
           index: 0,
           mac: 1,
           ned: { north: -10, east: -10, down: 0 },
+          amsl: 10,
           planar: false,
           active: true,
         },

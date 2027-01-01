@@ -10,6 +10,7 @@ import {
   getUserDefinedDistanceLimit,
   getUserDefinedHeightLimit,
 } from '~/features/safety/selectors';
+import { getShowHeightForUpload } from '~/features/show-height/selectors';
 import { JobScope } from '~/features/upload/jobs';
 import messageHub from '~/message-hub';
 
@@ -150,7 +151,8 @@ export function createShowConfigurationForUav(state, uavId) {
  * Selector that constructs the `.gdm` upload payload of the drone with the
  * given ID: its certified `.gdmb`, the show hash, and the same show-level
  * settings as a `.skyc` upload, without anything that comes from the show
- * file itself.
+ * file itself. The height reference is the one set in the show height step,
+ * when that is used.
  */
 export function createGdmShowUploadForUav(state, uavId) {
   const reverseMapping = getReverseMissionMapping(state);
@@ -165,6 +167,7 @@ export function createGdmShowUploadForUav(state, uavId) {
     coordinateSystem: getShowCoordinateSystemForUpload(state),
     geofence: getGeofenceSpecificationForShow(state),
     mission: getMissionInfoForUpload(state, missionIndex, drones.length),
+    ...getShowHeightForUpload(state),
   });
 }
 

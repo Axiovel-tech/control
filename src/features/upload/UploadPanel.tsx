@@ -22,6 +22,7 @@ import {
 } from '@skybrush/mui-components';
 
 import { Status } from '~/components/semantics';
+import { JOB_TYPE as SHOW_UPLOAD_JOB_TYPE } from '~/features/show/constants';
 import {
   getEstimatedCompletionTime,
   getLastUploadResultByJobType,
@@ -40,6 +41,7 @@ import {
   setFlashFailed,
   setUploadAutoRetry,
 } from '~/features/upload/slice';
+import ShowHeightUploadNotice from '~/features/upload/ShowHeightUploadNotice';
 import StartUploadButton from '~/features/upload/StartUploadButton';
 import UploadProgressBar from '~/features/upload/UploadProgressBar';
 import UploadStatusLegend from '~/features/upload/UploadStatusLegend';
@@ -166,6 +168,7 @@ const UploadPanel = ({
   flashFailed,
   hasHiddenTargets,
   hasQueuedItems,
+  jobType,
   lastUploadResult,
   onCancelUpload,
   onDismissLastUploadResult,
@@ -182,6 +185,7 @@ const UploadPanel = ({
   return (
     <>
       <DialogContent>
+        {jobType === SHOW_UPLOAD_JOB_TYPE && <ShowHeightUploadNotice />}
         <UploadStatusLights />
         <UploadStatusLegend />
         <Box sx={{ mt: 1 }}>

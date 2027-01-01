@@ -25,6 +25,7 @@ describe('X-RTLS-INF once the anchors own the geometry', () => {
       index: 1,
       mac: 2,
       ned: { north: 4, east: 0, down: 0 },
+      amsl: 10,
       surveyId: 12,
       planar: false,
       active: true,
