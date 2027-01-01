@@ -26,6 +26,7 @@ import { JOB_TYPE as SHOW_UPLOAD_JOB_TYPE } from '~/features/show/constants';
 import {
   getEstimatedCompletionTime,
   getLastUploadResultByJobType,
+  getUAVIdsWithFailedUpload,
   getUploadDialogState,
   hasHiddenTargets,
   hasQueuedItems,
@@ -53,6 +54,7 @@ import { formatDurationAsText } from '~/utils/formatting';
 type UploadResultIndicatorProps = Omit<LabeledStatusLightProps, 'children'> &
   Readonly<{
     completionTime?: number;
+    failed: string[];
     result?: 'success' | 'error' | 'cancelled';
     running?: boolean;
   }>;
@@ -63,6 +65,7 @@ type UploadResultIndicatorProps = Omit<LabeledStatusLightProps, 'children'> &
  */
 const UploadResultIndicator = ({
   completionTime,
+  failed,
   result,
   running,
   ...rest
@@ -82,8 +85,12 @@ const UploadResultIndicator = ({
 
   switch (result) {
     case 'success':
-      status = Status.SUCCESS;
-      message = t('uploadPanel.uploadFinishedSuccessfully');
+      // the job ends as a success even when the server refused some UAVs
+      status = failed.length > 0 ? Status.ERROR : Status.SUCCESS;
+      message =
+        failed.length > 0
+          ? t('uploadPanel.uploadFailedOn', { uavs: failed.join(', ') })
+          : t('uploadPanel.uploadFinishedSuccessfully');
       break;
 
     case 'cancelled':
@@ -142,6 +149,7 @@ type UploadPanelProps = Readonly<{
   autoRetry: boolean;
   clearUploadHistory: () => void;
   completionTime?: number;
+  failedUAVIds: string[];
   flashFailed: boolean;
   hasHiddenTargets: boolean;
   hasQueuedItems: boolean;
@@ -165,6 +173,7 @@ const UploadPanel = ({
   autoRetry,
   clearUploadHistory,
   completionTime,
+  failedUAVIds,
   flashFailed,
   hasHiddenTargets,
   hasQueuedItems,
@@ -224,6 +233,8 @@ const UploadPanel = ({
           >
             <UploadResultIndicator
               completionTime={completionTime}
+              data-testid='upload-dialog.result'
+              failed={failedUAVIds}
               result={lastUploadResult}
               running={running}
             />
@@ -265,6 +276,7 @@ export default connect(
     ...getUploadDialogState(state),
     autoRetry: shouldRetryFailedUploadsAutomatically(state),
     completionTime: getEstimatedCompletionTime(state),
+    failedUAVIds: getUAVIdsWithFailedUpload(state, ownProps.jobType),
     flashFailed: shouldFlashLightsOfFailedUploads(state),
     hasHiddenTargets: hasHiddenTargets(state),
     hasQueuedItems: hasQueuedItems(state),
