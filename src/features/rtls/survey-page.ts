@@ -170,7 +170,7 @@ function shownSketch({
 }
 
 /**
- * The cell's own sketch, with what the profile loaded into the cell fills in
+ * The cell's own sketch, with what the loaded profile fills in
  * (`withProfileDefaults`), and that profile. `anchors` are the cell's online
  * and measured anchors. An anchor that stores a survey committed since the
  * profile was loaded is where it stores itself.
@@ -181,7 +181,7 @@ function withLoadedProfile(
   anchors: readonly RtlsSurveyAnchor[]
 ): { own?: RtlsSurveySketch; profile?: RtlsSurveyProfile } {
   const loaded = slice.profile;
-  if (loaded?.cell !== cell) {
+  if (loaded === undefined) {
     return { own: slice.sketches[cell] };
   }
   const { committedSurveyId } = slice;

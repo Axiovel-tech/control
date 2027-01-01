@@ -38,16 +38,14 @@ import {
   refitRtlsSurvey,
   startRtlsSurvey,
 } from '~/features/rtls/survey-actions';
-import {
-  clearRtlsSurveyProfile,
-  loadRtlsSurveyProfile,
-} from '~/features/rtls/survey-profile-actions';
+import { clearRtlsSurveyProfile } from '~/features/rtls/survey-profile-actions';
 import { getRtlsSurveyProfilePage } from '~/features/rtls/survey-profile-selectors';
 import {
   getRtlsSurveyCells,
   getRtlsSurveyPage,
   getRtlsSurveyState,
 } from '~/features/rtls/survey-selectors';
+import { loadLayout } from '~/features/venue-plan/anchor-layout';
 import {
   type RtlsSurveySketch,
   withAnchorMoved,
@@ -259,7 +257,7 @@ const RtlsSurveyPanel = () => {
           page={profile}
           recent={recentProfiles}
           nameOf={nameOf}
-          onLoad={(loaded) => dispatch(loadRtlsSurveyProfile(cell, loaded))}
+          onLoad={(loaded) => dispatch(loadLayout(loaded))}
           onClear={() => dispatch(clearRtlsSurveyProfile())}
         />
         {page.heldElsewhere && (

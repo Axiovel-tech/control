@@ -113,17 +113,10 @@ describe('venue packages', () => {
     };
     const withAnchors = async (content: object) =>
       pack({ 'anchors.json': JSON.stringify(content) });
-    const { venue: read } = await parseVenuePackage(await withAnchors(profile));
+    const { layout } = await parseVenuePackage(await withAnchors(profile));
 
-    expect((await parseVenuePackage(await pack())).venue.anchors).toBe(
-      undefined
-    );
-    expect(read.anchors?.name).toBe('Tripods');
-    expect(read.anchors?.places[1]).toEqual({
-      slot: 1,
-      plan: [9, 1],
-      height: 0.5,
-    });
+    expect((await parseVenuePackage(await pack())).layout).toBeUndefined();
+    expect(layout).toEqual({ ...profile, venue: venue().id });
     expect(
       await problemWith(await withAnchors({ ...profile, anchors: [] }))
     ).toEqual(['anchors', 'anchors.json']);

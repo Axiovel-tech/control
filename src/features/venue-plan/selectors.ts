@@ -4,7 +4,8 @@ import { getShowTitle } from '~/features/show/selectors';
 import type { RootState } from '~/store/reducers';
 import { createDeepResultSelector } from '~/utils/selectors';
 
-import { checkAnchors, meanFloor } from './anchor-check';
+import { checkAnchors, groupBySpot, meanFloor } from './anchor-check';
+import { getVenueLayout } from './anchor-layout';
 import { getCellFrameOnMap } from './cell-frame';
 import { pillarOutline } from './geometry';
 import { fitRegistration, planToCell } from './registration';
@@ -124,37 +125,70 @@ export const getVenuePlanReferenceCells = createSelector(
       .map((match) => match.cell) ?? []
 );
 
+/** Where the anchors stand on the plan: as measured, else as planned. */
+export const getAnchorPlaces = createSelector(getVenueLayout, (layout) =>
+  (layout?.profile.anchors ?? []).map(({ slot, plan, height }) => {
+    const measured = layout?.measured?.[slot];
+    return {
+      slot,
+      plan: measured ?? plan,
+      height,
+      isMeasured: measured !== undefined,
+    };
+  })
+);
+
 /**
  * The surveyed anchors paired with their places in the venue, by slot. A slot
  * that two cells report is left out, since nothing says which one is meant.
+ *
+ * Two measured spots place the venue better than any number of planned ones,
+ * which then only check it.
  */
 export const getAnchorMatches = createDeepResultSelector(
-  getVenue,
+  getAnchorPlaces,
   getSurveyedAnchors,
-  (venue, surveyed): AnchorMatch[] =>
-    (venue?.anchors?.places ?? []).flatMap(({ slot, plan, height }) => {
+  (places, surveyed): AnchorMatch[] => {
+    const pairs = places.flatMap((place) => {
       const [anchor, ...others] = surveyed.filter(
-        ({ index }) => index === slot
+        ({ index }) => index === place.slot
       );
-      if (anchor === undefined || others.length > 0) {
-        return [];
-      }
-
-      const { north, east, down } = anchor;
-      return [
-        {
-          slot,
-          plan,
-          cell: { north, east },
-          check: false,
-          ...(down === undefined ? {} : { floor: height + down }),
-        },
-      ];
-    })
+      return anchor === undefined || others.length > 0
+        ? []
+        : [{ ...place, anchor }];
+    });
+    const isPlacedByMeasured =
+      groupBySpot(pairs.filter(({ isMeasured }) => isMeasured)).length > 1;
+    return pairs.map(
+      ({ slot, plan, height, isMeasured, anchor: { north, east, down } }) => ({
+        slot,
+        plan,
+        cell: { north, east },
+        check: isPlacedByMeasured && !isMeasured,
+        ...(down === undefined ? {} : { floor: height + down }),
+      })
+    );
+  }
 );
 
 /** Whether the anchors stand in their places, if enough of them tell. */
 export const getAnchorCheck = createSelector(getAnchorMatches, checkAnchors);
+
+/** The spots of the layout, each with its anchors. */
+export const getTripods = createSelector(
+  getVenueLayout,
+  getAnchorCheck,
+  (layout, check) =>
+    groupBySpot(layout?.profile.anchors ?? []).map((anchors) => {
+      const slots = anchors.map(({ slot }) => slot);
+      return {
+        slots,
+        plan: anchors[0].plan,
+        measured: layout?.measured?.[slots[0]],
+        gap: check?.spots.find((spot) => spot.slots.includes(slots[0]))?.gap,
+      };
+    })
+);
 
 /** Height of the cell's zero over the floor of the hall, where it is known. */
 export const getCellFloor = createSelector(

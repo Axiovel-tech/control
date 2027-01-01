@@ -2,43 +2,44 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
-import Chip from '@mui/material/Chip';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import isEqual from 'lodash-es/isEqual';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { getCellFrameOnMap } from '~/features/venue-plan/cell-frame';
-import { residualOf } from '~/features/venue-plan/registration';
 import {
-  fitMatches,
+  PLANNED_ALARM_M,
+  PLANNED_OK_M,
+} from '~/features/rtls/survey-profile-compare';
+import { getVenueLayout } from '~/features/venue-plan/anchor-layout';
+import { getCellFrameOnMap } from '~/features/venue-plan/cell-frame';
+import {
   getAlignment,
-  getAnchorCheck,
-  getAnchorMatches,
+  getAnchorPlaces,
   getNeedsReview,
   getSurveyedAnchors,
   getSurveyKey,
-  getVenue,
 } from '~/features/venue-plan/selectors';
-import {
-  applyAlignment,
-  clearAlignment,
-  type VenueMatch,
-} from '~/features/venue-plan/slice';
+import { applyAlignment, clearAlignment } from '~/features/venue-plan/slice';
 import type { PlanPoint, VenuePlan } from '~/features/venue-plan/types';
 import { isGPSPositionValid } from '~/model/geography';
 import { UAVAge } from '~/model/uav';
 import type { RootState } from '~/store/reducers';
 import { createDeepResultSelector } from '~/utils/selectors';
 
-import AnchorNotice, { MOVED } from './AnchorNotice';
+import AnchorLayoutBar from './AnchorLayoutBar';
+import AnchorNotice from './AnchorNotice';
 import Coordinates from './Coordinates';
-import { toCm, toM } from './format';
+import { toCm } from './format';
+import MatchList from './MatchList';
 import PlanDrawing, { type MapMark } from './PlanDrawing';
+import TripodFields from './TripodFields';
+import { useMatches } from './useMatches';
 
 const getMarks = createDeepResultSelector(
   getSurveyedAnchors,
@@ -69,6 +70,9 @@ const getMarks = createDeepResultSelector(
   }
 );
 
+/** The attributes of an input as MUI types them leave out test ids. */
+const ACCEPT_INPUT = { 'data-testid': 'venue-accept' };
+
 type Side = 'plan' | 'map';
 type Pending = { side: Side; point: PlanPoint };
 
@@ -81,8 +85,8 @@ type Props = {
 };
 
 /**
- * Matches spots of the drawing with spots of the map. Starts from the applied
- * matches, or from the anchors when they stand where the venue file has them.
+ * Lays the drawing over the map by the anchors where their layout has them,
+ * or by spots that somebody matches on both sides.
  */
 const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
   const { t } = useTranslation();
@@ -91,42 +95,32 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
   const isStale = useSelector(getNeedsReview);
   const survey = useSelector(getSurveyKey);
   const marks = useSelector(getMarks);
-  const anchors = useSelector(getVenue)?.anchors;
-  const anchorMatches = useSelector(getAnchorMatches);
+  const layout = useSelector(getVenueLayout);
+  const places = useSelector(getAnchorPlaces);
   const hasFrame = useSelector(getCellFrameOnMap) !== undefined;
-  const check = useSelector(getAnchorCheck);
-  const canUseAnchors = check !== undefined && check.gap <= MOVED;
   const [openedOn] = useState(survey);
-  const [matches, setMatches] = useState<VenueMatch[]>(() => {
-    if (saved?.survey === survey) {
-      return saved.matches;
-    }
-
-    return canUseAnchors ? anchorMatches : [];
-  });
+  const draft = useMatches(plan);
+  const { matches, fit, count, usesAnchors } = draft;
+  const isByLayout = layout !== undefined && !draft.byHand;
   const [pending, setPending] = useState<Pending>();
   const [checking, setChecking] = useState(false);
   const [overlay, setOverlay] = useState(true);
   const [precise, setPrecise] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmed, setConfirmed] = useState<string>();
   const [error, setError] = useState('');
-  const count = matches.filter((m) => !m.check).length;
-  const fit = fitMatches(plan, matches);
   const changed = openedOn !== survey;
   const resetPending = () => {
     setPending(undefined);
     setChecking(false);
     setError('');
-    setConfirmed(false);
   };
   const pick = (side: Side, point: PlanPoint) => {
     onEdit();
     setError('');
     if (
-      matches.some((m) => {
-        const [a, b] = side === 'plan' ? m.plan : [m.cell.north, m.cell.east];
-        return Math.hypot(point[0] - a, point[1] - b) < 0.001;
-      })
+      draft.taken[side].some(
+        ([a, b]) => Math.hypot(point[0] - a, point[1] - b) < 0.001
+      )
     ) {
       setError(t('venuePlan.duplicate'));
       return;
@@ -136,27 +130,48 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
       return;
     }
     const [north, east] = side === 'map' ? point : pending.point;
-    setMatches([
-      ...matches,
-      {
-        plan: side === 'plan' ? point : pending.point,
-        cell: { north, east },
-        check: checking,
-      },
-    ]);
+    draft.add({
+      plan: side === 'plan' ? point : pending.point,
+      cell: { north, east },
+      check: usesAnchors || checking,
+    });
     resetPending();
   };
-  const remove = (index: number) => {
+  const change = (edit: () => void) => {
     onEdit();
-    const next = matches.filter((_, i) => i !== index);
-    setMatches(next.some((m) => !m.check) ? next : []);
+    edit();
     resetPending();
   };
+  const { checkGap } = draft;
+  const isRefuted = checkGap !== undefined && checkGap > PLANNED_ALARM_M;
+  const worstGap = Math.max(draft.anchorGap, checkGap ?? 0);
+  // Anchors turned round fit as well, and so does a check point near their
+  // middle: only a person on site can tell. A new statement asks again
+  const statement = [
+    count === 1 && t('venuePlan.assume'),
+    layout &&
+      usesAnchors &&
+      t('venuePlan.onSite', {
+        origin: layout.profile.frame.origin,
+        axis: layout.profile.frame.xAxis,
+      }),
+    worstGap > PLANNED_OK_M && t('venuePlan.accept', { gap: toCm(worstGap) }),
+  ]
+    .filter(Boolean)
+    .join(' ');
+  // of this placement only: with another one, somebody looks again
+  const confirmation = JSON.stringify([statement, fit?.registration]);
+  const isConfirmed = confirmed === confirmation;
+  const isUnapplied =
+    saved !== undefined &&
+    !isStale &&
+    matches.length > 0 &&
+    !isEqual(saved.matches, matches);
   const hint = pending
     ? pending.side === 'map'
       ? t('venuePlan.pickPlan')
       : t('venuePlan.pickMap')
-    : checking
+    : usesAnchors || checking
       ? t('venuePlan.checkHint')
       : count === 0
         ? t('venuePlan.first')
@@ -172,9 +187,7 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
             justifyContent='space-between'
             alignItems='center'
           >
-            <Typography variant='body2' role='status'>
-              {hint}
-            </Typography>
+            <AnchorLayoutBar onLoaded={onRestart} />
             <Button
               size='small'
               onClick={() => setPrecise(!precise)}
@@ -201,13 +214,16 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
           {marks.length > 0 && !hasFrame && (
             <Alert severity='info'>{t('venuePlan.noFrame')}</Alert>
           )}
-          {anchors && (
-            <AnchorNotice
-              anchors={anchors}
-              isUsed={matches === anchorMatches}
-            />
+          {isByLayout && <AnchorNotice />}
+          {isUnapplied && (
+            <Alert severity='info' data-testid='venue-unapplied' sx={{ py: 0 }}>
+              {t('venuePlan.unapplied')}
+            </Alert>
           )}
           {error && <Alert severity='warning'>{error}</Alert>}
+          <Typography variant='body2' role='status'>
+            {hint}
+          </Typography>
           <Box
             sx={{
               display: 'grid',
@@ -261,12 +277,13 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
                       plan={plan}
                       map={map}
                       marks={map ? marks : undefined}
-                      places={map ? undefined : anchors?.places}
+                      places={map ? undefined : places}
                       overlay={overlay ? fit?.registration : undefined}
                       matches={matches}
                       pending={
                         pending?.side === side ? pending.point : undefined
                       }
+                      reserved={isByLayout ? 540 : undefined}
                       onPick={(point) => pick(side, point)}
                     />
                   </Box>
@@ -281,24 +298,19 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
               );
             })}
           </Box>
+          {isByLayout && <TripodFields onEdit={onEdit} />}
           <Stack direction='row' alignItems='center' flexWrap='wrap' gap={1}>
             <Button
               size='small'
-              disabled={!pending && !matches.length}
-              onClick={() =>
-                pending ? resetPending() : remove(matches.length - 1)
-              }
+              disabled={!pending && !draft.hasPicked}
+              onClick={() => (pending ? resetPending() : change(draft.undo))}
             >
               {t('venuePlan.undo')}
             </Button>
             <Button
               size='small'
-              disabled={!pending && !matches.length}
-              onClick={() => {
-                onEdit();
-                setMatches([]);
-                resetPending();
-              }}
+              disabled={!pending && !draft.hasPicked}
+              onClick={() => change(draft.clear)}
             >
               {t('venuePlan.reset')}
             </Button>
@@ -316,110 +328,98 @@ const AlignmentEditor = ({ plan, onClose, onEdit, onRestart }: Props) => {
               </Button>
             )}
             <Box sx={{ flex: 1 }} />
-            {anchors && (
+            {layout && draft.byHand && (
               <Button
                 variant='outlined'
                 size='small'
                 data-testid='venue-align-anchors'
-                disabled={!canUseAnchors || matches === anchorMatches}
-                onClick={() => {
-                  setMatches(anchorMatches);
-                  resetPending();
-                }}
+                onClick={() => change(() => draft.switchTo('anchors'))}
               >
                 {t('venuePlan.alignAnchors')}
               </Button>
             )}
-            <Button
-              variant={checking ? 'contained' : 'outlined'}
-              size='small'
-              disabled={!fit || count < 2 || Boolean(pending)}
-              onClick={() => {
-                setChecking(!checking);
-                setError('');
-              }}
-            >
-              {checking ? t('venuePlan.cancelCheck') : t('venuePlan.check')}
-            </Button>
+            {usesAnchors ? (
+              <Button
+                variant='outlined'
+                size='small'
+                data-testid='venue-by-hand'
+                onClick={() => change(() => draft.switchTo('hand'))}
+              >
+                {t('venuePlan.byHand')}
+              </Button>
+            ) : (
+              <Button
+                variant={checking ? 'contained' : 'outlined'}
+                size='small'
+                disabled={!fit || count < 2 || Boolean(pending)}
+                onClick={() => {
+                  setChecking(!checking);
+                  setError('');
+                }}
+              >
+                {checking ? t('venuePlan.cancelCheck') : t('venuePlan.check')}
+              </Button>
+            )}
           </Stack>
           {count > 1 && !fit && (
             <Alert severity='warning'>{t('venuePlan.degenerate')}</Alert>
           )}
-          {count === 1 && (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  size='small'
-                  checked={confirmed}
-                  onChange={(e) => setConfirmed(e.target.checked)}
-                />
-              }
-              label={
-                <Typography variant='body2'>{t('venuePlan.assume')}</Typography>
-              }
-            />
+          <MatchList
+            {...draft}
+            onRemove={(match) => change(() => draft.remove(match))}
+          />
+          {count === 0 && (
+            <Typography variant='caption' color='text.secondary'>
+              {marks.length ? t('venuePlan.marks') : t('venuePlan.noMarks')}
+            </Typography>
           )}
-          <Stack direction='row' gap={0.75} flexWrap='wrap' alignItems='center'>
-            {fit && count > 1 && (
-              <Typography variant='subtitle2' data-testid='venue-fit'>
-                {t('venuePlan.summary', {
-                  count,
-                  gap: toCm(Math.max(...fit.residuals)),
-                })}
-              </Typography>
-            )}
-            {matches.map((m, i) => (
-              <Chip
-                key={i}
-                size='small'
-                variant='outlined'
-                color={m.check ? 'warning' : 'default'}
-                label={t(
-                  m.slot === undefined
-                    ? m.check
-                      ? 'venuePlan.checkGap'
-                      : 'venuePlan.matchGap'
-                    : 'venuePlan.anchorGap',
-                  {
-                    number: m.slot ?? i + 1,
-                    gap: fit ? toCm(residualOf(fit.registration, m)) : '—',
-                  }
-                )}
-                title={t('venuePlan.details', {
-                  x: toM(m.plan[0]),
-                  y: toM(m.plan[1]),
-                  north: toM(m.cell.north),
-                  east: toM(m.cell.east),
-                })}
-                onDelete={() => remove(i)}
-              />
-            ))}
-            {count === 0 && (
-              <Typography variant='caption' color='text.secondary'>
-                {marks.length ? t('venuePlan.marks') : t('venuePlan.noMarks')}
-              </Typography>
-            )}
-          </Stack>
         </Stack>
       </DialogContent>
       <DialogActions
         sx={{ px: 3, py: 1.5, borderTop: 1, borderColor: 'divider' }}
       >
-        <Typography variant='caption' color='text.secondary' sx={{ flex: 1 }}>
-          {t('venuePlan.independent')}
-        </Typography>
-        <Button color='inherit' onClick={onClose}>
+        {isRefuted ? (
+          <Alert
+            severity='warning'
+            data-testid='venue-check-failed'
+            sx={{ flex: 1, py: 0 }}
+          >
+            {t('venuePlan.checkFailed', { gap: toCm(checkGap) })}
+          </Alert>
+        ) : fit && statement ? (
+          <FormControlLabel
+            sx={{ flex: 1 }}
+            control={
+              <Checkbox
+                size='small'
+                slotProps={{ input: ACCEPT_INPUT }}
+                checked={isConfirmed}
+                onChange={(e) =>
+                  setConfirmed(e.target.checked ? confirmation : undefined)
+                }
+              />
+            }
+            label={<Typography variant='body2'>{statement}</Typography>}
+          />
+        ) : (
+          <Typography variant='caption' color='text.secondary' sx={{ flex: 1 }}>
+            {t('venuePlan.independent')}
+          </Typography>
+        )}
+        <Button color='inherit' sx={{ flexShrink: 0 }} onClick={onClose}>
           {t('venuePlan.cancel')}
         </Button>
         <Button
           variant='contained'
           data-testid='venue-apply'
+          sx={{ flexShrink: 0 }}
           disabled={
             !fit ||
             changed ||
             Boolean(pending) ||
             checking ||
-            (count === 1 && !confirmed)
+            isRefuted ||
+            (statement !== '' && !isConfirmed)
           }
           onClick={() => {
             dispatch(applyAlignment({ survey, matches }));

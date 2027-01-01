@@ -80,7 +80,7 @@ const loadedCell = (
 ): SurveyTestStore => {
   const store = createSurveyTestStore();
   reportAnchors(store, anchors);
-  run(store, loadRtlsSurveyProfile(CELL, profile));
+  run(store, loadRtlsSurveyProfile(profile));
   return store;
 };
 
@@ -197,14 +197,6 @@ describe('the profile fills the sketch', () => {
       east: BOX_A_PLANNED[7].y,
     });
     expect(page.sketch.groupOf['108']).toBe(1);
-  });
-
-  test('another cell is not filled', () => {
-    const store = createSurveyTestStore();
-    reportAnchors(store, EIGHT);
-    run(store, loadRtlsSurveyProfile('stage', BOX_A_PROFILE));
-    expect(pageOf(store).sketch.positions).toEqual({});
-    expect(getRtlsSurveyProfilePage(stateOf(store), CELL)).toBeUndefined();
   });
 });
 

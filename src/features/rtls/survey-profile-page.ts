@@ -1,5 +1,5 @@
 /**
- * @file What the survey page of a cell shows of the profile loaded into it:
+ * @file What the survey page of a cell shows of the loaded profile:
  * which planned slots and which online anchors do not match, where each
  * planned anchor is in the frame the plan draws, the initiators and skipped
  * pairs it names, and the held fit against it.
@@ -69,17 +69,16 @@ const idPairs = (
   });
 
 /**
- * The profile part of a cell's page; `undefined` unless the loaded profile
- * is the cell's. `remembered` is the request this client last had accepted,
+ * The profile part of a cell's page; `undefined` while no profile is loaded.
+ * `remembered` is the request this client last had accepted,
  * for how the plan draws the held fit.
  */
 export function surveyProfilePage(
   loaded: RtlsSurveyLoadedProfile | undefined,
   remembered: RtlsSurveyRememberedFit | undefined,
-  page: RtlsSurveyPage,
-  cell: string
+  page: RtlsSurveyPage
 ): RtlsSurveyProfilePage | undefined {
-  if (loaded?.cell !== cell) {
+  if (loaded === undefined) {
     return undefined;
   }
   const { profile } = loaded;

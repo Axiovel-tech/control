@@ -44,11 +44,7 @@ const { actions, reducer } = createSlice({
       return {
         ...payload,
         // a new model of the same place leaves its place on the map alone
-        ...(alignment &&
-        isEqual(plan, payload.plan) &&
-        isEqual(venue?.anchors, payload.venue.anchors)
-          ? { alignment }
-          : {}),
+        ...(alignment && isEqual(plan, payload.plan) ? { alignment } : {}),
         ...(stages && venue?.id === payload.venue.id ? { stages } : {}),
       };
     },

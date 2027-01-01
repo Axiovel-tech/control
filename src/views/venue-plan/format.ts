@@ -9,6 +9,10 @@ export const toM = (metres: number): string => metres.toFixed(2);
 export const formatPlanPoint = ([x, y]: PlanPoint): string =>
   `(${toM(x)}, ${toM(y)})`;
 
+/** Anchors by their names, such as `A0, A4`. */
+export const nameAnchors = (slots: number[], separator = ', '): string =>
+  slots.map((slot) => `A${slot}`).join(separator);
+
 export const formatDegrees = (degrees: number): string =>
   `${degrees > 0 ? '+' : ''}${degrees.toFixed(1)}`;
 

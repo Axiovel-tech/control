@@ -1,6 +1,6 @@
 /**
- * @file Whether the surveyed anchors stand in the places that the venue file
- * gives them.
+ * @file Whether the surveyed anchors stand in the places that the anchor
+ * layout gives them.
  *
  * A fit of all anchors shares the error of a moved one among all of them, and
  * two spots cannot show a move at all. So every spot is judged by where the
@@ -18,25 +18,35 @@ const SPOT = 1;
 const AGREE = 0.05;
 
 export type AnchorCheck = {
-  /** How far the anchors are from the places in the file, metres. */
+  /** The largest gap of a spot, metres. */
   gap: number;
+  /**
+   * How far each spot is from where the others put it. While one is off for
+   * sure, the others are judged without it; with measured spots, all are
+   * judged by those.
+   */
+  spots: Array<{ slots: number[]; gap: number }>;
   /** The anchors of the spot that is off, when it is only one for sure. */
   slots?: number[];
+  /** How far the heights are apart from those of the layout, metres. */
+  heightGap: number;
 };
 
 const distance = (a: PlanPoint, b: PlanPoint) =>
   Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-const groupBySpot = (matches: AnchorMatch[]): AnchorMatch[][] => {
-  const spots: AnchorMatch[][] = [];
-  for (const match of matches) {
+export const groupBySpot = <T extends { plan: PlanPoint }>(
+  anchors: readonly T[]
+): T[][] => {
+  const spots: T[][] = [];
+  for (const anchor of anchors) {
     const spot = spots.find(
-      ([first]) => distance(first.plan, match.plan) < SPOT
+      ([first]) => distance(first.plan, anchor.plan) < SPOT
     );
     if (spot) {
-      spot.push(match);
+      spot.push(anchor);
     } else {
-      spots.push([match]);
+      spots.push([anchor]);
     }
   }
 
@@ -73,19 +83,46 @@ export const meanFloor = (matches: VenueMatch[]): number | undefined => {
 /** The largest distance of `matches` from where `others` put them. */
 const gapFrom = (others: AnchorMatch[], matches: AnchorMatch[]): number => {
   const fit = fitRegistration(others, [0, 0]);
-  if (fit === undefined) {
-    return Infinity;
+  return fit === undefined
+    ? Infinity
+    : Math.max(...matches.map((match) => residualOf(fit.registration, match)));
+};
+
+const heightGapOf = (matches: AnchorMatch[]): number => {
+  const floors = matches.flatMap(({ floor }) => floor ?? []);
+  return floors.length === 0 ? 0 : Math.max(...floors) - Math.min(...floors);
+};
+
+/** The gap of each spot, with the spot that is off when only one is for sure. */
+const judge = (spots: AnchorMatch[][]) => {
+  if (spots.length === 2) {
+    // nothing but their distance can be wrong, and the fit halves that
+    const gap = 2 * gapFrom(spots.flat(), spots.flat());
+    return { odd: undefined, gaps: [gap, gap] };
   }
 
-  const zero = meanFloor(others);
-  return Math.max(
-    ...matches.map((match) =>
-      Math.hypot(
-        residualOf(fit.registration, match),
-        zero === undefined || match.floor === undefined ? 0 : match.floor - zero
-      )
-    )
-  );
+  const judged = spots.map((spot) => {
+    const others = spots.filter((other) => other !== spot).flat();
+    return {
+      spot,
+      others,
+      gap: gapFrom(others, spot),
+      rest: gapFrom(others, others),
+    };
+  });
+  // The others agree with each other only when the moved one is left out. Two
+  // others nearly always do, so three spots do not tell which one it is
+  const [odd, next] = [...judged].sort((a, b) => a.rest - b.rest);
+  const isClear =
+    spots.length > 3 &&
+    odd.rest <= AGREE &&
+    next.rest >= Math.max(odd.rest + AGREE, 2 * odd.rest);
+  return {
+    odd: isClear ? odd.spot : undefined,
+    gaps: judged.map(({ spot, gap }) =>
+      isClear && spot !== odd.spot ? gapFrom(odd.others, spot) : gap
+    ),
+  };
 };
 
 /** Nothing when the anchors stand on too few spots to show a move. */
@@ -97,19 +134,18 @@ export const checkAnchors = (
     return undefined;
   }
 
-  const judged = spots.map((spot) => {
-    const others = spots.filter((other) => other !== spot).flat();
-    return { spot, gap: gapFrom(others, spot), rest: gapFrom(others, others) };
-  });
-  // The others agree with each other only when the moved one is left out. Two
-  // others nearly always do, so three spots do not tell which one it is
-  const [odd, next] = judged.sort((a, b) => a.rest - b.rest);
-  const isClear =
-    spots.length > 3 &&
-    odd.rest <= AGREE &&
-    next.rest >= Math.max(odd.rest + AGREE, 2 * odd.rest);
+  const placing = spots.filter(([{ check }]) => !check);
+  const { odd, gaps } = judge(placing);
+  const gapOf = (spot: AnchorMatch[]) =>
+    gaps[placing.indexOf(spot)] ?? gapFrom(placing.flat(), spot);
+  const judged = spots.map((spot) => ({
+    slots: spot.map(({ slot }) => slot),
+    gap: gapOf(spot),
+  }));
   return {
-    gap: Math.max(odd.gap, odd.rest),
-    ...(isClear ? { slots: odd.spot.map(({ slot }) => slot) } : {}),
+    gap: Math.max(...judged.map(({ gap }) => gap)),
+    spots: judged,
+    ...(odd ? { slots: odd.map(({ slot }) => slot) } : {}),
+    heightGap: heightGapOf(matches),
   };
 };
