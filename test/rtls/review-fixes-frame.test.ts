@@ -170,6 +170,7 @@ describe('5. an anchor the frame puts in no height group', () => {
       type: 'X-RTLS-SURVEY',
       action: 'fit',
       frame: ECHO.frame,
+      skipPairs: [],
     });
   });
 

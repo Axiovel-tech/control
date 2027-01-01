@@ -16,7 +16,7 @@ import {
 import { type RootState } from '~/store/reducers';
 
 import type { LonLat } from '~/utils/geography';
-import type { Coordinate2D, Coordinate2DPlus } from '~/utils/math';
+import type { Coordinate2D } from '~/utils/math';
 import type { CoordinateSystemFittingProblem } from './types';
 
 // This will include drones that are sleeping, but that's okay.
@@ -50,8 +50,9 @@ export function canEstimateShowCoordinateSystemFromActiveUAVs(
  * @return {object} an object with the following keys and values: `uavGPSCoordinates`
  *         (the GPS coordinates of the UAVs, in an array of pairs, in lon-lat
  *         format), `uavHeadings` (the current headings of the UAVs, in degrees),
- *         and `takeoffCoordinates` (the takeoff coordinates in a local XY
- *         coordinate system, in an array of X-Y pairs)
+ *         `takeoffCoordinates` (the takeoff coordinates in a local XY
+ *         coordinate system, in an array of X-Y pairs) and `slots` (the
+ *         mission slot of each takeoff coordinate)
  */
 export function getShowCoordinateSystemFittingProblemFromState(
   state: RootState
@@ -105,15 +106,14 @@ export function getShowCoordinateSystemFittingProblemFromState(
     }
   }
 
-  const takeoffCoordinates = getFirstPointsOfTrajectories(state)
-    .filter(Boolean)
-    .map((coord: Coordinate2DPlus | undefined): Coordinate2D | undefined =>
-      coord ? [coord[0], coord[1]] : undefined
-    )
-    .filter(
-      (coord: Coordinate2D | undefined): coord is Coordinate2D =>
-        coord !== undefined
-    );
+  const takeoffCoordinates: Coordinate2D[] = [];
+  const slots: number[] = [];
+  for (const [slot, point] of getFirstPointsOfTrajectories(state).entries()) {
+    if (point) {
+      takeoffCoordinates.push([point[0], point[1]]);
+      slots.push(slot);
+    }
+  }
 
   // At this point, uavGPSCoordinates and uavHeadings should not contain any
   // undefined values, so we can safely cast them to the correct types
@@ -123,5 +123,6 @@ export function getShowCoordinateSystemFittingProblemFromState(
     uavGPSCoordinates: uavGPSCoordinates as LonLat[],
     uavHeadings,
     takeoffCoordinates,
+    slots,
   };
 }

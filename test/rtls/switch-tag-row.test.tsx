@@ -32,7 +32,7 @@ describe("a tag's detail lines", () => {
     { surveyId: 12, planar: false }
   );
 
-  test('the survey line: ID, anchors used, who is out and why, the drift', () => {
+  test('the survey line: ID, anchors used, who is out and why', () => {
     expect(lineOf(lines, 'survey')).toEqual({
       key: 'survey',
       name: 'rtlsSurveyHealth.line.name',
@@ -41,7 +41,6 @@ describe("a tag's detail lines", () => {
         'rtlsSurveyHealth.line.excluded(anchors=' +
           'rtlsSurveyHealth.line.excludedAnchor(anchor=A2,why=rtlsSurveyHealth.why.noPosition), ' +
           'rtlsSurveyHealth.line.excludedAnchor(anchor=A3,why=rtlsSurveyHealth.why.otherSurvey))',
-        'rtlsSurveyHealth.line.drift(drift=3.1)',
       ].join(' · '),
     });
   });
@@ -55,7 +54,6 @@ describe("a tag's detail lines", () => {
       'imuTemperature',
       'uwbRssi',
       'anchorSet',
-      'surveyDrift',
       'nlosAnchors',
       'outvotedAnchors',
       'residual',

@@ -113,15 +113,29 @@ describe('the commit gate', () => {
     const markup = render(READY);
     expect(markup).toContain('data-testid="rtls-survey-warnings"');
     expect(markup).toContain('MuiAlert-colorWarning');
-    // the pair is named by its anchors, the text is the server's
+    // The lower ID measured while the higher ID initiated.
     expect(markup).toContain(
-      'rtlsSurvey.gate.pairEntry(a=A1,b=A2,detail=valid share 0.84 of the ranges 102 measured while 103 initiated)'
+      'rtlsSurvey.gate.lowShare(receiver=A1,source=A2,percent=84)'
     );
     expect(count(markup, 'type="checkbox"')).toBe(1);
     expect(markup).toContain('rtlsSurvey.gate.acknowledge');
     expect(markup).not.toContain('checked=""');
     expect(render(READY, true)).toContain('checked=""');
     expect(markup).not.toContain('rtls-survey-blocked');
+  });
+
+  test('valid share follows measurement direction and falls back to the server detail', () => {
+    const warning = { ...READY.gate.warnings[0], device: '103', peer: '102' };
+    const survey = { ...READY, gate: { blocked: [], warnings: [warning] } };
+    expect(
+      render({
+        ...survey,
+        pairs: [
+          { a: '102', b: '103', ab: { share: 0.55 }, ba: { share: 0.88 } },
+        ],
+      })
+    ).toContain('rtlsSurvey.gate.lowShare(receiver=A2,source=A1,percent=55)');
+    expect(render({ ...survey, pairs: [] })).toContain(warning.detail);
   });
 
   test('blocks are red and offer nothing to dismiss or acknowledge', () => {

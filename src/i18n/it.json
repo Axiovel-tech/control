@@ -21,21 +21,6 @@
     "passed": "Controlli pre-volo a bordo superati.",
     "signOffOn": "Accetta controlli prevolo a bordo"
   },
-  "RTKCorrectionSourceSelector": {
-    "RTKCorrections": "Correzioni RTK",
-    "error": "Errore durante il caricamento della fonte RTK dal server",
-    "noRTKData": "Nessuna fonte di dati RTK nel server",
-    "pleaseWait": "Prego attendi, caricando fonti RTK…"
-  },
-  "RTKMessage": {
-    "noRTKMessagesYet": "Nessun messaggio RTK ancora ricevuto"
-  },
-  "RTKStatusMiniList": {
-    "satelliteCount": "Numero dei satelliti",
-    "surveyInProgress": "Survey in corso…",
-    "surveyNo": "Nessuna survey in corso",
-    "surveySuccesful": "Survey terminata"
-  },
   "UAVList": {
     "allUAVs": "Tutti UAVs",
     "assignedUAVs": "UAVs assegnati",
@@ -61,37 +46,13 @@
     "clickToMute": "Clicca per mutare gli avvisi sonori.",
     "muted": "Gli avvisi sonori sono mutati. Clicca per ripristinare."
   },
-  "altitudeSummaryButton": {
-    "clickToChange": "Fare click per passare a {{altitudeType}}.",
-    "showingCurrent": "Mostrando massima e minima {{altitudeType}}."
-  },
-  "antennaPositionIndicator": {
-    "antennaPositionNotKnown": "Posizione dell'antenna sconosciuta",
-    "clickToToggle": "Clicca per decidere tra lon/lat e formato ECEF",
-    "copyToClipboard": "Copia in appunti"
-  },
   "augmentMappingButton": {
     "assignSparesToEmptySlots": "Assegna ricambi a slots vuoti"
   },
-  "authentication": "Autenticazione",
   "batteryStatusHeaderButton": "Mostra i livelli di carica medi e minimi.",
-  "bearingCalculator": {
-    "addAtLeastTwoItems": "Aggiungi almeno due elementi per calcolare l'orientamento e la distanza tra di loro",
-    "bearing": ", orientamento:           . ",
-    "selectTwoItems": "Seleziona esattamente due elementi per calcolare l'orientamento e la distanza tra di loro"
-  },
   "broadcastButton": {
     "disable": "Disabilita broadcast",
     "enable": "Abilita broadcast per {{time}} secondi"
-  },
-  "coordinateAveragingDialogToolbar": {
-    "addNewDrone": "Aggiungi nuovo drone",
-    "copyCentroid": "Copia centroide",
-    "pauseMeasurement": "Sospendi misurazioni",
-    "removeSelected": "Rimuovi selezionati",
-    "resetMeasurement": "Riavvia misurazioni",
-    "resumeMeasurement": "Riprendi misurazioni",
-    "setCentroidAsMapOrigin": "Imposta centroide come origine della mappa"
   },
   "environmentEditorDialog": {
     "environmentSettings": "Impostazioni d'ambiente",
@@ -189,7 +150,6 @@
     "unknown": "Azione sconosciuta: {{action}}"
   },
   "header": {
-    "distanceSummary": "Massima e minima distanza dalla posizione di casa",
     "velocitySummary": "Massima velocità orizzontale e verticale"
   },
   "help": "Aiuto",
@@ -224,9 +184,6 @@
   "lightControlGrid": {
     "allOff": "Tutti spenti",
     "allOn": "Tutti accesi"
-  },
-  "map": {
-    "resetRotation": "Ripristina rotazione"
   },
   "mapCachingDialog": {
     "offlineMaps": "Mappe offline"
@@ -272,39 +229,6 @@
   "mappingToggleButton": {
     "sortByMissionID": "Ordina per IDs missione"
   },
-  "measurementList": {
-    "addDrone": "Aggiungi un drone per misurare con il pulsante + nella barra degli strumenti",
-    "copyToClipboard": "Copia negli appunti",
-    "duration": "Durata",
-    "noSamplesYet": "Nessun samples ancora",
-    "samples": "samples",
-    "waitingForSamples": "Aspettando per i samples…"
-  },
-  "mission": {
-    "planner": {
-      "schema": {
-        "error": "Error durante il caricamento dei parametri schema della missione dal server",
-        "loading": "Recuperando i parametri di missione…",
-        "notFound": "Il server connesso non provvede uno schema per il tipo di missione selezionata"
-      }
-    }
-  },
-  "navigationButtonGroup": {
-    "fly": "Vola",
-    "resetZoom": "Resetta zoom",
-    "rotateCamera": "Ruota la camera verso i droni",
-    "walk": "Cammina"
-  },
-  "navigationInstructions": {
-    "altitude": "Altitudine",
-    "arrows": "Freccie",
-    "flyForwardBackward": "Vola avanti / indietro",
-    "lookAround": "Guarda intorno",
-    "moveSideways": "Muoviti di lato",
-    "noInstruction": "Nessuna istruzione per questo tipo di modalità di navigazione",
-    "run": "Corri",
-    "walkAround": "Cammina intorno"
-  },
   "notifications": {
     "connectedToServer": "Connesso ad Axio Server"
   },
@@ -316,13 +240,12 @@
     "coordinateSystem": "Sistema di coordinate",
     "copyMapOriginToShow": "Copia l'origine della mappa all'origine dello show",
     "copyShowOriginToMap": "Copia l'origine dello show all'origine della mappa",
-    "fitCoordinateSysToCurrentDrone": "Posiziona le coordinate del sistema nella coordinate della posizione dei droni",
     "setToAverageAMSL": "Imposta la media AMSL dei droni attivi",
-    "showCoordinateSystemAppliedToMap": "Coordinate dello show applicate alla mappa.",
-    "showCoordinateSystemUpdatedFromMap": "Coordinate dello show caricate dalla mappa.",
     "showIsControlledBasedOn": "Lo show é controllato basato su…",
     "showOrientation": "Orientamento show",
     "showOrigin": "Origine show",
+    "showOriginAppliedToMap": "Origine dello show applicata alla mappa.",
+    "showOriginUpdatedFromMap": "Origine dello show caricata dalla mappa.",
     "warningText": "L'origine automatica dello show e il calcolo dell'orientamento assumono che tutti i droni puntino verso l'asse X dello show <underline>o</underline> che tu hai specificato i loro offset basato sull'asse X con le impostazioni di sopra.L'orientamento assoluto di takeoff non é supportato."
   },
   "parameterListSidebar": {
@@ -362,7 +285,6 @@
   "settings": {
     "display": {
       "coordinateFormat": "Formato coordinate",
-      "enableExperimentalFeatures": "Abilita caratteristiche sperimentali (avanzato)",
       "flatEarthCoordinateSystem": "Sistema di coordinate della Terra piatta",
       "hideInactiveSegmentsOnDarkLCD": "Migliora contrasto nella modalità scura negli orologi LCD",
       "language": "Lingua",
@@ -376,7 +298,6 @@
       "showScaleLine": "Mostra linee scala show"
     },
     "tabs": {
-      "apiKeys": "Chiavi API",
       "display": "Schermo",
       "preflight": "Prevolo",
       "server": "Server",
@@ -384,24 +305,11 @@
       "uavs": "Droni"
     },
     "threeDView": {
-      "1x1": "10x10 metri",
-      "2x2": "20x20 metri",
-      "auto": "Automatico",
-      "dark": "Scuro",
       "environment": "Ambiente",
       "grid": "Griglia",
-      "indoor": "Interno",
-      "light": "Chiaro",
-      "lighting": "Illuminazione",
       "none": "Nessuna griglia",
-      "outdoor": "Esterno",
       "rendering": "Elaborazione",
-      "scenery": "Scenario",
-      "showAxes": "Mostra assi sistema coordinate",
-      "showHomePositions": "Mostra coordinate di casa",
-      "showLandingPositions": "Mostra posizioni di atterraggio",
-      "showStatistics": "Statistiche di rendering dello show (avanzato)",
-      "showTrajectoriesOfSelection": "Mostra traiettorie dei UAVs selezionati"
+      "showStatistics": "Statistiche di rendering dello show (avanzato)"
     },
     "uavs": {
       "batteryDisplayStyle": "Stile display batteria",
@@ -431,7 +339,6 @@
     "dronePlacementCheck": "Controllando posizionamento droni…",
     "dronePlacementError": "Errore nel posizionamento droni",
     "dronePlacementPartial": "Approvazione parziale del posizionamento droni",
-    "fromCloud": "Carica show dal cloud",
     "indoor": "Interno",
     "loading": "Prego attendi, caricando file show…",
     "manualPreflightChecks": "Controlli prevolo manuali",
@@ -474,39 +381,28 @@
       "battery": "Batteria"
     }
   },
+  "threeDView": {
+    "layers": {
+      "showAxes": "Mostra assi sistema coordinate",
+      "showHomePositions": "Mostra coordinate di casa",
+      "showLandingPositions": "Mostra posizioni di atterraggio",
+      "showTrajectoriesOfSelection": "Mostra traiettorie dei UAVs selezionati"
+    }
+  },
   "toolbox": {
-    "averagingInProgress": "{{number}} in progressione",
-    "coordinateAveraging": "Media delle coordinate",
-    "licenseInfo": "Info licenza",
-    "offlineMaps": "Mappe offline",
     "paramUpload": "Caricamento dei parametri",
     "tooltip": "Strumenti",
     "uploadInProgress": "Upload in corso"
   },
   "view": {
-    "beacon-list": "Fari",
-    "dock-list": "Stazioni di ricarica",
-    "feature-list": "Caratteristiche",
     "field-notes": "Note sul campo",
     "layer-list": "Livelli",
     "lcd-clock-panel": "Orologi",
     "light-control": "Controllo Luci",
     "log-panel": "Registro eventi",
     "map": "Mappa",
-    "saved-location-list": "Luoghi",
     "show-control": "Controllo show",
     "three-d-view": "Vista 3D",
     "uav-list": "Droni"
-  },
-  "weatherMiniList": {
-    "compassDeclination": "Declinazione della bussola",
-    "kpIndex": "Indice Kp",
-    "lastUpdate": "Ultimo aggiornamento",
-    "noWeatherInfo": "Nessuna info meteo su questo giorno",
-    "refreshing": "Aggiornando…",
-    "sunrise": "Alba",
-    "sunset": "Tramonto",
-    "timezone": "Fuso orario",
-    "utcOffset": "compensazione UTC"
   }
 }

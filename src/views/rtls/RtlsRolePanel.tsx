@@ -22,11 +22,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { BackgroundHint, StatusPill, Tooltip } from '@skybrush/mui-components';
 
-import {
-  getAnchorSlot,
-  getInitiatorMacs,
-  isAnchorSwitching,
-} from '~/features/rtls/anchor-utils';
+import { getAnchorSlot, isAnchorSwitching } from '~/features/rtls/anchor-utils';
 import { forgetRtlsDevices } from '~/features/rtls/forget-actions';
 import AnchorLockControl from '~/features/rtls/AnchorLockControl';
 import CellSettingsControl from '~/features/rtls/CellSettingsControl';
@@ -38,6 +34,7 @@ import {
   getRtlsCellSurvey,
   getRtlsPairedUavStatuses,
   getRtlsSleepPendingMap,
+  getRtlsSolveRateTargets,
   getRtlsStatsById,
   getRtlsInitiatorEvidence,
   getRtlsLockedOutDeviceIds,
@@ -84,6 +81,7 @@ const RtlsRolePanel = ({ variant }: RtlsRolePanelProps) => {
   const tags = variant === 'tags';
   const dispatch: AppDispatch = useDispatch();
   const devices = useSelector(tags ? getRtlsTagDevices : getRtlsAnchorDevices);
+  const solveRateTargets = useSelector(getRtlsSolveRateTargets);
   const statsById = useSelector(getRtlsStatsById);
   const uavStatuses = useSelector(getRtlsPairedUavStatuses);
   const sleepPending = useSelector(getRtlsSleepPendingMap);
@@ -106,14 +104,10 @@ const RtlsRolePanel = ({ variant }: RtlsRolePanelProps) => {
         : describeCellSurveyPill(cellSurvey),
     [cellSurvey, devices, statsById, tagCell, tags]
   );
-  // names the anchors of a tag's own table; stable, so the memoized rows
+  // names anchors: a tag's table rows, an anchor's initiators; stable, so the memoized rows
   // keep their prop
   const nameTableAnchor = useMemo(
     () => tableAnchorNamer(siteAnchors),
-    [siteAnchors]
-  );
-  const initiatorMacs = useMemo(
-    () => getInitiatorMacs(siteAnchors),
     [siteAnchors]
   );
   const initiatorEvidence = useSelector(getRtlsInitiatorEvidence);
@@ -189,17 +183,24 @@ const RtlsRolePanel = ({ variant }: RtlsRolePanelProps) => {
       data-testid={tags ? 'rtls-tags-panel' : 'rtls-anchors-panel'}
       sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
+      {/* one wrapping line, so a narrow panel stacks the toolbar rather than
+       * cutting it off */}
       <Box
         sx={{
           display: 'flex',
+          flexWrap: 'wrap',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          columnGap: 1,
+          rowGap: 0.5,
           px: 1,
           py: 0.5,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <OverallRtlsStatusLight scope={tags ? 'tags' : 'anchors'} />
+        <Box sx={{ display: 'contents' }}>
+          {/* the light is a list item, which would claim the whole line */}
+          <Box sx={{ flex: 'none' }}>
+            <OverallRtlsStatusLight scope={tags ? 'tags' : 'anchors'} />
+          </Box>
           {surveyPill && (
             <StatusPill
               inline
@@ -233,12 +234,14 @@ const RtlsRolePanel = ({ variant }: RtlsRolePanelProps) => {
           {!tags && <CellSettingsControl />}
           {!tags && <AnchorLockControl />}
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        <Box
+          sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}
+        >
           {/* TWR freshness is per-row (each peer carries its age); a global
            * stats timestamp only describes TAG telemetry, so it is only
            * shown on the tags panel */}
           {tags && (
-            <Typography variant='caption' color='textSecondary'>
+            <Typography noWrap variant='caption' color='textSecondary'>
               {lastUpdatedAt
                 ? `updated ${new Date(lastUpdatedAt).toLocaleTimeString()}`
                 : 'no updates yet'}
@@ -290,12 +293,11 @@ const RtlsRolePanel = ({ variant }: RtlsRolePanelProps) => {
               >
                 {index > 0 && <Divider />}
                 <DeviceStatsRow
-                  nameTableAnchor={tags ? nameTableAnchor : undefined}
+                  nameTableAnchor={nameTableAnchor}
                   tagCell={tagCell}
                   anchorSlot={
                     tags ? undefined : getAnchorSlot(device, siteAnchors)
                   }
-                  initiatorMacs={tags ? undefined : initiatorMacs}
                   initiatorEvidence={initiatorEvidence[device.id]}
                   busy={
                     tags
@@ -315,6 +317,7 @@ const RtlsRolePanel = ({ variant }: RtlsRolePanelProps) => {
                   }
                   handlers={handlers}
                   locked={lockedOutIds.has(device.id)}
+                  solveRateTargetHz={solveRateTargets[device.id]}
                   stats={stats}
                   onToggleExpanded={toggleExpanded}
                   uavStatus={

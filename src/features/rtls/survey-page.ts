@@ -23,6 +23,13 @@ import {
 } from './survey-frame';
 import { type RtlsSurvey, type RtlsSurveyPhase } from './survey-messages';
 import {
+  refitSkipPairs,
+  type RtlsSurveyProfile,
+  skipPairsOf,
+  withProfileDefaults,
+  withSkipPairs,
+} from './survey-profile';
+import {
   EMPTY_SKETCH,
   isBlankSketch,
   leftOutOperating,
@@ -163,6 +170,35 @@ function shownSketch({
 }
 
 /**
+ * The cell's own sketch, with what the profile loaded into the cell fills in
+ * (`withProfileDefaults`), and that profile. `anchors` are the cell's online
+ * and measured anchors. An anchor that stores a survey committed since the
+ * profile was loaded is where it stores itself.
+ */
+function withLoadedProfile(
+  slice: RtlsSurveySliceState,
+  cell: string,
+  anchors: readonly RtlsSurveyAnchor[]
+): { own?: RtlsSurveySketch; profile?: RtlsSurveyProfile } {
+  const loaded = slice.profile;
+  if (loaded?.cell !== cell) {
+    return { own: slice.sketches[cell] };
+  }
+  const { committedSurveyId } = slice;
+  return {
+    own: withProfileDefaults(
+      slice.sketches[cell] ?? EMPTY_SKETCH,
+      loaded.profile,
+      anchors,
+      committedSurveyId === loaded.committedBefore
+        ? undefined
+        : committedSurveyId
+    ),
+    profile: loaded.profile,
+  };
+}
+
+/**
  * Works out the page of `cell`. `cells` are the online anchors per cell,
  * `known` every anchor the server lists, online or not, and `refusalKey`
  * why neither Survey nor Commit may be sent (`surveyRefusalKey`).
@@ -194,8 +230,12 @@ export function surveyPage(
     survey !== undefined &&
     measured.length > 0 &&
     HOLDING_PHASES.includes(survey.state);
+  const { own, profile } = withLoadedProfile(slice, cell, [
+    ...anchors,
+    ...measured,
+  ]);
   const { sketch, sketchRestored } = shownSketch({
-    own: slice.sketches[cell],
+    own,
     survey,
     anchors,
     measured,
@@ -210,9 +250,14 @@ export function surveyPage(
   const leftOut = groupFixed
     ? []
     : leftOutOperating(sketch, anchors).map(({ id }) => id);
-  const refitTarget =
-    survey?.fit === undefined ? undefined : surveyTarget(sketch, measured);
   const fitBasis = survey?.basis ?? slice.fittedRequest;
+  const refitTarget =
+    survey?.fit === undefined
+      ? undefined
+      : withSkipPairs(
+          surveyTarget(sketch, measured),
+          refitSkipPairs(profile, fitBasis, measured)
+        );
   const acknowledged =
     slice.acknowledged !== undefined &&
     slice.acknowledged === warningsSignature(survey);
@@ -256,7 +301,10 @@ export function surveyPage(
       groupOffline: offline.length > 0,
       fitStale: sketchChanged,
     }),
-    startTarget: surveyTarget(sketch, group),
+    startTarget: withSkipPairs(
+      surveyTarget(sketch, group),
+      skipPairsOf(profile, group)
+    ),
     refitTarget,
     fitBasis,
     sketchChanged,

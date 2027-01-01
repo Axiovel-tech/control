@@ -12,15 +12,11 @@ import { cloneFeatureById } from '~/features/map-features/actions';
 import { updateFeaturePropertiesByIds } from '~/features/map-features/slice';
 import { updateFlatEarthCoordinateSystem } from '~/features/map/origin';
 import { updateMissionItemFromFeature } from '~/features/mission/actions';
-import {
-  moveOutdoorShowOriginByMapCoordinateDelta,
-  rotateOutdoorShowOrientationByAngleAroundPoint,
-} from '~/features/show/actions';
+import { moveOutdoorShowOriginByMapCoordinateDelta } from '~/features/show/actions';
 import {
   lonLatFromMapViewCoordinate,
   normalizePolygon,
 } from '~/utils/geography';
-import { toDegrees } from '~/utils/math';
 
 import { FeatureType } from './features';
 import {
@@ -74,6 +70,16 @@ export function isFeatureTransformable(object) {
     isHomePositionId(id)
   );
 }
+
+/**
+ * Returns whether the given OpenLayers feature can be rotated with a standard
+ * transformation interaction. The grid never rotates, and the orientation of
+ * the show is set in the environment settings so it cannot change by accident.
+ *
+ * @param  {ol.Feature|null|undefined}  object  the feature to test
+ * @return {boolean} whether the feature can be rotated
+ */
+export const isFeatureRotatable = isFeatureModifiable;
 
 const lonLatsFromMapViewCoordinates = (cs) =>
   cs.map(unary(lonLatFromMapViewCoordinate));
@@ -210,32 +216,16 @@ function _handleFeatureUpdatesInOpenLayers(
       ) {
         // Feature is the origin of the flat Earth coordinate system
         const [featureObject] = createFeaturesFromOpenLayers(feature);
-        const isYAxis = originFeatureId === MAP_ORIGIN_ID + '$y';
-        const coords = feature.getGeometry().getCoordinates();
-        const position = featureObject.points[0];
-        let angle =
-          90 -
-          toDegrees(
-            Math.atan2(
-              // Don't use featureObject.points here because they are already
-              // in lat-lon so they cannot be used to calculate an angle
-              coords[1][1] - coords[0][1],
-              coords[1][0] - coords[0][0]
-            )
-          );
-
-        if (isYAxis) {
-          angle += 90;
-        }
-
-        dispatch(updateFlatEarthCoordinateSystem({ position, angle }));
+        dispatch(
+          updateFlatEarthCoordinateSystem({ position: featureObject.points[0] })
+        );
       } else {
         // Some other origin (e.g., show origin). We don't handle it yet,
         // maybe later?
         // NOTE: When / if the mission origin gets handled here, we have to
         // account for the fact that the show convex hull outline can also be
         // selected at the same time, and the transformation of both results in
-        // the offset and rotation getting applied twice in that case.
+        // the offset getting applied twice in that case.
       }
 
       continue;
@@ -247,17 +237,6 @@ function _handleFeatureUpdatesInOpenLayers(
       if (type === 'transform') {
         if (event.subType === 'move' && event.delta) {
           dispatch(moveOutdoorShowOriginByMapCoordinateDelta(event.delta));
-        } else if (
-          event.subType === 'rotate' &&
-          event.angleDelta &&
-          event.origin
-        ) {
-          dispatch(
-            rotateOutdoorShowOrientationByAngleAroundPoint(
-              toDegrees(event.angleDelta),
-              event.origin
-            )
-          );
         }
       } else {
         console.warn(

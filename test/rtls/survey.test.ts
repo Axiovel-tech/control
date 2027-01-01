@@ -439,6 +439,7 @@ describe('the survey state over a recorded run', () => {
     store.dispatch(clearRtlsDevices());
     expect(store.getState().rtlsSurvey).toEqual({
       sketches: { [CELL]: { ...EMPTY_SKETCH, origin: '101' } },
+      recentProfiles: [],
     });
   });
 });

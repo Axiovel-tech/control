@@ -104,6 +104,38 @@ export function isAnchorRole(role: RtlsRole): boolean {
 /** Fixes older than this (ms) are considered stale. */
 export const STALE_FIX_AGE_MS = 1000;
 
+/**
+ * Tag parameter that sets how often the tag solves and emits a position, in
+ * Hz. Zero makes the tag solve on every ranging epoch instead.
+ */
+export const SOLVE_RATE_PARAM = 'UWB_EMIT_HZ';
+
+/** Formats a rate with one decimal, dropped when it is zero (48, 47.6). */
+const formatRate = (hz: number): string =>
+  String(Number.parseFloat(hz.toFixed(1)));
+
+/**
+ * Formats the solve rate of a tag for display. When the rate the tag is
+ * configured for is known, the measured rate is shown against it ("48/50 Hz")
+ * so a shortfall is visible without knowing the configuration by heart.
+ *
+ * @param rateHz  the measured solve rate
+ * @param targetHz  the configured solve rate; undefined when not known yet,
+ *        zero when the tag solves on every ranging epoch (no fixed target)
+ */
+export function formatSolveRate(
+  rateHz: number | undefined,
+  targetHz?: number
+): string {
+  if (rateHz === undefined) {
+    return '—';
+  }
+
+  return targetHz !== undefined && targetHz > 0
+    ? `${formatRate(rateHz)}/${formatRate(targetHz)} Hz`
+    : `${formatRate(rateHz)} Hz`;
+}
+
 /** Solve rates below this (Hz) are considered degraded. */
 const MIN_HEALTHY_SOLVE_RATE_HZ = 1;
 
@@ -167,7 +199,7 @@ export function isAnchorResting(
 }
 
 /**
- * An anchor warns while its live range to its initiator is farther than this
+ * An anchor warns while its live range to any initiator is farther than this
  * from the one its survey measured, metres, either sign. The firmware's own
  * bound (rtls-link-zephyr `docs/reference/anchor-health.md`, "Range check"),
  * which its ring shows and the server's Verify rule `anchors` applies.
@@ -185,9 +217,13 @@ export const RANGE_DEVIATION_DANGER_M = 0.2;
  * float32: its 0.2F arrives as 0.2000000030, beyond 0.2 in doubles while its
  * ring shows a warning.
  */
-const beyond = (stats: RtlsDeviceStats | undefined, bound: number): boolean =>
-  stats?.rangeDeviationM !== undefined &&
-  Math.fround(Math.abs(stats.rangeDeviationM)) > Math.fround(bound);
+const beyond = (stats: RtlsDeviceStats | undefined, bound: number): boolean => {
+  const deviation = stats?.rangeDeviationM;
+  return (
+    deviation !== undefined &&
+    Math.fround(Math.abs(deviation)) > Math.fround(bound)
+  );
+};
 
 /** Whether an anchor's range check warns: it may stand elsewhere than surveyed. */
 export const isRangeDeviating = (stats: RtlsDeviceStats | undefined): boolean =>

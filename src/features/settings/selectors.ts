@@ -1,11 +1,9 @@
 import { createSelector } from '@reduxjs/toolkit';
 
-import DefaultAPIKeys, { type APIKeysRecord } from '~/APIKeys';
 import { BatteryFormatter } from '~/components/battery';
 import { BatterySettings } from '~/model/battery';
 import type { UAVFilter } from '~/model/filtering';
 import {
-  AltitudeSummaryType,
   BatteryDisplayStyle,
   UAVOperationConfirmationStyle,
 } from '~/model/settings';
@@ -24,9 +22,6 @@ type UAVAgingThresholds = {
 };
 
 type UAVSettings = RootState['settings']['uavs'];
-
-export const getAltitudeSummaryType = (state: RootState): AltitudeSummaryType =>
-  state.settings.display?.altitudeSummaryType || AltitudeSummaryType.AMSL;
 
 export const getBatterySettings = createSelector(
   (state: RootState) => state.settings.uavs,
@@ -94,29 +89,10 @@ export const getDisplayLanguage = (state: RootState): string =>
   state.settings.display.language;
 
 /**
- * Returns the name of the lighting conditions preset for the 3D view.
+ * Returns the settings of the 3D view.
  */
-export const getLightingConditionsForThreeDView = (
-  state: RootState
-): 'light' | 'dark' => {
-  const { lighting } = state.settings.threeD;
-  const scenery = String(state.settings.threeD.scenery);
-
-  // Map legacy names to the new ones
-  if (scenery === 'day') {
-    return 'light';
-  }
-
-  if (scenery === 'night') {
-    return 'dark';
-  }
-
-  if (lighting === 'light') {
-    return 'light';
-  }
-
-  return 'dark';
-};
+export const getThreeDViewSettings = (state: RootState) =>
+  state.settings.threeD;
 
 /**
  * Returns the maximum number of concurrent upload tasks that the client should
@@ -145,30 +121,6 @@ export const getMinimumOutdoorTakeoffSpacing = (state: RootState): number =>
 export const getPreferredBatteryDisplayStyle = (
   state: RootState
 ): BatteryDisplayStyle => state.settings.uavs.preferredBatteryDisplayStyle;
-
-/**
- * Returns the name of the scenery preset for the 3D view.
- */
-export const getSceneryForThreeDView = (
-  state: RootState
-): 'outdoor' | 'indoor' | 'auto' => {
-  const result = String(state.settings.threeD.scenery);
-
-  // Map legacy names to the new ones
-  if (result === 'day' || result === 'night') {
-    return 'outdoor';
-  }
-
-  if (result === 'indoor') {
-    return 'indoor';
-  }
-
-  if (result === 'auto') {
-    return 'auto';
-  }
-
-  return 'outdoor';
-};
 
 /**
  * Returns the "aging thresholds" for the UAVs that decide when a UAV should
@@ -261,13 +213,6 @@ export const isShowingMissionIds = (state: RootState): boolean =>
   state.settings.display?.showMissionIds ?? false;
 
 /**
- * Returns whether the user is allowed to see experimental features that are
- * not ready for production use yet.
- */
-export const areExperimentalFeaturesEnabled = (state: RootState): boolean =>
-  state.settings.display?.experimentalFeaturesEnabled ?? false;
-
-/**
  * Returns whether the app should ask for a confirmation when performing a
  * UAV operation affecting the given UAVs.
  */
@@ -309,26 +254,3 @@ export const shouldOptimizeForSingleUAV = (state: RootState): boolean =>
  */
 export const shouldOptimizeUIForTouch = (state: RootState): boolean =>
   state.settings.display?.optimizeUIForTouch ?? false;
-
-/**
- * Returns an object mapping service identifiers to their API keys.
- */
-export const getAPIKeys = createSelector(
-  (state: RootState) => state.settings.apiKeys,
-  (apiKeys): APIKeysRecord => {
-    const result: APIKeysRecord = {
-      BING: '',
-      GOOGLE: '',
-      MAPBOX: '',
-      MAPTILER: '',
-      NEXTZEN: '',
-    };
-
-    for (const key of Object.keys(result) as Array<keyof APIKeysRecord>) {
-      const value = apiKeys[key] ?? DefaultAPIKeys[key];
-      result[key] = value ? String(value) : '';
-    }
-
-    return result;
-  }
-);

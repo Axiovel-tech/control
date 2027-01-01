@@ -97,7 +97,6 @@ export const describeExclusion = (state: RtlsAnchorTableState): I18nText => ({
 });
 
 /** Centimetres with one decimal, for interpolation. */
-const cm = (metres: number): string => (metres * 100).toFixed(1);
 
 /**
  * The pill of the anchors panel: the survey the cell is on and how many
@@ -315,26 +314,22 @@ export type ExcludedAnchorText = { anchor: string; why: I18nText };
 /**
  * What a tag's "Survey" telemetry line says, part by part: the survey it
  * follows and the anchors it uses, the anchors it leaves out by name with
- * why, how many it leaves out when its table does not name them all, and
- * the drift of its live ranges from the advertised positions. `undefined`
- * while the tag reports no table.
+ * why, and how many it leaves out when its table does not name them all.
+ * `undefined` while the tag reports no table.
  */
 export const describeTagSurvey = (
   stats: RtlsDeviceStats | undefined,
-  nameOf: TableAnchorNamer,
-  cell: RtlsTagCell
+  nameOf: TableAnchorNamer
 ):
   | {
       following: I18nText;
       excluded: ExcludedAnchorText[];
       unnamed?: I18nText;
-      drift?: I18nText;
     }
   | undefined => {
   if (stats?.anchorsUsed === undefined) {
     return undefined;
   }
-  const positioned = isTagPositioned(stats, cell);
   const excluded = excludedAnchors(stats).map((entry) => ({
     anchor: nameOf(entry),
     why: describeExclusion(entry.state),
@@ -353,13 +348,6 @@ export const describeTagSurvey = (
     unnamed:
       unnamed > 0
         ? { key: 'rtlsSurveyHealth.line.unnamed', values: { count: unnamed } }
-        : undefined,
-    drift:
-      positioned && stats.surveyDriftM !== undefined
-        ? {
-            key: 'rtlsSurveyHealth.line.drift',
-            values: { drift: cm(stats.surveyDriftM) },
-          }
         : undefined,
   };
 };

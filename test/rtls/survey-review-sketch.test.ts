@@ -217,6 +217,7 @@ describe('8. the frame and placement of the survey the server holds', () => {
       type: 'X-RTLS-SURVEY',
       action: 'fit',
       ...ECHO,
+      skipPairs: [],
     });
   });
 
@@ -244,6 +245,7 @@ describe('8. the frame and placement of the survey the server holds', () => {
     expect(page.refitTarget).toEqual({
       anchors: [101, 102, 103, 104],
       frame: ECHO.frame,
+      skipPairs: [],
     });
     expect(page.sketchChanged).toBe(false);
   });
@@ -422,6 +424,7 @@ describe('what the anchors store is where a sketch starts', () => {
         upper: [104],
         yPositive: 103,
       },
+      skipPairs: [],
     });
   });
 

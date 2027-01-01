@@ -28,29 +28,51 @@ type SurveyGateProps = {
   onAcknowledge: (acknowledged: boolean) => void;
 };
 
+// In ab, a initiated and b measured. The warning names the measuring anchor first.
+const shareFor = (pairs: RtlsSurvey['pairs'], device: string, peer: string) => {
+  for (const pair of pairs) {
+    if (pair.a === peer && pair.b === device) return pair.ab?.share;
+    if (pair.b === peer && pair.a === device) return pair.ba?.share;
+  }
+  return undefined;
+};
+
 const GateEntries = ({
   entries,
+  pairs,
   nameOf,
 }: {
   entries: RtlsSurveyGateEntry[];
+  pairs: RtlsSurvey['pairs'];
   nameOf: AnchorNamer;
 }) => {
   const { t } = useTranslation();
+  const describe = ({ code, detail, device, peer }: RtlsSurveyGateEntry) => {
+    if (device === undefined) return detail;
+    if (peer === undefined) {
+      return t('rtlsSurvey.gate.entry', { anchor: nameOf(device), detail });
+    }
+    if (code === 'low-share') {
+      const share = shareFor(pairs, device, peer);
+      if (share !== undefined) {
+        return t('rtlsSurvey.gate.lowShare', {
+          receiver: nameOf(device),
+          source: nameOf(peer),
+          percent: Math.round(share * 100),
+        });
+      }
+    }
+    return t('rtlsSurvey.gate.pairEntry', {
+      a: nameOf(device),
+      b: nameOf(peer),
+      detail,
+    });
+  };
   return (
     <ul style={{ margin: 0, paddingLeft: 20 }}>
-      {entries.map(({ code, detail, device, peer }, index) => (
-        <li key={index} data-code={code}>
-          <Typography variant='body2'>
-            {device === undefined
-              ? detail
-              : peer === undefined
-                ? t('rtlsSurvey.gate.entry', { anchor: nameOf(device), detail })
-                : t('rtlsSurvey.gate.pairEntry', {
-                    a: nameOf(device),
-                    b: nameOf(peer),
-                    detail,
-                  })}
-          </Typography>
+      {entries.map((entry, index) => (
+        <li key={index} data-code={entry.code}>
+          <Typography variant='body2'>{describe(entry)}</Typography>
         </li>
       ))}
     </ul>
@@ -74,9 +96,25 @@ const SurveyGate = ({
     <Box
       data-testid='rtls-survey-gate'
       data-verdict={verdict}
-      sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
+      sx={{
+        flex: '1 1 360px',
+        display: 'flex',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 1,
+        '& .MuiAlert-root': { py: 0, px: 1, flex: '1 1 auto', minWidth: 0 },
+        '& .MuiAlert-message': {
+          py: 0.5,
+          minWidth: 0,
+          overflowWrap: 'anywhere',
+        },
+      }}
     >
-      <Typography variant='body2' data-testid='rtls-survey-summary'>
+      <Typography
+        variant='body2'
+        sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}
+        data-testid='rtls-survey-summary'
+      >
         {t('rtlsSurvey.result.summary', {
           rms: centimetres(fit.rmsM),
           worst: centimetres(fit.worstM),
@@ -105,24 +143,51 @@ const SurveyGate = ({
           <Typography variant='subtitle2'>
             {t('rtlsSurvey.gate.blocked')}
           </Typography>
-          <GateEntries entries={gate.blocked} nameOf={nameOf} />
+          <GateEntries
+            pairs={survey.pairs}
+            entries={gate.blocked}
+            nameOf={nameOf}
+          />
         </Alert>
       )}
       {gate.warnings.length > 0 && (
         <Alert severity='warning' data-testid='rtls-survey-warnings'>
-          <GateEntries entries={gate.warnings} nameOf={nameOf} />
-          <FormControlLabel
-            control={
-              <Checkbox
-                data-testid='rtls-survey-acknowledge'
-                size='small'
-                checked={acknowledged}
-                disabled={disabled}
-                onChange={(event) => onAcknowledge(event.target.checked)}
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              columnGap: 2,
+            }}
+          >
+            <Box sx={{ flex: '1 1 auto' }}>
+              <Typography variant='subtitle2'>
+                {t('rtlsSurvey.gate.warnings', { count: gate.warnings.length })}
+              </Typography>
+              <GateEntries
+                pairs={survey.pairs}
+                entries={gate.warnings}
+                nameOf={nameOf}
               />
-            }
-            label={t('rtlsSurvey.gate.acknowledge')}
-          />
+            </Box>
+            <FormControlLabel
+              sx={{
+                mr: 0,
+                ml: -0.5,
+                '& .MuiFormControlLabel-label': { typography: 'body2' },
+              }}
+              control={
+                <Checkbox
+                  data-testid='rtls-survey-acknowledge'
+                  size='small'
+                  checked={acknowledged}
+                  disabled={disabled}
+                  onChange={(event) => onAcknowledge(event.target.checked)}
+                />
+              }
+              label={t('rtlsSurvey.gate.acknowledge')}
+            />
+          </Box>
         </Alert>
       )}
     </Box>

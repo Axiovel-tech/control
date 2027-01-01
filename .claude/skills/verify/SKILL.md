@@ -23,8 +23,11 @@ repos/sw/axio-e2e/bin/axio-e2e.mjs down
   `getState`, map features through `mapProbe()`, and locate elements by the
   test ids in `src/e2e/README.md`. Add a test id there when you need a new
   hook.
-- The first webpack compile takes one to two minutes; the session outlives the
-  command, so later commands reconnect to the same browser.
+- `up` serves Control from an E2E bundle cached per Control commit (a dirty
+  tree gets its own key). A miss builds it in one to two minutes, a hit starts
+  in seconds. For a tight edit loop on Control, `up --control dev-server`
+  recompiles on save instead. The session outlives the command, so later
+  commands reconnect to the same browser.
 
 ## Gotchas
 
