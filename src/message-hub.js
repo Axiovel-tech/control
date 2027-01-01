@@ -28,6 +28,7 @@ import {
 import { handleRtlsSurveyMessage } from './features/rtls/survey';
 import { parseShowAudioStatus } from './features/show-audio/messages';
 import { setShowAudioServerStatus } from './features/show-audio/slice';
+import { serverShowSettingsActions } from './features/show/server-settings';
 
 import { batchAddInboundMessages } from './features/messages/slice';
 import { handleFirmwareUpdateMessage } from './features/firmware-update/handlers';
@@ -108,6 +109,16 @@ messageHub.registerNotificationHandlers({
   'X-RTLS-SURVEY': (message) => handleRtlsSurveyMessage(message.body, dispatch),
   'X-SHOW-AUDIO-INF': (message) =>
     dispatch(setShowAudioServerStatus(parseShowAudioStatus(message.body))),
+  // Apply the broadcast directly. A pull here could block an operator's push.
+  'X-SHOW-CFG': (message) => {
+    batch(() => {
+      for (const action of serverShowSettingsActions(
+        message.body?.configuration
+      )) {
+        dispatch(action);
+      }
+    });
+  },
 });
 /* eslint-enable object-shorthand */
 
