@@ -11,7 +11,7 @@ export const PAD_MARGIN_M = 0.35;
 
 /**
  * A drone farther than this from its pad height takes off, but may stand on a
- * wrong box. At rest on one floor, 3 of 113 drones were farther than this from
+ * wrong box. At rest on one floor, 3 of 113 drones were this far or farther from
  * the middle of their fleet (take-offs of December 2026, at most 0.24 m).
  */
 export const PAD_CHECK_M = 0.15;
