@@ -23,6 +23,8 @@ import {
   getUAVIdsParticipatingInMission,
 } from '~/features/mission/selectors';
 import { setCommandsAreBroadcast } from '~/features/mission/slice';
+import { requestReturnToHome } from '~/features/show-rth/actions';
+import ShowRTHDialog from '~/features/show-rth/ShowRTHDialog';
 import { getSelectedUAVIds } from '~/features/uavs/selectors';
 import { createUAVOperationThunks } from '~/utils/messaging';
 
@@ -55,6 +57,7 @@ const useStyles = makeStyles((theme) => ({
 const LargeControlButtonGroup = ({
   broadcast,
   onChangeBroadcastMode,
+  onReturnToHome,
   t,
   uavActions,
 }) => {
@@ -119,7 +122,7 @@ const LargeControlButtonGroup = ({
           className={classes.button}
           color={Colors.warning}
           icon={<Home fontSize='inherit' />}
-          onClick={uavActions.returnToHome}
+          onClick={() => onReturnToHome(uavActions.returnToHome)}
         >
           {broadcast
             ? t('largeControlButtonGroup.RTHAll')
@@ -148,6 +151,10 @@ const LargeControlButtonGroup = ({
             : t('largeControlButtonGroup.shutdown')}
         </ColoredButton>
       </Box>
+      <ShowRTHDialog
+        onRegularRTH={uavActions.returnToHome}
+        broadcast={broadcast}
+      />
     </>
   );
 };
@@ -155,6 +162,7 @@ const LargeControlButtonGroup = ({
 LargeControlButtonGroup.propTypes = {
   broadcast: PropTypes.bool,
   onChangeBroadcastMode: PropTypes.func,
+  onReturnToHome: PropTypes.func,
   t: PropTypes.func,
   uavActions: PropTypes.objectOf(PropTypes.func),
 };
@@ -171,6 +179,10 @@ export default connect(
   (dispatch) => ({
     onChangeBroadcastMode: (event) =>
       dispatch(setCommandsAreBroadcast(Boolean(event.target.checked))),
+
+    /* A show whose drones hold a certified .gdm RTH plan opens the RTH
+     * dialog; any other show runs the regular RTH command. */
+    onReturnToHome: (fallback) => dispatch(requestReturnToHome(fallback)),
 
     uavActions: bindActionCreators(
       createUAVOperationThunks({

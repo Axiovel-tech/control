@@ -156,7 +156,12 @@ export type GdmShowInfo = {
     problem?: GdmCertificationProblem;
   };
   /** Per slot: drone ID, base64 `.gdmb` and whether it is certified */
-  drones: Array<{ id: string; gdmb: string; certified: boolean }>;
+  drones: Array<{
+    id: string;
+    gdmb: string;
+    certified: boolean;
+    hasRTHPlan?: boolean;
+  }>;
   /** The `.gdm`'s own geofence (`show.json`), in show coordinates */
   geofence?: GdmShowJson['geofence'];
 };

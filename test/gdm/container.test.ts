@@ -18,6 +18,7 @@ import { isGdmFile } from '~/features/show/gdm/load';
 import {
   gdmToShowInfo,
   gdmToShowSpecification,
+  hasGdmRTHPlan,
 } from '~/features/show/gdm/preview';
 import type {
   GdmCertificationJson,
@@ -484,6 +485,18 @@ describe('tilt bound', () => {
 describe('version policy and provisional layouts', () => {
   const { bytes } = readVector('flat-single');
 
+  test.each([
+    ['provisional/flat-rth', true],
+    ['flat-single', false],
+  ] as const)(
+    'indexes RTH blocks in %s without enabling uploads',
+    async (name, expectedPlan) => {
+      const zip = await JSZip.loadAsync(readVector(name).bytes);
+      const gdmb = await zip.file('drones/d01.gdmb')!.async('uint8array');
+      expect(hasGdmRTHPlan(gdmb)).toBe(expectedPlan);
+    }
+  );
+
   test.each(PROVISIONAL_VECTORS)(
     'refuses the provisional vector %s',
     async (name) => {
@@ -592,4 +605,15 @@ describe('preview of a drone that takes off late', () => {
     expect(trajectory.points.at(-1)![0]).toBe(9);
     expect(trajectory.points.at(-1)![1]).toEqual([1, 2, 0]);
   });
+});
+
+test('finds an RTH_PLAN only at a complete block boundary', () => {
+  const header = new Uint8Array(50);
+  header[6] = 50;
+  const motion = [1, 0, 1, 0, 0, 0, 4];
+  const rth = [4, 0, 1, 0, 0, 0, 1];
+  const bytes = Uint8Array.from([...header, ...motion, ...rth]);
+  expect(hasGdmRTHPlan(bytes)).toBe(true);
+  expect(hasGdmRTHPlan(bytes.slice(0, -1))).toBe(false);
+  expect(hasGdmRTHPlan(bytes.slice(0, -rth.length))).toBe(false);
 });

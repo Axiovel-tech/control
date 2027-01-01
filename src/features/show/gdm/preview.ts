@@ -234,6 +234,39 @@ export function gdmToShowSpecification(
 }
 
 /**
+ * Index block types at load time so the RTH button never has to decode a
+ * fleet's payloads. This does not enable the provisional RTH payload in v1.
+ * The server still validates every block before accepting an upload.
+ */
+export function hasGdmRTHPlan(bytes: Uint8Array): boolean {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 48) {
+    return false;
+  }
+
+  let offset = view.getUint16(6, true);
+  if (offset < 48) {
+    return false;
+  }
+
+  while (offset + 6 <= bytes.length) {
+    const length = view.getUint32(offset + 2, true);
+    const end = offset + 6 + length;
+    if (end > bytes.length) {
+      return false;
+    }
+
+    if (bytes[offset] === 0x04) {
+      return length > 0;
+    }
+
+    offset = end;
+  }
+
+  return false;
+}
+
+/**
  * Extracts what the Redux store keeps about a `.gdm` show: the show hash,
  * the certification status and each slot's certified `.gdmb`.
  */
@@ -254,6 +287,7 @@ export function gdmToShowInfo(container: GdmContainer): GdmShowInfo {
     drones: container.drones.map(({ id, gdmb, certified }) => ({
       id,
       gdmb: Base64.fromUint8Array(gdmb),
+      hasRTHPlan: hasGdmRTHPlan(gdmb),
       certified,
     })),
     ...(container.show.geofence

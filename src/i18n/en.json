@@ -1483,6 +1483,21 @@
     },
     "title": "Adapt show to venue"
   },
+  "showRTHDialog": {
+    "description": "Selected drones leave the show at the next RTH branch time and fly their certified paths home. The other drones keep flying the show.",
+    "failure": "{{id}}: {{reason}}",
+    "failures_one": "{{count}} drone is not returning and keeps flying the show:",
+    "failures_other": "{{count}} drones are not returning and keep flying the show:",
+    "noPlan": "{{id}} (no confirmed RTH plan)",
+    "noUpload": "No RTH plan upload is confirmed. Standard RTH uses the control panel targets and does not follow the show paths.",
+    "regularAll": "Standard RTH for all",
+    "regularSelected": "Standard RTH for panel selection",
+    "returnAll": "Return all",
+    "send": "Return home",
+    "sent_one": "{{count}} drone leaves the show at T+{{time}} s.",
+    "sent_other": "{{count}} drones leave the show at T+{{time}} s.",
+    "title": "Return to home"
+  },
   "sidebar": {
     "groups": {
       "fleet": "Fleet",
