@@ -2,6 +2,8 @@
  * @file Reading venue plan files (`<id>.venue-plan.json`).
  */
 
+import type { RtlsSurveyProfileError } from '~/features/rtls/survey-profile';
+
 import type {
   PlanPoint,
   VenuePlan,
@@ -15,6 +17,7 @@ export type Json = string | number | boolean | null | Json[] | JsonObject;
 export type JsonObject = { [key: string]: Json };
 
 export type VenuePlanFileErrorReason =
+  | 'anchors'
   | 'incomplete'
   | 'notJson'
   | 'format'
@@ -34,12 +37,19 @@ export type VenuePlanFileErrorReason =
 export class VenuePlanFileError extends Error {
   readonly reason: VenuePlanFileErrorReason;
   readonly where: string;
+  /** What is wrong with the anchors in the file, for the reason `anchors`. */
+  readonly anchors?: RtlsSurveyProfileError;
 
-  constructor(reason: VenuePlanFileErrorReason, where = '') {
+  constructor(
+    reason: VenuePlanFileErrorReason,
+    where = '',
+    anchors?: RtlsSurveyProfileError
+  ) {
     super(where ? `${reason}: ${where}` : reason);
     this.name = 'VenuePlanFileError';
     this.reason = reason;
     this.where = where;
+    this.anchors = anchors;
   }
 }
 

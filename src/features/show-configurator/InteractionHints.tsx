@@ -30,10 +30,6 @@ const CATEGORIES = [
         keys: ['Scroll'],
         action: tt('show.showConfigurator.interactionHints.action.zoom'),
       },
-      {
-        keys: ['Shift', 'Alt', 'Drag'],
-        action: tt('show.showConfigurator.interactionHints.action.rotate'),
-      },
     ],
   },
   {

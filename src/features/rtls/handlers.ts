@@ -226,11 +226,6 @@ export function mapRtlsAnchors(value: unknown): RtlsAnchor[] {
       ...(amsl === undefined ? {} : { amsl }),
       surveyId: toNumber(row.surveyId),
       planar: row.planar === true,
-      ...(Array.isArray(row.initiators)
-        ? {
-            initiators: row.initiators.flatMap((mac) => toNumber(mac) ?? []),
-          }
-        : {}),
       active: typeof row.active === 'boolean' ? row.active : undefined,
       systemId: toNumber(row.systemId),
     });

@@ -27,6 +27,9 @@ export type SessionSliceState = {
 
   /** What the user chose to see in the 3D view, if anything */
   threeDContent?: ThreeDContent;
+
+  /** Whether the dialog that imports and aligns the venue is open */
+  isVenueSetupOpen: boolean;
 };
 
 const initialState: SessionSliceState = {
@@ -34,6 +37,7 @@ const initialState: SessionSliceState = {
   developerMode: false,
   featureIdForTooltip: undefined,
   threeDContent: undefined,
+  isVenueSetupOpen: false,
 };
 
 const { actions, reducer } = createSlice({
@@ -58,6 +62,14 @@ const { actions, reducer } = createSlice({
     setThreeDContent(state, action: PayloadAction<ThreeDContent>) {
       state.threeDContent = action.payload;
     },
+
+    openVenueSetup(state) {
+      state.isVenueSetupOpen = true;
+    },
+
+    closeVenueSetup(state) {
+      state.isVenueSetupOpen = false;
+    },
   },
 
   extraReducers(builder) {
@@ -72,6 +84,8 @@ const { actions, reducer } = createSlice({
 });
 
 export const {
+  closeVenueSetup,
+  openVenueSetup,
   setBroadcast,
   setDeveloperMode,
   setFeatureIdForTooltip,

@@ -25,7 +25,7 @@ import TCPSocket from './tcp-socket.mjs';
  * renderer processes can use to talk to Node.js.
  */
 const dns = { promises }.promises;
-const { contextBridge } = electron;
+const { contextBridge, webUtils } = electron;
 /**
  * Creates a new SSDP client object and registers the given function to be
  * called when an SSDP response is received.
@@ -150,6 +150,12 @@ contextBridge.exposeInMainWorld('bridge', {
     };
   },
 
+  /**
+   * Returns the absolute path of a file picked or dropped by the user, or an
+   * empty string if the file is not on the disk.
+   */
+  getPathForFile: (file) => webUtils.getPathForFile(file),
+
   // We cannot expose Module objects directly so we do it function by function
   localServer: {
     ensureRunning: localServerModule.ensureRunning,
@@ -207,7 +213,7 @@ contextBridge.exposeInMainWorld('bridge', {
    */
   watchFile(filename, handler) {
     const watcher = watch(filename, handler);
-    return watcher.close;
+    return () => watcher.close();
   },
 
   /**

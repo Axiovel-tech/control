@@ -73,12 +73,10 @@ const baseline: Config = {
     // workshop: the venue grid needs an origin to be drawn around.
     origin: {
       position: [2.166849 as Longitude, 41.5033026 as Latitude],
-      angle: '0',
     },
 
     view: {
       position: [2.166849 as Longitude, 41.5033026 as Latitude],
-      angle: '0',
       zoom: 21,
     },
   },

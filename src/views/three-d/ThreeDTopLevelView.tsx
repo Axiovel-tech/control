@@ -3,6 +3,7 @@ import Settings from '@mui/icons-material/Settings';
 import Alert from '@mui/material/Alert';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -15,7 +16,7 @@ import { Tooltip } from '@skybrush/mui-components';
 
 import DarkModeSwitch from '~/components/DarkModeSwitch';
 import NearestItemTooltip from '~/features/session/NearestItemTooltip';
-import { setThreeDContent } from '~/features/session/slice';
+import { openVenueSetup, setThreeDContent } from '~/features/session/slice';
 import {
   setAppSettingsDialogTab,
   showAppSettingsDialog,
@@ -37,8 +38,6 @@ import {
   isStageAssumed,
 } from '~/features/venue-plan/selectors';
 import { useAppDispatch } from '~/store/hooks';
-import { useVenueFile } from '~/views/venue-plan/useVenueFile';
-import VenueFileButton from '~/views/venue-plan/VenueFileButton';
 
 import LayersMenu from './LayersMenu';
 import PlaybackBar from './PlaybackBar';
@@ -62,13 +61,15 @@ const noticeOf = (isPreview: boolean, kind: World['kind'], placed: boolean) => {
   return placed ? undefined : 'noPlace';
 };
 
+/** What the setup of the venue solves. */
+const SETUP_NOTICES = new Set(['notAligned', 'placedByShow', 'surveyChanged']);
+
 const ThreeDTopLevelView = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const { lighting } = useSelector(getThreeDViewSettings);
   const { fromGPS, kind } = useSelector(getWorld);
   const hasVenue = useSelector(getVenuePlan) !== undefined;
-  const { error, isLoading, load } = useVenueFile();
   const hasShow = useSelector(hasLoadedShowFile);
   const content = useSelector(getThreeDContent);
   const isLocked = useSelector(isPreviewLocked);
@@ -127,13 +128,7 @@ const ThreeDTopLevelView = () => {
             </Tooltip>
           )}
           <Box sx={{ flex: 1 }} />
-          {hasVenue ? (
-            <VenueBar />
-          ) : (
-            <VenueFileButton color='inherit' disabled={isLoading} onFile={load}>
-              {t('venuePlan.import')}
-            </VenueFileButton>
-          )}
+          <VenueBar />
           <LayersMenu />
           <Tooltip content={t('threeDView.showNight')}>
             <DarkModeSwitch
@@ -156,12 +151,23 @@ const ThreeDTopLevelView = () => {
           <Suspense fallback={null}>
             <ThreeDView ref={viewRef} />
           </Suspense>
-          {(error ?? notice) && (
+          {notice && (
             <Alert
-              severity={error ? 'error' : 'info'}
+              severity='info'
               sx={{ position: 'absolute', left: 8, right: 8, top: 8 }}
+              action={
+                SETUP_NOTICES.has(notice) && (
+                  <Button
+                    color='inherit'
+                    size='small'
+                    onClick={() => dispatch(openVenueSetup())}
+                  >
+                    {t('venuePlan.setup')}
+                  </Button>
+                )
+              }
             >
-              {error ?? (notice && t(`threeDView.${notice}`))}
+              {t(`threeDView.${notice}`)}
             </Alert>
           )}
         </Box>

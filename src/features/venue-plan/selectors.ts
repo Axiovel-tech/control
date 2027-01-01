@@ -2,10 +2,14 @@ import { createSelector } from '@reduxjs/toolkit';
 
 import { getShowTitle } from '~/features/show/selectors';
 import type { RootState } from '~/store/reducers';
+import { createDeepResultSelector } from '~/utils/selectors';
 
-import { fitRegistration } from './registration';
-import type { VenueMatch } from './slice';
-import type { VenuePlan } from './types';
+import { checkAnchors, meanFloor } from './anchor-check';
+import { getCellFrameOnMap } from './cell-frame';
+import { pillarOutline } from './geometry';
+import { fitRegistration, planToCell } from './registration';
+import type { AnchorMatch, VenueMatch } from './slice';
+import type { PlanPoint, VenuePlan } from './types';
 
 export const getVenuePlan = (state: RootState) => state.venuePlan.plan;
 export const getAlignment = (state: RootState) => state.venuePlan.alignment;
@@ -93,10 +97,67 @@ export const getVenuePlanRegistration = createSelector(
   getVenuePlanFit,
   (fit) => fit?.registration
 );
+/** Outlines of the walls and pillars on the map, if the plan is aligned. */
+export const getVenueOutlinesOnMap = createSelector(
+  getVenuePlan,
+  getVenuePlanRegistration,
+  getCellFrameOnMap,
+  (plan, registration, cell) => {
+    if (!plan || !registration || !cell) {
+      return undefined;
+    }
+
+    const toLonLat = (point: PlanPoint) => {
+      const { north, east } = planToCell(registration, point);
+      return cell.toLonLat([north, east]);
+    };
+    return [plan.walls, ...plan.pillars.map(pillarOutline)].map((outline) =>
+      outline.map(toLonLat)
+    );
+  }
+);
 export const getVenuePlanReferenceCells = createSelector(
   getAlignment,
   (alignment) =>
     alignment?.matches
       .filter((match) => !match.check)
       .map((match) => match.cell) ?? []
+);
+
+/**
+ * The surveyed anchors paired with their places in the venue, by slot. A slot
+ * that two cells report is left out, since nothing says which one is meant.
+ */
+export const getAnchorMatches = createDeepResultSelector(
+  getVenue,
+  getSurveyedAnchors,
+  (venue, surveyed): AnchorMatch[] =>
+    (venue?.anchors?.places ?? []).flatMap(({ slot, plan, height }) => {
+      const [anchor, ...others] = surveyed.filter(
+        ({ index }) => index === slot
+      );
+      if (anchor === undefined || others.length > 0) {
+        return [];
+      }
+
+      const { north, east, down } = anchor;
+      return [
+        {
+          slot,
+          plan,
+          cell: { north, east },
+          check: false,
+          ...(down === undefined ? {} : { floor: height + down }),
+        },
+      ];
+    })
+);
+
+/** Whether the anchors stand in their places, if enough of them tell. */
+export const getAnchorCheck = createSelector(getAnchorMatches, checkAnchors);
+
+/** Height of the cell's zero over the floor of the hall, where it is known. */
+export const getCellFloor = createSelector(
+  getAlignment,
+  (alignment) => alignment && meanFloor(alignment.matches)
 );

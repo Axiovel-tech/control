@@ -5,6 +5,8 @@
 
 import JSZip from 'jszip';
 
+import { parseSurveyProfile } from '~/features/rtls/survey-profile';
+
 import {
   arrayAt,
   type Json,
@@ -23,6 +25,7 @@ import type {
   HeightRange,
   StageLimits,
   Venue,
+  VenueAnchors,
   VenueHall,
   VenuePlan,
   VenueStage,
@@ -126,6 +129,25 @@ const parseVenue = (text: string): Venue => {
   };
 };
 
+const ANCHORS_FILE = 'anchors.json';
+
+/** In a venue package, a survey profile's plan is that of the venue. */
+const parseAnchors = (text: string): VenueAnchors => {
+  const { profile, error } = parseSurveyProfile(parseJson(text));
+  if (profile === undefined) {
+    throw new VenuePlanFileError('anchors', ANCHORS_FILE, error);
+  }
+
+  return {
+    name: profile.name,
+    places: profile.anchors.map(({ slot, plan, height }) => ({
+      slot,
+      plan,
+      height,
+    })),
+  };
+};
+
 /** Whether a file is a venue package, judging by the start of a ZIP file. */
 export const isVenuePackage = (data: ArrayBuffer): boolean => {
   const [first, second] = new Uint8Array(data, 0, Math.min(data.byteLength, 2));
@@ -157,6 +179,10 @@ export const parseVenuePackage = async (
 
   const venue = parseVenue(await textOf('venue.json'));
   const plan = parseVenuePlan(await textOf('plan.json'));
+  if (zip.file(ANCHORS_FILE) !== null) {
+    venue.anchors = parseAnchors(await textOf(ANCHORS_FILE));
+  }
+
   const { model, textures } = venue.hall;
   if (zip.file(model) === null) {
     throw new VenuePlanFileError('missing', model);
@@ -167,10 +193,16 @@ export const parseVenuePackage = async (
       !zip.files[name].dir &&
       (name === model || textures.some((size) => name.startsWith(`${size}/`)))
   );
-  const files = new Map<string, ArrayBuffer>();
-  for (const name of names) {
-    files.set(name, await zip.files[name].async('arraybuffer'));
-  }
+  const files = new Map(
+    await Promise.all(
+      names.map(
+        async (name): Promise<[string, ArrayBuffer]> => [
+          name,
+          await zip.files[name].async('arraybuffer'),
+        ]
+      )
+    )
+  );
 
   return { venue, plan, files };
 };
