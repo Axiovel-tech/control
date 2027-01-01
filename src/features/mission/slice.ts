@@ -144,7 +144,7 @@ const initialState: MissionSliceState = {
   preferredChannelIndex: 0,
   commandsAreBroadcast: false,
   geofencePolygonId: undefined,
-  geofenceAction: GeofenceAction.RETURN,
+  geofenceAction: GeofenceAction.KEEP_CURRENT,
   items: {
     byId: {},
     order: [],
