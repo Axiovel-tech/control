@@ -27,7 +27,6 @@ import { getRtlsAnchorLock } from '~/features/rtls/selectors';
 import { openRtlsLockDialog } from '~/features/rtls/slice';
 import {
   acknowledgeRtlsSurveyWarnings,
-  setRtlsSurveyInitiatorChange,
   setRtlsSurveySketch,
   statusQueryDelayMs,
   warningsSignature,
@@ -288,13 +287,8 @@ const RtlsSurveyPanel = () => {
               offline={page.offline}
               timeReference={page.timeReference}
               initiators={page.initiators}
-              currentInitiators={page.currentInitiators}
-              changeInitiators={page.changeInitiators}
               locked={locked}
               nameOf={nameOf}
-              onChangeInitiators={(value) =>
-                dispatch(setRtlsSurveyInitiatorChange(value))
-              }
               onCommit={() => void dispatch(commitRtlsSurvey(cell, survey))}
               onLock={() => dispatch(openRtlsLockDialog())}
             />

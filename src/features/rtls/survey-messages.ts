@@ -95,9 +95,6 @@ export type RtlsSurveyGate = {
   warnings: RtlsSurveyGateEntry[];
 };
 
-/** An anchor by its UWB MAC, and its device when one is known. */
-export type RtlsSurveyMacDevice = { mac?: number; device?: string };
-
 export type RtlsSurveyCommit = {
   surveyId?: number;
   /** Per anchor: `written` is `changed` or `failed`. */
@@ -113,7 +110,7 @@ export type RtlsSurveyCommit = {
    * Anchors of the time reference's table that were not in the survey: they
    * keep their own initiators.
    */
-  leftOut: RtlsSurveyMacDevice[];
+  leftOut: Array<{ mac?: number; device?: string }>;
 };
 
 /** The survey state object. */

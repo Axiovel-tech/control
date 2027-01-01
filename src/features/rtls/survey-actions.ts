@@ -183,10 +183,8 @@ export const refitRtlsSurvey =
   };
 
 /**
- * Commits the cell's fit, with the initiators the loaded profile plans when
- * the operator wants them changed (without a list the anchors keep theirs, and
- * a retry repeats the commit it retries), the acknowledgement of its warnings
- * and the `revision` of the survey the button was rendered with (`shown`): the
+ * Commits the cell's fit, with the initiators the loaded profile plans, the
+ * acknowledgement of its warnings and the `revision` of the survey the button was rendered with (`shown`): the
  * server commits only the survey the operator looked at, and refuses any
  * other as `stale`, whatever reached the store before the click did. The
  * page then shows what each anchor answered and offers the lock;
@@ -198,8 +196,10 @@ export const refitRtlsSurvey =
 export const commitRtlsSurvey =
   (cell: string, shown: RtlsSurvey): AppThunk<Promise<void>> =>
   async (dispatch, getState) => {
-    const { acknowledged, changeInitiators, controls, initiators, survey } =
-      getRtlsSurveyPage(getState(), cell);
+    const { acknowledged, controls, initiators, survey } = getRtlsSurveyPage(
+      getState(),
+      cell
+    );
     // a server that does not count revisions yet cannot tell another fit
     const replaced = shown.revision === undefined && !sameFit(survey, shown);
     if (!controls.canCommit || replaced) {
@@ -209,9 +209,9 @@ export const commitRtlsSurvey =
       request('commit', {
         ...(acknowledged ? { acknowledgeWarnings: true } : {}),
         ...(shown.revision === undefined ? {} : { revision: shown.revision }),
-        ...(changeInitiators && initiators !== undefined
-          ? { initiators: initiators.ids.map(Number) }
-          : {}),
+        ...(initiators === undefined
+          ? {}
+          : { initiators: initiators.ids.map(Number) }),
       })
     );
     if (answer?.result === 'committed') {

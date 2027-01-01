@@ -9,8 +9,6 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
@@ -18,11 +16,7 @@ import {
   anchorsLeftBehind,
   type RtlsSurveyControls,
 } from '~/features/rtls/survey';
-import {
-  type RtlsSurvey,
-  type RtlsSurveyMacDevice,
-} from '~/features/rtls/survey-messages';
-import { type StoredInitiators } from '~/features/rtls/survey-page';
+import { type RtlsSurvey } from '~/features/rtls/survey-messages';
 import { type PlannedInitiators } from '~/features/rtls/survey-profile';
 
 import { type AnchorNamer } from './labels';
@@ -34,16 +28,11 @@ type SurveyCommitProps = {
   offline: string[];
   /** The first initiator, which no commit changes. */
   timeReference?: string;
-  /** The others as the profile plans them. */
+  /** What Commit writes as the others, when the profile plans them. */
   initiators?: PlannedInitiators;
-  /** The others as the anchors store them now. */
-  currentInitiators: StoredInitiators;
-  /** Commit writes the planned ones. */
-  changeInitiators: boolean;
   /** Every online anchor reports its lock. */
   locked: boolean;
   nameOf: AnchorNamer;
-  onChangeInitiators: (value: boolean) => void;
   onCommit: () => void;
   onLock: () => void;
 };
@@ -53,78 +42,33 @@ const WRITTEN_KEYS: Record<string, string> = {
   failed: 'rtlsSurvey.commit.written.failed',
 };
 
-const CURRENT_KEYS = {
-  differ: 'rtlsSurvey.commit.initiators.differ',
-  unknown: 'rtlsSurvey.commit.initiators.unknown',
-};
-
 /** Which anchors initiate, before a commit and after it. */
 const Initiators = ({
   survey,
-  controls,
+  offered,
   timeReference,
-  initiators: planned,
-  currentInitiators: current,
-  changeInitiators,
+  planned,
   nameOf,
-  onChangeInitiators,
-}: Omit<SurveyCommitProps, 'locked' | 'offline' | 'onCommit' | 'onLock'>) => {
+}: {
+  survey: RtlsSurvey;
+  /** Commit is on offer: the planned ones are still to be written. */
+  offered: boolean;
+  timeReference?: string;
+  planned?: PlannedInitiators;
+  nameOf: AnchorNamer;
+}) => {
   const { t } = useTranslation();
   const written = survey.commit?.initiators;
   const leftOut = survey.commit?.leftOut ?? [];
-  const offered = controls.commitOffered;
-  const missing =
-    offered && changeInitiators ? (planned?.missingSlots ?? []) : [];
+  const ids = offered ? planned?.ids : written;
+  const missing = offered ? (planned?.missingSlots ?? []) : [];
   const ignored =
-    survey.state === 'committed' && changeInitiators && written === undefined;
-
-  const namesOf = (devices: RtlsSurveyMacDevice[]): string =>
-    devices
-      .map(({ device, mac }) =>
-        device === undefined
-          ? t('rtlsSurvey.commit.initiators.mac', { mac })
-          : nameOf(device)
-      )
-      .join(', ');
-  const withTimeReference = (devices: RtlsSurveyMacDevice[]): string =>
-    namesOf([
-      ...(timeReference === undefined ? [] : [{ device: timeReference }]),
-      ...devices,
-    ]);
-  const asDevices = (ids: string[]): RtlsSurveyMacDevice[] =>
-    ids.map((device) => ({ device }));
-
+    survey.state === 'committed' &&
+    planned !== undefined &&
+    written === undefined;
   return (
     <>
-      {offered && planned !== undefined && (
-        <Box>
-          <FormControlLabel
-            control={
-              <Checkbox
-                data-testid='rtls-survey-change-initiators'
-                size='small'
-                checked={changeInitiators}
-                onChange={(event) => onChangeInitiators(event.target.checked)}
-              />
-            }
-            label={t('rtlsSurvey.commit.initiators.change')}
-          />
-          <Typography
-            variant='body2'
-            data-testid='rtls-survey-initiators'
-            data-written={false}
-          >
-            {t('rtlsSurvey.commit.initiators.planned', {
-              current:
-                typeof current === 'string'
-                  ? t(CURRENT_KEYS[current])
-                  : withTimeReference(current),
-              planned: withTimeReference(asDevices(planned.ids)),
-            })}
-          </Typography>
-        </Box>
-      )}
-      {written !== undefined && (!offered || controls.retry) && (
+      {ids !== undefined && (
         <Typography
           variant='body2'
           data-testid='rtls-survey-initiators'
@@ -132,9 +76,14 @@ const Initiators = ({
         >
           {t(
             offered
-              ? 'rtlsSurvey.commit.initiators.repeated'
+              ? 'rtlsSurvey.commit.initiators.planned'
               : 'rtlsSurvey.commit.initiators.written',
-            { anchors: withTimeReference(asDevices(written)) }
+            {
+              anchors: [timeReference, ...ids]
+                .filter((id) => id !== undefined)
+                .map(nameOf)
+                .join(', '),
+            }
           )}
         </Typography>
       )}
@@ -155,7 +104,13 @@ const Initiators = ({
       {leftOut.length > 0 && (
         <Alert severity='warning' data-testid='rtls-survey-initiators-left-out'>
           {t('rtlsSurvey.commit.initiators.leftOut', {
-            anchors: namesOf(leftOut),
+            anchors: leftOut
+              .map(({ device, mac }) =>
+                device === undefined
+                  ? t('rtlsSurvey.commit.initiators.mac', { mac })
+                  : nameOf(device)
+              )
+              .join(', '),
           })}
         </Alert>
       )}
@@ -224,11 +179,8 @@ const SurveyCommit = ({
   offline,
   timeReference,
   initiators,
-  currentInitiators,
-  changeInitiators,
   locked,
   nameOf,
-  onChangeInitiators,
   onCommit,
   onLock,
 }: SurveyCommitProps) => {
@@ -280,13 +232,10 @@ const SurveyCommit = ({
       <CommitResults survey={survey} nameOf={nameOf} />
       <Initiators
         survey={survey}
-        controls={controls}
+        offered={controls.commitOffered}
         timeReference={timeReference}
-        initiators={initiators}
-        currentInitiators={currentInitiators}
-        changeInitiators={changeInitiators}
+        planned={initiators}
         nameOf={nameOf}
-        onChangeInitiators={onChangeInitiators}
       />
       {survey.state === 'committed' && (
         <Alert
